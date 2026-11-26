@@ -158,6 +158,10 @@ $(document).ready(function () {
         withModule(module, function () { PosnicPro[module].showModuleReceivingsDetails(id); });
     });
     crossroads.addRoute('{module}', function (module) {
+        if (module === 'settings') {
+            PosnicPro.settings.openSection('general');
+            return;
+        }
         withModule(module, function () {
             if (typeof PosnicPro[module].showDataTablePage === 'function') {
                 PosnicPro[module].showDataTablePage(module);

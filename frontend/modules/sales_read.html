@@ -75,6 +75,10 @@
         <div id="sales_split">
             <div class="card m-b-30 md-rail" id="sales_list_card">
                 <div class="card-body">
+                    <p id="sales_delete_unavailable" class="small text-muted mb-3 d-none" role="status"></p>
+                    <button type="button" id="sales_delete_selected" class="btn btn-sm btn-outline-danger mb-3 d-none" disabled>
+                        <lang class="lang_delete_selected_sales">Delete selected sales</lang> <span id="sales_delete_count"></span>
+                    </button>
                     <div id="sales_list_rows" class="md-rail-rows text-muted"><lang class="lang_loading_sales">Loading sales ...</lang></div>
                     <div class="q-pager" id="sales_list_paging"></div>
                 </div>
@@ -87,3 +91,21 @@
     <!--End Contentbar-->
 </div>
 <!--End Containerbar-->
+<div class="modal fade" id="sales_delete_modal" tabindex="-1" aria-labelledby="sales_delete_title" aria-hidden="true">
+    <div class="modal-dialog" role="document">
+        <form class="modal-content" id="sales_delete_form">
+            <div class="modal-header"><h5 class="modal-title" id="sales_delete_title"><lang class="lang_delete_selected_sales">Delete selected sales</lang></h5></div>
+            <div class="modal-body">
+                <p id="sales_delete_summary"></p>
+                <p><lang class="lang_sale_delete_stock_warning">Stock will be added back for inventory-tracked items. Untracked items are not changed.</lang></p>
+                <label for="sales_delete_password"><lang class="lang_adminpass_title">Admin Password</lang></label>
+                <input id="sales_delete_password" type="password" class="form-control" autocomplete="current-password" maxlength="1024" required>
+                <div id="sales_delete_error" class="text-danger mt-2" role="alert"></div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-light" data-dismiss="modal"><lang class="lang_cancel_title">Cancel</lang></button>
+                <button type="submit" class="btn btn-danger"><lang class="lang_delete">Delete</lang></button>
+            </div>
+        </form>
+    </div>
+</div>

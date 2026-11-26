@@ -42,12 +42,13 @@ async function mutable(db, sale) {
 }
 // Payment reservation checks this short edit lease. A crash expires the lease;
 // it never clears a recorded payment or authorizes a second payment.
-async function beginEdit(db, sale) {
+async function beginEdit(db, sale, { force = false } = {}) {
   await mutable(db, sale);
   const branch = await db
     .collection('branches')
     .findOne({ _id: sale.branch_id, license: sale.license });
   if (
+    !force &&
     !require('../utils/captain-payment-enabled')(branch) &&
     ![true, 'true'].includes(branch?.allow_payment_correction)
   )

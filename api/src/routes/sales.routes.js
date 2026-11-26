@@ -897,7 +897,22 @@ router.get(
 );
 
 // Legacy bulk delete endpoint used by frontend: DELETE /sales/delete
-router.delete('/delete', bindController(salesController.delete));
+router.delete(
+  '/delete',
+  rateLimit({
+    windowMs: 60000,
+    limit: 10,
+    standardHeaders: true,
+    legacyHeaders: false,
+    skipSuccessfulRequests: true,
+    keyGenerator: (req) => String(req.user._id),
+    message: {
+      type: 'error',
+      message: 'Too many failed deletion requests. Try again in a minute.',
+    },
+  }),
+  bindController(salesController.delete)
+);
 
 // Legacy hold endpoint - support creating and updating hold sales
 router

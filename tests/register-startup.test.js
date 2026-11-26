@@ -133,7 +133,7 @@ test('shops with Cash Register off still go straight to selling', () => {
 test('login restores only a verified lock and offers selection for a stale one', () => {
   for (const required of [false, true]) {
     const screen = registerScreen();
-    const source = users.slice(users.indexOf('    selectedRegisterActiveBranchUser: function'), users.indexOf('    loginregisterSelectFormSubmit: function'));
+    const source = users.slice(users.indexOf('    openAfterLogin: function'), users.indexOf('    loginregisterSelectFormSubmit: function'));
     vm.runInNewContext('Object.assign(PosnicPro.users, {' + source + '});', screen.context);
     screen.context.PosnicPro.users.createCookie = () => {};
     screen.context.PosnicPro.users.selectedRegisterActiveBranchUser('branch-1');
@@ -159,4 +159,107 @@ test('Cash Register offers Resume even when the browser still remembers Open', (
   assert.match(rendered, /Resume/);
   context.PosnicPro.registers.renderOverview({ register_data: [{ ...row, resume_required: false }] });
   assert.doesNotMatch(rendered, /Resume/);
+});
+
+test('cashier login opens New Sale only with sales write access', () => {
+  const core = read('core/PosnicPro.js');
+  const redirect = core.slice(core.indexOf('    redirectPage: function'), core.indexOf('    showAddModal: function'));
+  const landing = users.slice(users.indexOf('    openAfterLogin: function'), users.indexOf('    selectedRegisterActiveBranchUser: function'));
+  for (const [role, write, dashboardRead, expected] of [
+    ['cashier', true, false, 'sales/new'],
+    ['cashier', false, undefined, ''],
+    ['normal', true, false, 'sales/new'],
+    ['normal', true, true, ''],
+    ['normal', false, undefined, ''],
+    ['manager', true, undefined, ''],
+  ]) {
+    const screen = registerScreen();
+    screen.state.set('usertype', role);
+    vm.runInNewContext('Object.assign(PosnicPro.users, {' + landing + '});', screen.context);
+    screen.context.PosnicPro.users.openAfterLogin();
+    const url = new URL(screen.context.window.location, 'http://localhost/public/');
+    assert.equal(url.searchParams.has('start'), role === 'cashier' || role === 'normal');
+
+    let nextHash = '';
+    screen.context.URL = URL;
+    screen.context.window = {
+      location: url,
+      history: { replaceState: (_, title, next) => { screen.context.window.location = next; } },
+    };
+    screen.context.hasher = { replaceHash: (hash) => { nextHash = hash; } };
+    screen.context.PosnicPro.userACL = { sales: { write } };
+    if (dashboardRead !== undefined) screen.context.PosnicPro.userACL.dashboard = { read: dashboardRead };
+    screen.context.PosnicPro.dashboard = { activeInActiveFilterButtons() {} };
+    screen.context.document = { getElementById() {} };
+    screen.context.PosnicPro.aclLoaded = () => true;
+    vm.runInNewContext('Object.assign(PosnicPro, {' + redirect + '});', screen.context);
+    screen.context.PosnicPro.redirectPage();
+    assert.equal(nextHash, expected);
+    assert.equal(screen.context.window.location.search, '');
+  }
+});
+
+test('reloading New Sale preserves the route only with sales write access', () => {
+  const core = read('core/PosnicPro.js');
+  const redirect = core.slice(core.indexOf('    redirectPage: function'), core.indexOf('    showAddModal: function'));
+  for (const write of [true, false]) {
+    const screen = registerScreen();
+    const context = screen.context;
+    const redirects = [];
+    context.URL = URL;
+    context.window.location = new URL('http://localhost/public/dashboard.html#/sales/new');
+    context.hasher = { setHash: (hash) => redirects.push(hash) };
+    context.$ = Object.assign(() => ({ removeClass() {} }), {
+      each: (values, callback) => values.forEach((value, index) => callback(index, value)),
+      inArray: (value, values) => values.indexOf(value),
+    });
+    context.PosnicPro.aclLoaded = () => true;
+    context.PosnicPro.userACL = { dashboard: { read: false }, sales: { read: true, write } };
+    context.PosnicPro.checkAccess = (module, action) => context.PosnicPro.userACL[module][action];
+    context.PosnicPro.routes = ['sales'];
+    vm.runInNewContext('Object.assign(PosnicPro, {' + redirect + '});', context);
+    context.PosnicPro.redirectPage();
+    assert.deepEqual(redirects, write ? [] : ['sales']);
+  }
+});
+
+test('New Sale cart height stops at the fifth row even with wrapped item names', () => {
+  const { JSDOM } = require('jsdom');
+  const dom = new JSDOM('<div id="sales_table"><div class="sale-cart-scroll"><table id="sales_new_items_table"><tbody></tbody></table></div></div>', {
+    url: 'http://localhost/public/dashboard.html#/sales/new', runScripts: 'outside-only',
+  });
+  try {
+    const win = dom.window;
+    const cart = win.document.querySelector('.sale-cart-scroll');
+    const table = cart.querySelector('table');
+    const body = table.tBodies[0];
+    const dimensions = { offsetHeight: 310, clientHeight: 300, scrollHeight: 400 };
+    for (const key of Object.keys(dimensions)) {
+      Object.defineProperty(cart, key, { get: () => dimensions[key] });
+    }
+    table.getBoundingClientRect = () => ({ top: 100 });
+    win.$ = (ready) => ready();
+    const start = sales.indexOf('// Measure the actual rows');
+    win.eval(sales.slice(start, sales.indexOf('// Read-only invalidation', start)));
+    const refresh = () => win.dispatchEvent(new win.Event('resize'));
+    for (const bottom of [159, 209, 286, 337, 398, 469]) {
+      body.insertRow().getBoundingClientRect = () => ({ bottom });
+    }
+    refresh();
+    assert.equal(cart.style.getPropertyValue('--sale-cart-five-rows'), '308px');
+    assert.equal(cart.tabIndex, 0);
+
+    body.deleteRow(5);
+    body.deleteRow(4);
+    dimensions.scrollHeight = 300;
+    refresh();
+    assert.equal(cart.style.getPropertyValue('--sale-cart-five-rows'), '247px');
+    assert.equal(cart.hasAttribute('tabindex'), false);
+
+    win.history.replaceState(null, '', '#/sales/bill/edit');
+    refresh();
+    assert.equal(cart.classList.contains('is-limited'), false);
+  } finally {
+    dom.window.close();
+  }
 });

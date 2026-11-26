@@ -21,6 +21,7 @@ jest.mock('../../../src/services/business-checkout-decisions', () => ({
   createCheckoutDecisions: jest.fn(),
 }));
 jest.mock('../../../src/models/sale.model');
+jest.mock('../../../src/models/user.model', () => ({ findById: jest.fn() }));
 jest.mock('../../../src/services/item.service');
 jest.mock('../../../src/repositories/sale.repository');
 jest.mock('../../../src/services/base.service', () => ({}));
@@ -925,6 +926,13 @@ describe('SalesController', () => {
 
   // ── delete ───────────────────────────────────────────────────────────────────
   describe('delete', () => {
+    const password = 'unit-test-password';
+    const passwordHash = require('bcryptjs').hashSync(Buffer.from(password).toString('base64'), 4);
+    const deleteReq = (body = {}, user = adminUser()) =>
+      mockReq({
+        body: { data: [VALID_ID], password, ...body },
+        user,
+      });
     test('paid restaurant deletion explains the conflict instead of a generic 404', async () => {
       const message = 'This restaurant bill is already paid. Use Return items to reverse the sale.';
       salesService.deleteSales.mockResolvedValue({
@@ -934,7 +942,7 @@ describe('SalesController', () => {
         data: null,
       });
       const res = mockRes();
-      await ctrl.delete(mockReq({ body: { data: [VALID_ID] } }), res, mockNext());
+      await ctrl.delete(deleteReq(), res, mockNext());
       expect(res.status).toHaveBeenCalledWith(409);
       expect(res.json).toHaveBeenCalledWith(expect.objectContaining({ message }));
     });
@@ -947,14 +955,14 @@ describe('SalesController', () => {
         data: null,
       });
       const res = mockRes();
-      await ctrl.delete(mockReq({ body: { data: [VALID_ID] } }), res, mockNext());
+      await ctrl.delete(deleteReq(), res, mockNext());
       expect(res.status).toHaveBeenCalledWith(500);
       expect(res.json).toHaveBeenCalledWith(
         expect.objectContaining({ message: ERROR_MESSAGES.SALES_NOT_DELETED })
       );
     });
 
-    test.each(['admin', 'owner', 'manager', 'cashier'])(
+    test.each(['owner', 'manager', 'cashier'])(
       'rejects %s even with sale-delete permission and the switch enabled',
       async (role) => {
         const res = mockRes();
@@ -971,10 +979,38 @@ describe('SalesController', () => {
       }
     );
     beforeEach(() => {
+      require('../../../src/models/user.model').findById.mockReturnValue({
+        select: jest.fn().mockResolvedValue({ password: passwordHash }),
+      });
       salesService.getBranchById.mockResolvedValue({
         allow_sale_hard_delete: true,
         module_recyclebin_enable: true,
       });
+    });
+    test.each([
+      [undefined, 400],
+      ['wrong', 403],
+    ])('rejects an unconfirmed deletion', async (password, status) => {
+      const res = mockRes();
+      await ctrl.delete(deleteReq({ password }), res, mockNext());
+      expect(res.status).toHaveBeenCalledWith(status);
+      expect(salesService.deleteSales).not.toHaveBeenCalled();
+    });
+    test('an administrator can confirm a batch and duplicate IDs are removed', async () => {
+      const res = mockRes();
+      await ctrl.delete(
+        deleteReq(
+          { data: [VALID_ID, VALID_ID, VALID_BRANCH] },
+          adminUser({ usertype: 'admin', role: 'admin' })
+        ),
+        res,
+        mockNext()
+      );
+      expect(res.status).toHaveBeenCalledWith(200);
+      expect(salesService.deleteSales).toHaveBeenCalledWith(
+        [VALID_ID, VALID_BRANCH],
+        expect.objectContaining({ requireRecycleBackup: true })
+      );
     });
     test.each([undefined, false, 'false'])(
       'blocks even an admin when hard delete is %s',
@@ -984,7 +1020,7 @@ describe('SalesController', () => {
           module_recyclebin_enable: true,
         });
         const res = mockRes();
-        await ctrl.delete(mockReq({ body: { data: [VALID_ID] } }), res, mockNext());
+        await ctrl.delete(deleteReq(), res, mockNext());
         expect(res.status).toHaveBeenCalledWith(403);
         expect(salesService.deleteSales).not.toHaveBeenCalled();
       }
@@ -995,14 +1031,14 @@ describe('SalesController', () => {
         module_recyclebin_enable: false,
       });
       const res = mockRes();
-      await ctrl.delete(mockReq({ body: { data: [VALID_ID] } }), res, mockNext());
+      await ctrl.delete(deleteReq(), res, mockNext());
       expect(res.status).toHaveBeenCalledWith(403);
       expect(salesService.deleteSales).not.toHaveBeenCalled();
     });
     test('200 success', async () => {
       const res = mockRes();
       const next = mockNext();
-      await ctrl.delete(mockReq({ body: { data: [VALID_ID] } }), res, next);
+      await ctrl.delete(deleteReq(), res, next);
       expect(res.status).toHaveBeenCalledWith(200);
       expect(res.json).toHaveBeenCalledWith(
         expect.objectContaining({ message: SUCCESS_MESSAGES.SALES_DELETED })
@@ -1019,7 +1055,7 @@ describe('SalesController', () => {
     test('400 empty data array', async () => {
       const res = mockRes();
       const next = mockNext();
-      await ctrl.delete(mockReq({ body: { data: [] } }), res, next);
+      await ctrl.delete(deleteReq({ data: [] }), res, next);
       expect(res.status).toHaveBeenCalledWith(400);
       expect(res.json).toHaveBeenCalledWith(
         expect.objectContaining({ message: ERROR_MESSAGES.NO_VALID_SALE_IDS_FOR_DELETE })
@@ -1029,7 +1065,7 @@ describe('SalesController', () => {
     test('400 all IDs invalid', async () => {
       const res = mockRes();
       const next = mockNext();
-      await ctrl.delete(mockReq({ body: { data: ['invalid-id'] } }), res, next);
+      await ctrl.delete(deleteReq({ data: ['invalid-id'] }), res, next);
       expect(res.status).toHaveBeenCalledWith(400);
     });
 
@@ -1037,7 +1073,7 @@ describe('SalesController', () => {
       salesService.deleteSales.mockResolvedValue({ status: false, data: null });
       const res = mockRes();
       const next = mockNext();
-      await ctrl.delete(mockReq({ body: { data: [VALID_ID] } }), res, next);
+      await ctrl.delete(deleteReq(), res, next);
       expect(res.status).toHaveBeenCalledWith(404);
     });
 
@@ -1045,14 +1081,14 @@ describe('SalesController', () => {
       salesService.deleteSales.mockResolvedValue(null);
       const res = mockRes();
       const next = mockNext();
-      await ctrl.delete(mockReq({ body: { data: [VALID_ID] } }), res, next);
+      await ctrl.delete(deleteReq(), res, next);
       expect(res.status).toHaveBeenCalledWith(500);
     });
 
     test('parses legacy body.ids field', async () => {
       const res = mockRes();
       const next = mockNext();
-      await ctrl.delete(mockReq({ body: { ids: [VALID_ID] } }), res, next);
+      await ctrl.delete(deleteReq({ data: undefined, ids: [VALID_ID] }), res, next);
       expect(salesService.deleteSales).toHaveBeenCalledWith([VALID_ID], expect.any(Object));
       expect(res.status).toHaveBeenCalledWith(200);
     });
@@ -1967,10 +2003,27 @@ describe('SalesController', () => {
   // ── cancel ────────────────────────────────────────────────────────────────────
   describe('cancel', () => {
     test('200 sale cancelled successfully', async () => {
+      salesService.getSaleById.mockResolvedValue({
+        _id: VALID_ID,
+        sale_process: 'KOT',
+        payment_status: 'Unpaid',
+      });
       const res = mockRes();
       await ctrl.cancel(mockReq({ params: { id: VALID_ID } }), res);
       expect(res.status).toHaveBeenCalledWith(200);
       expect(res.json).toHaveBeenCalledWith(expect.objectContaining({ type: 'success' }));
+    });
+
+    test('paid sales cannot be deleted through kitchen cancellation', async () => {
+      salesService.getSaleById.mockResolvedValue({
+        _id: VALID_ID,
+        sale_process: 'KOT',
+        payment_status: 'Paid',
+      });
+      const res = mockRes();
+      await ctrl.cancel(mockReq({ params: { id: VALID_ID } }), res);
+      expect(res.status).toHaveBeenCalledWith(409);
+      expect(salesService.deleteSales).not.toHaveBeenCalled();
     });
 
     test('403 no delete permission', async () => {

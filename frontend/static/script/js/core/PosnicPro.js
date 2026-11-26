@@ -2801,11 +2801,27 @@ PosnicPro = {
         });
     },
     redirectPage: function () {
+        var url = new URL(window.location.href);
+        if (url.searchParams.get('start') === 'new-sale') {
+            url.searchParams.delete('start');
+            window.history.replaceState(window.history.state, '', url);
+            var type = PosnicPro.local.get('usertype');
+            var dashboard = PosnicPro.userACL.dashboard;
+            // Legacy cashier accounts use the Normal type and lack dashboard access.
+            var cashier = type === 'cashier' || (type === 'normal' && dashboard && dashboard.read === false);
+            if (url.hash === '#/dashboard' && cashier &&
+                PosnicPro.userACL.sales && PosnicPro.userACL.sales.write === true) {
+                hasher.replaceHash('sales/new');
+                return;
+            }
+        }
         /* Same reason, and worse: this throws outright on an empty ACL, and
            it runs during boot - so one failed permissions call took the whole
            dashboard down rather than one button. */
         if (!PosnicPro.aclLoaded() || !PosnicPro['userACL'].dashboard) { return; }
         if (PosnicPro['userACL'].dashboard.read === false) {
+            if (url.hash === '#/sales/new' && PosnicPro.checkAccess('sales', 'write')) return;
+
             $("#v-pills-dashboard-tab").removeClass("active");
             $("#v-pills-dashboard").removeClass("show active");
             var result = [];
@@ -4789,6 +4805,14 @@ if (billingWindowId) {
     var lockedBranch = new URLSearchParams(window.location.search).get('billing_branch');
     if (/^[a-f0-9]{24}$/.test(lockedBranch || '')) billingWindowStore.branch_id_set = lockedBranch;
 }
+PosnicPro.paintSidebarBranchName = function (value) {
+    var name = String(value == null ? '' : value).trim();
+    if (name === 'undefined' || name === 'null') name = '';
+    $('#sidebar_branch_name').text(name).prop('hidden', !name);
+    $('#sidebar_branch_title .sidebar-branch-fallback').prop('hidden', Boolean(name));
+    $('#sidebar_branch_title').attr('title', name || null);
+};
+
 PosnicPro.local = {
     volatile: Object.create(null),
     setVolatile: function (key, value) {
@@ -4802,6 +4826,7 @@ PosnicPro.local = {
             billingWindowStore[key] = String(value);
             // Window state stays in memory; reopening revalidates the register through the API.
         } else localStorage.setItem(key, value);
+        if (key === 'branchname') PosnicPro.paintSidebarBranchName(value);
     },
     get: function (key) {
         if (Object.prototype.hasOwnProperty.call(this.volatile, key)) return this.volatile[key];
@@ -4818,6 +4843,12 @@ PosnicPro.local = {
         else localStorage.removeItem(key);
     }
 };
+
+$(function () {
+    if (document.getElementById('sidebar_branch_title')) {
+        PosnicPro.paintSidebarBranchName(PosnicPro.local.get('branchname'));
+    }
+});
 
 /*
  * Language, for text JavaScript writes after the page is built.
@@ -6289,7 +6320,7 @@ $('.custom_report_search_input').on('keyup', function (event) {
         // Read by the desktop title bar, which is built before this runs on a
         // cold load and must not fall back to our name.
         window.POSNIC_BRAND_NAME = brand.name;
-        $('h1.title_h2').text(brand.name);
+        $('h1.title_h2').not('#sidebar_branch_title').add('#sidebar_branch_title .sidebar-branch-fallback').text(brand.name);
         if (document.title) {
             document.title = document.title.replace(/PosnicPro|POSNIC|Posnic/g, brand.name);
         }

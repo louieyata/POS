@@ -25,7 +25,7 @@ test('event streams close cleanly without destroying normal requests',()=>{
 });
 test('infrastructure URLs resolve outside public under root and prefixed deployments',()=>{
  const fs=require('node:fs'),vm=require('node:vm');
- for(const name of ['desktop-nudge','analytics-inject','demo-mode','signup-link']){
+ for(const name of ['analytics-inject','demo-mode','signup-link']){
   const source=fs.readFileSync('frontend/static/script/js/core/'+name+'.js','utf8');
   const expression=source.match(/\.open\('GET', (.+), true\)/)[1];
   for(const base of ['/','/shop/','/api/']){

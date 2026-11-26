@@ -36,3 +36,47 @@ test('editing the active branch refreshes its identity and customer display as t
   assert.equal(f.display[0].branch[0].name,'Shop <new>');
   f.dom.window.close();
 });
+
+test('the sidebar uses the active branch name regardless of user role', () => {
+  const sidebar = fs.readFileSync(path.join(__dirname, '../frontend/layouts/sidebar.html'), 'utf8');
+  const markup = sidebar.match(/<h1[^>]+id="sidebar_branch_title"[\s\S]*?<\/h1>/)[0];
+  const dom = new JSDOM(markup, { url: 'http://localhost/', runScripts: 'outside-only' });
+  try {
+    const w = dom.window;
+    w.eval(fs.readFileSync(path.join(__dirname, '../frontend/static/script/js/jquery.min.js'), 'utf8'));
+    const core = fs.readFileSync(path.join(__dirname, '../frontend/static/script/js/core/PosnicPro.js'), 'utf8');
+    const start = core.indexOf('PosnicPro.paintSidebarBranchName =');
+    const end = core.indexOf('\n/*', start);
+    w.eval('var PosnicPro = {}; var billingWindowStore = null; ' + core.slice(start, end));
+    const heading = w.document.querySelector('#sidebar_branch_title');
+    const label = heading.querySelector('#sidebar_branch_name');
+    const fallback = heading.querySelector('.sidebar-branch-fallback');
+    for (const role of ['normal', 'cashier', 'super_admin']) {
+      w.PosnicPro.local.set('usertype', role);
+      w.PosnicPro.local.set('branchname', 'Main branch');
+      assert.equal(label.textContent, 'Main branch');
+      assert.equal(label.hidden, false);
+      assert.equal(fallback.hidden, true);
+      w.PosnicPro.local.set('branchname', 'Outlet <West>');
+      assert.equal(label.textContent, 'Outlet <West>');
+      assert.equal(heading.title, 'Outlet <West>');
+      assert.equal(label.children.length, 0);
+    }
+    w.PosnicPro.local.set('branchname', null);
+    assert.equal(label.hidden, true);
+    assert.equal(fallback.hidden, false);
+  } finally {
+    dom.window.close();
+  }
+});
+
+test('login and local account setup use the fixed MiniMars Convenience name', () => {
+  for (const page of ['frontend/login.html', 'frontend/ssoauth.html']) {
+    const markup = fs.readFileSync(path.join(__dirname, '..', page), 'utf8');
+    assert.match(markup, /<div class="auth-branch-brand">MiniMars Convenience<\/div>/);
+  }
+  const setup = fs.readFileSync(path.join(__dirname, '../src/install-wizard.html'), 'utf8');
+  const header = setup.match(/<div class="wizard-header">[\s\S]*?<\/div>/)[0];
+  assert.match(header, /<span class="setup-brand">MiniMars Convenience<\/span>/);
+  assert.doesNotMatch(header, /<img\b/);
+});

@@ -23,6 +23,7 @@ const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('fs');
 const path = require('path');
+const vm = require('node:vm');
 
 const ROOT = path.join(__dirname, '..');
 const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
@@ -46,6 +47,53 @@ function between(source, from, to) {
 }
 
 const demoPacks = between(settingsJs, 'PosnicPro.settings.demoPacks = {', "$(document).on('change', '#demo_pack_choice'");
+
+test('sample data actions and Core Settings require branch write access', () => {
+  const header = read('frontend/layouts/header.html');
+  for (const id of ['demo_data_bar_manage', 'demo_data_bar_remove']) {
+    assert.match(header, new RegExp('id="' + id + '" data-module="branch" data-access="write"'));
+  }
+
+  const openSection = between(settingsJs, '    openSection: function', '    indianGstEnabled: function');
+  for (const key of ['general', 'demodata', 'unknown']) {
+    let opened = 0;
+    const redirects = [];
+    const element = {
+      0: { click() {} },
+      length: 1,
+      is: () => false,
+      css: () => 'block',
+      hasClass: () => false,
+      removeClass() {},
+      addClass() {},
+    };
+    const context = {
+      window: { location: { hash: '#/settings/' + key } },
+      $: (selector) => selector.includes('unknown') ? { length: 0 } : element,
+      hasher: { replaceHash: (hash) => redirects.push(hash) },
+      PosnicPro: {
+        aclLoaded: () => false,
+        checkAccess: (module, action) => module === 'sales' && action === 'write',
+        settings: { showDataTablePage: () => opened++, restoreCoreTab() {} },
+      },
+    };
+    vm.runInNewContext('Object.assign(PosnicPro.settings, { openSection: function' +
+      openSection.slice('    openSection: function'.length) + '});', context);
+    const settings = context.PosnicPro.settings;
+    settings.openSection(key);
+    assert.equal(opened, 0);
+    assert.equal(settings.pendingProtectedSection.hash, '#/settings/' + key);
+
+    context.PosnicPro.aclLoaded = () => true;
+    settings.openSection(key);
+    assert.equal(opened, 0);
+    assert.deepEqual(redirects, ['sales/new']);
+
+    context.PosnicPro.checkAccess = (module, action) => module === 'branch' && action === 'write';
+    settings.openSection(key);
+    assert.equal(opened, 1);
+  }
+});
 
 test('Demo Data has its own page - a real pane with a sidebar entry', () => {
   /* One system (owner): the card shows the guide; configuration lives in the

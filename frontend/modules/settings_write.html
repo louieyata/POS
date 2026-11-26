@@ -4820,12 +4820,12 @@
 </div>
 <div class="form-group col-md-6" id="sale_hard_delete_setting" style="display:none">
                                                         <label for="allow_sale_hard_delete" data-toggle="tooltip"
-                                                            title="Only super admins can enable and use hard delete. It removes the sale from active records and Sales History and moves the sale data to Recycle Bin. Recycle Bin must be enabled. Stock and customer-balance adjustments are reversed. Off by default."
-                                                            data-t-title="lang_sale_hard_delete_super_help">
+                                                            title="A super admin can enable sale deletion. Administrators confirm each deletion with their password. Recycle Bin must be enabled."
+                                                            data-t-title="lang_sale_hard_delete_admin_help">
                                                             <lang class="lang_allow_sale_hard_delete">Allow hard delete of sales</lang>
                                                         </label>
                                                         <div class="custom-control custom-switch mt-2">
-                                                            <input type="checkbox" class="custom-control-input" id="allow_sale_hard_delete" name="allow_sale_hard_delete" />
+                                                            <input type="checkbox" class="custom-control-input" id="allow_sale_hard_delete" name="allow_sale_hard_delete" data-search-aliases="enable sales deletion|allow bulk deletion" />
                                                             <label class="custom-control-label" for="allow_sale_hard_delete"></label>
                                                         </div>
                                                         <small class="form-text text-muted"><lang class="lang_sale_hard_delete_hint">Off by default. Deleted sale data moves to Recycle Bin.</lang></small>

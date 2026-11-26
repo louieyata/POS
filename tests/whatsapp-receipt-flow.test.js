@@ -7,7 +7,7 @@ function setup(){
  const dom=new JSDOM('<form id="sms_form"><button type="submit">Send</button></form><div id="smsModal"></div><input id="customer_sms_fullphone"><textarea id="customer_sms_message"></textarea><select id="whatsapp_receipt_template"><option value=""></option></select>',{runScripts:'outside-only'});
  const w=dom.window;w.eval(fs.readFileSync('frontend/static/script/js/jquery.min.js','utf8'));
  const $=w.$,requests=[],alerts=[];$.fn.modal=function(){return this;};
- w.PosnicPro={sales:{currentSaleId:'sale-1'},i18n:{t:(key,text)=>text},alert:(...x)=>alerts.push(x),post:(...args)=>requests.push(args)};
+ w.PosnicPro={ messaging: { can: () => false },sales:{currentSaleId:'sale-1'},i18n:{t:(key,text)=>text},alert:(...x)=>alerts.push(x),post:(...args)=>requests.push(args)};
  const start=source.indexOf('    sendWhatsAppReceipt: function () {');
  const end=source.indexOf('    sendSalesReceipt:',start);
  w.eval('window.sendReceipt = ({'+source.slice(start,end)+'}).sendWhatsAppReceipt;');
@@ -35,12 +35,18 @@ test('real sales modal gets a visible WhatsApp message field and SMS switch remo
  const start=html.indexOf('<div class="modal fade" id="smsModal"');
  const end=html.indexOf('<!-- Register Selection Modal -->',start);
  $('body').html(html.slice(start,end));
- w.PosnicPro.sales.addTemplateSelectionToModal=()=>{};
+ let templateRequests = 0;
+ w.PosnicPro.sales.addTemplateSelectionToModal=()=>{ templateRequests++; };
  for(const [name,next] of [['showWhatsAppReceipt','    /**'],['showSMS','    showWhatsAppReceipt:']]){
   const a=source.indexOf('    '+name+': function');const b=source.indexOf(next,a+1);
   w.eval('PosnicPro.sales.'+name+' = ({'+source.slice(a,b)+'}).'+name+';');
  }
  w.PosnicPro.sales.showWhatsAppReceipt('sale-1','9008427482','Test');
+ assert.equal(templateRequests, 0);
+ assert.equal($('#customer_sms_message').length, 0);
+ w.PosnicPro.messaging.can = () => true;
+ w.PosnicPro.sales.showWhatsAppReceipt('sale-1','9008427482','Test');
+ assert.equal(templateRequests, 1);
  assert.equal($('#customer_sms_message').length,1);assert.equal($('#customer_sms_message').attr('rows'),'7');
  assert.equal($('#sms_form').data('message-channel'),'whatsapp');
  w.PosnicPro.sales.showSMS('sale-1','9008427482','Test');

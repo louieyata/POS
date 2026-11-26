@@ -227,6 +227,12 @@
     font-weight: 700;
     color: var(--theme-primary-color, #506fe4);
 }
+#sidebar_branch_title {
+    padding-inline: 12px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
 .border-header{
     border-bottom:1px solid #ccc !important;
 }
@@ -6095,6 +6101,18 @@ td.payable-total, td.pay_amount_total, td.discount-percentage-line-heigth { padd
 #sales_return_items_table td:last-child,
 #receiving_print td:last-child {
     white-space: nowrap;
+}
+
+.sale-cart-scroll.is-limited {
+    max-height: min(var(--sale-cart-five-rows), 50vh);
+    overflow: auto;
+    scrollbar-gutter: stable;
+}
+.sale-cart-scroll.is-limited thead th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background-color: var(--theme-card-bg, #fff);
 }
 
 

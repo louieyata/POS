@@ -360,6 +360,9 @@ $(document).on("click", "[data-message-channel]", function () {
   });
   $("[data-message-channel]").attr("aria-pressed", "false");
   $(this).attr("aria-pressed", "true");
+  if (channel === "email" && PosnicPro.emailProviders) {
+    PosnicPro.emailProviders.fetch();
+  }
 });
 $(document).on("click", "#message_email_save", function () {
   var button = $(this),

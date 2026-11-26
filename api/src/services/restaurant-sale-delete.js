@@ -4,9 +4,9 @@ const conflict = (message) => Object.assign(new Error(message), { statusCode: 40
 
 // Hard deletion is authorized by the controller and requires a retained backup.
 // Keep the payment journal: deleting it would allow a payment retry to run again.
-async function begin(db, sale) {
+async function begin(db, sale, options) {
   if (!sale.captain_payment_plan) {
-    const release = await require('./captain-payment-guard').beginEdit(db, sale);
+    const release = await require('./captain-payment-guard').beginEdit(db, sale, options);
     return {
       finish: async () => {
         if (release) await release();
@@ -25,7 +25,7 @@ async function begin(db, sale) {
     !plan.payments.length &&
     ['open', 'preparing', 'releasing'].includes(plan.state)
   ) {
-    const release = await require('./captain-payment-guard').beginEdit(db, sale);
+    const release = await require('./captain-payment-guard').beginEdit(db, sale, options);
     return {
       finish: async () => {
         if (release) await release();

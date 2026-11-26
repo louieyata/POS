@@ -4,6 +4,8 @@ const BaseController = require('./base.controller');
 const { clientIp } = require('../utils/client-ip');
 const { currentConnection } = require('../db/tenant-context');
 const Sale = require('../models/sale.model');
+const User = require('../models/user.model');
+const bcrypt = require('bcryptjs');
 const BaseModel = require('../models/base.model');
 const mongoose = require('mongoose');
 const salesService = require('../services/sale.service');
@@ -1151,7 +1153,10 @@ class SalesController extends BaseController {
         );
         filter.$and = [...(filter.$and || []), ...clauses];
       }
-      filter.$and = [...(filter.$and || []), ...require('../helpers/sales-list-criteria')(req.query,req.user)];
+      filter.$and = [
+        ...(filter.$and || []),
+        ...require('../helpers/sales-list-criteria')(req.query, req.user),
+      ];
       if (!filter.$and.length) delete filter.$and;
       const provenance = require('../helpers/sales-history-provenance')(req.query);
       if (provenance.length) filter.$and = [...(filter.$and || []), ...provenance];
@@ -1239,32 +1244,34 @@ class SalesController extends BaseController {
 
   async delete(req, res, next) {
     try {
-      if (String(req.user?.usertype || req.user?.role || '').toLowerCase() !== 'super_admin') {
-        return this.error(res, 'Only super admins can hard delete sales', 403);
-      }
-      if (!this.checkPermission('sales', 'delete', req.user)) {
+      if (
+        !['admin', 'super_admin'].includes(req.user?.usertype) ||
+        !this.checkPermission('sales', 'delete', req.user)
+      ) {
         return this.error(res, ERROR_MESSAGES.UNAUTHORIZED_DELETE_SALES, 403);
       }
 
-      // A sale delete is a void. If this user can't void on their own, require a
-      // valid manager-approval token (minted by /authorizations/verify-pin|card).
-      // Fails open for unconfigured users so existing tills are never blocked.
-      if (!canPos(req.user, 'void_sale')) {
-        const approved = isApprovedFor(
-          req.body && req.body.approval_token,
-          'void_sale',
-          req.user && req.user._id
-        );
-        if (!approved) {
-          return this.error(res, 'Voiding a sale needs manager approval', 403);
-        }
+      const { password } = req.body || {};
+      if (typeof password !== 'string' || !password || password.length > 1024) {
+        return this.error(res, 'Enter your administrator password to delete sales', 400);
+      }
+      const admin = await User.findById(req.user._id).select('+password');
+      if (
+        !admin?.password ||
+        !(
+          (await bcrypt.compare(Buffer.from(password).toString('base64'), admin.password)) ||
+          (await bcrypt.compare(password, admin.password))
+        )
+      ) {
+        return this.error(res, 'Administrator password is incorrect', 403);
       }
 
       // Ensure BaseModel branch / license / user context is set for
       // deleteSaleCollectionData side-effects (stock, wallet, logs, etc.).
       await this.ensureContext(req);
 
-      const rawBody = req.body || {};
+      const rawBody = { ...req.body };
+      delete rawBody.password;
 
       const deleteSettings = await salesService.getBranchById(BaseModel.currentBranch);
       if (!deleteSettings || ![true, 'true'].includes(deleteSettings.allow_sale_hard_delete)) {
@@ -1333,13 +1340,21 @@ class SalesController extends BaseController {
 
       const rawIds = extractIds(rawBody);
 
-      const validIds = rawIds
-        .map((value) => (value && value._id ? value._id : value))
-        .map((value) => (value != null ? String(value).trim() : ''))
-        .filter((value) => !!value && mongoose.Types.ObjectId.isValid(value));
+      const validIds = [
+        ...new Set(
+          rawIds
+            .map((value) => (value && value._id ? value._id : value))
+            .map((value) => (value != null ? String(value).trim() : ''))
+            .filter((value) => !!value && mongoose.Types.ObjectId.isValid(value))
+            .map((value) => value.toLowerCase())
+        ),
+      ];
 
       if (!validIds.length) {
         return this.error(res, ERROR_MESSAGES.NO_VALID_SALE_IDS_FOR_DELETE, 400);
+      }
+      if (validIds.length > 25) {
+        return this.error(res, 'Select up to 25 sales at a time', 400);
       }
 
       const SaleModel = this.model || Sale;
@@ -1361,11 +1376,13 @@ class SalesController extends BaseController {
 
       if (result.status === true) {
         await Promise.all(
-          validIds.map((id, index) =>
-            writeSaleAudit(req, 'delete', deletedSales[index]?.sales_id || id, 'Sale deleted', {
-              sales_id: deletedSales[index]?.sales_id || '',
-              total: deletedSales[index]?.sales_total || deletedSales[index]?.total || 0,
-            })
+          validIds.flatMap((id, index) =>
+            Array.isArray(result.data) && !result.data.includes(id)
+              ? []
+              : writeSaleAudit(req, 'delete', deletedSales[index]?.sales_id || id, 'Sale deleted', {
+                  sales_id: deletedSales[index]?.sales_id || '',
+                  total: deletedSales[index]?.sales_total || deletedSales[index]?.total || 0,
+                })
           )
         );
         return this.success(res, result.data, SUCCESS_MESSAGES.SALES_DELETED, 200);
@@ -1473,26 +1490,50 @@ class SalesController extends BaseController {
         query: req.query.query || '',
       });
       const db = currentConnection(mongoose.connection).db;
-      const recorded = await db.collection('sales').aggregate(pipeline, { maxTimeMS: 5000 }).toArray();
+      const recorded = await db
+        .collection('sales')
+        .aggregate(pipeline, { maxTimeMS: 5000 })
+        .toArray();
       let options = recorded;
       if (['staff', 'seller'].includes(req.query.field)) {
         const branch = new mongoose.Types.ObjectId(String(branchId));
-        const match = { license: new mongoose.Types.ObjectId(String(licenseId)),
-          $or: [{ branch_id: branch }, { 'branch_access.branch_id': branch }] };
+        const match = {
+          license: new mongoose.Types.ObjectId(String(licenseId)),
+          $or: [{ branch_id: branch }, { 'branch_access.branch_id': branch }],
+        };
         const term = (req.query.query || '').trim();
         if (term) {
           const pattern = new RegExp(term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
-          match.$and = [{ $or: ['username', 'email', 'name', 'firstname', 'lastname'].map(key => ({ [key]: pattern })) }];
+          match.$and = [
+            {
+              $or: ['username', 'email', 'name', 'firstname', 'lastname'].map((key) => ({
+                [key]: pattern,
+              })),
+            },
+          ];
         }
-        const employees = await db.collection('users').find(match, {
-          projection: { username: 1, email: 1, name: 1, firstname: 1, lastname: 1 }
-        }).sort({ username: 1, _id: 1 }).limit(25).toArray();
-        const roster = employees.map(user => {
-          const name = user.name || [user.firstname,user.lastname].filter(Boolean).join(' ') || user.username || user.email;
-          return { value: (req.query.field === 'staff' ? 'employee:' : '') + String(user._id),
-            label: user.email && user.email !== name ? name + ' · ' + user.email : name };
+        const employees = await db
+          .collection('users')
+          .find(match, {
+            projection: { username: 1, email: 1, name: 1, firstname: 1, lastname: 1 },
+          })
+          .sort({ username: 1, _id: 1 })
+          .limit(25)
+          .toArray();
+        const roster = employees.map((user) => {
+          const name =
+            user.name ||
+            [user.firstname, user.lastname].filter(Boolean).join(' ') ||
+            user.username ||
+            user.email;
+          return {
+            value: (req.query.field === 'staff' ? 'employee:' : '') + String(user._id),
+            label: user.email && user.email !== name ? name + ' · ' + user.email : name,
+          };
         });
-        options = roster.concat(recorded.filter(option => !roster.some(user => user.value === option.value)));
+        options = roster.concat(
+          recorded.filter((option) => !roster.some((user) => user.value === option.value))
+        );
       }
       return this.success(res, options, 'Filter options loaded');
     } catch (error) {
@@ -3205,10 +3246,18 @@ class SalesController extends BaseController {
        * failing the report over - the defaults are the ones nearly every shop
        * would have chosen anyway.
        */
-      match.$and.push(...require('../helpers/sales-list-criteria')(req.query,req.user));
+      match.$and.push(...require('../helpers/sales-list-criteria')(req.query, req.user));
       if (typeof req.query.receipt === 'string' && req.query.receipt.trim()) {
-        const literal = new RegExp(req.query.receipt.trim().slice(0,120).replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'i');
-        match.$and.push({$or:[{sales_id:literal},{invoice_number:literal},{customer_name:literal}]});
+        const literal = new RegExp(
+          req.query.receipt
+            .trim()
+            .slice(0, 120)
+            .replace(/[.*+?^${}()|[\]\\]/g, '\\$&'),
+          'i'
+        );
+        match.$and.push({
+          $or: [{ sales_id: literal }, { invoice_number: literal }, { customer_name: literal }],
+        });
       }
       let branch = null;
       try {
@@ -4817,7 +4866,8 @@ class SalesController extends BaseController {
       const SaleModel = this.model || Sale;
 
       data.license = req.user.license || req.user.licenseId;
-      data.search = typeof req.query.search === 'string' ? req.query.search.trim().slice(0,120) : '';
+      data.search =
+        typeof req.query.search === 'string' ? req.query.search.trim().slice(0, 120) : '';
       data.customer = req.query.customerLookup;
       options.sort = req.query.sort;
       const result = await salesService.returnSalesReportPage(data, options, {
@@ -8606,6 +8656,9 @@ class SalesController extends BaseController {
 
       if (sale.status === SALE_STATUS.CANCELLED) {
         return this.error(res, 'Sale is already cancelled', 400);
+      }
+      if (sale.sale_process !== 'KOT' || !/^unpaid$/i.test(sale.payment_status || '')) {
+        return this.error(res, 'Only unpaid kitchen orders can be cancelled here', 409);
       }
 
       // Use the delete service which handles stock reversal and wallet updates

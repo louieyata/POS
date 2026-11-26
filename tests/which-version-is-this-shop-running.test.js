@@ -144,13 +144,13 @@ test('unavailable versions do not show a misleading footer version or enable cop
 test('the sign-in screen shows its known versions without asking the protected API', async (t) => {
   const { node, asked } = await run(t, { login: true, scripts: ['script/login.91f31103.js'], appVersion: '1.6.1' });
   assert.deepEqual(asked, []);
-  assert.equal(node('posnic_version_login').textContent, 'Posnic 1.6.1 · 91f31103');
+  assert.equal(node('posnic_version_login').textContent, 'Version 1.6.1 · Build 91f31103');
 });
 
 test('browser sign-in can identify the page without a desktop shell or session', async (t) => {
   const { node, asked } = await run(t, { login: true, scripts: ['script/login.91f31103.js'] });
   assert.deepEqual(asked, []);
-  assert.equal(node('posnic_version_login').textContent, 'Posnic · 91f31103');
+  assert.equal(node('posnic_version_login').textContent, 'Build 91f31103');
 });
 
 /* --------------------------------------------- the numbers have sources --- */

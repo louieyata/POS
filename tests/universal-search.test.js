@@ -79,6 +79,15 @@ test('header search resolves action wording, settings and role changes through t
   }
   assert.ok(matches('measurement id').some((r) => /Measurement id/i.test(r.textContent)));
   w.PosnicPro.palette.close();
+  w.PosnicPro.userACL.sales.read = true;
+  w.PosnicPro.sales = { canDelete: () => true };
+  const deleteAction = matches('bulk delete sales').find((r) => /Delete selected sales/.test(r.textContent));
+  assert.ok(deleteAction);
+  deleteAction.click();
+  assert.equal(routes.at(-1), 'sales');
+  w.PosnicPro.sales.canDelete = () => false;
+  assert.ok(!matches('bulk delete sales').some((r) => /Delete selected sales/.test(r.textContent)));
+  w.PosnicPro.palette.close();
   w.PosnicPro.userACL.sales.write = false;
   assert.equal(matches('new sales').length, 0);
   dom.window.close();

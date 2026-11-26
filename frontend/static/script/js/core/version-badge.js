@@ -184,7 +184,8 @@
                 if (!v.app && !v.server && !v.page) { return; }
                 var headline = PosnicPro.versionBadge.headline(v);
                 if (lite) {
-                    lite.textContent = v.page ? (headline + ' · ' + v.page) : headline;
+                    lite.textContent = [v.app && 'Version ' + v.app, v.page && 'Build ' + v.page]
+                        .filter(Boolean).join(' · ');
                     lite.setAttribute('title', PosnicPro.versionBadge.line(v));
                 }
                 if (host) {

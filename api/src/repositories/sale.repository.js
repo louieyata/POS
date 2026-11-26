@@ -1736,6 +1736,28 @@ class SalesRepository {
           ...(BaseModel.currentBranch ? { branch_id: BaseModel.currentBranch } : {}),
         })
         .toArray();
+      if (requireRecycleBackup && paymentCandidates.length !== objectIds.length) {
+        const backups = db.collection('recycle_bin');
+        if (
+          !paymentCandidates.length &&
+          (await backups.countDocuments({
+            _id: { $in: objectIds },
+            document_name: 'sales',
+            license: BaseModel.license,
+            branch_id: BaseModel.currentBranch,
+          })) === objectIds.length
+        ) {
+          return { status: true, data: [], message: 'success' };
+        }
+        throw Object.assign(
+          new Error(
+            'Some selected sales are no longer available in this branch. Refresh and select them again.'
+          ),
+          { statusCode: 409 }
+        );
+      }
+      if (requireRecycleBackup)
+        paymentCandidates.sort((a, b) => String(a._id).localeCompare(String(b._id)));
       for (const sale of paymentCandidates) {
         if (sale.captain_payment_plan && sale.payment_status === 'Paid' && objectIds.length !== 1)
           throw Object.assign(
@@ -1749,17 +1771,10 @@ class SalesRepository {
             new Error('Deleting a paid restaurant sale requires a retained Recycle Bin backup.'),
             { statusCode: 409 }
           );
-        const deletion = await require('../services/restaurant-sale-delete').begin(db, sale);
+        const deletion = await require('../services/restaurant-sale-delete').begin(db, sale, {
+          force: requireRecycleBackup,
+        });
         captainEdits.push(deletion);
-      }
-
-      // Write change logs for each sale id (PHP BaseModel::changeLog parity)
-      for (const oid of objectIds) {
-        try {
-          await base.changeLog('sales', BaseModel.loggedUser, oid, 'delete');
-        } catch (e) {
-          // changeLog is non-throwing by design; ignore failures.
-        }
       }
 
       const licenseFilter = BaseModel.license ? { license: BaseModel.license } : {};
@@ -1776,6 +1791,12 @@ class SalesRepository {
 
       const salesDocs = await salesCollection.find(salesFilter).toArray();
       if (requireRecycleBackup) {
+        if (salesDocs.length !== objectIds.length) {
+          throw Object.assign(new Error('A selected sale changed. Refresh and try again.'), {
+            statusCode: 409,
+          });
+        }
+        const retainedIds = [];
         for (const doc of salesDocs) {
           const retained = { ...doc };
           delete retained.captain_edit_token;
@@ -1784,6 +1805,14 @@ class SalesRepository {
             requireRetention: true,
           });
           if (!backup || backup.status !== true) {
+            if (retainedIds.length) {
+              await db.collection('recycle_bin').deleteMany({
+                _id: { $in: retainedIds },
+                document_name: 'sales',
+                ...licenseFilter,
+                branch_id: BaseModel.currentBranch,
+              });
+            }
             throw Object.assign(
               new Error(
                 'Sale was not deleted because its Recycle Bin backup could not be saved. Check that Recycle Bin is enabled and retry.'
@@ -1791,6 +1820,7 @@ class SalesRepository {
               { statusCode: 409 }
             );
           }
+          retainedIds.push(doc._id);
         }
       }
 
@@ -2033,6 +2063,9 @@ class SalesRepository {
       if (typeof deleted?.deletedCount === 'number' && deleted.deletedCount !== salesDocs.length)
         throw new Error('Sale deletion was interrupted and needs review.');
       deletionCompleted = true;
+      for (const doc of salesDocs) {
+        await base.changeLog('sales', BaseModel.loggedUser, doc._id, 'delete');
+      }
 
       return {
         status: true,
@@ -2255,10 +2288,25 @@ class SalesRepository {
             sales_count: { $sum: 1 },
           },
         },
-        { $facet: {
-          rows: [{ $sort: { sales_total: -1, '_id.user_id': 1 } }, { $skip: skip }, { $limit: limit }],
-          totals: [{ $group: { _id: null, employees: { $sum: 1 }, sales: { $sum: '$sales_count' }, amount: { $sum: '$sales_total' } } }],
-        } },
+        {
+          $facet: {
+            rows: [
+              { $sort: { sales_total: -1, '_id.user_id': 1 } },
+              { $skip: skip },
+              { $limit: limit },
+            ],
+            totals: [
+              {
+                $group: {
+                  _id: null,
+                  employees: { $sum: 1 },
+                  sales: { $sum: '$sales_count' },
+                  amount: { $sum: '$sales_total' },
+                },
+              },
+            ],
+          },
+        },
       ];
       const [report] = await salesCollection.aggregate(pipeline, { allowDiskUse: true }).toArray();
       const summary = report.totals[0] || { employees: 0, sales: 0, amount: 0 };
@@ -2427,10 +2475,14 @@ class SalesRepository {
       });
 
       if (!mongoose.Types.ObjectId.isValid(data.license)) throw Error('Missing license');
-      andConditions.push({license:new mongoose.Types.ObjectId(String(data.license))});
+      andConditions.push({ license: new mongoose.Types.ObjectId(String(data.license)) });
       if (data.customer) {
         if (!mongoose.Types.ObjectId.isValid(data.customer)) throw Error('Invalid customer');
-        andConditions.push({customer_id:{$in:[String(data.customer),new mongoose.Types.ObjectId(String(data.customer))]}});
+        andConditions.push({
+          customer_id: {
+            $in: [String(data.customer), new mongoose.Types.ObjectId(String(data.customer))],
+          },
+        });
       }
       const filters = { $and: andConditions };
       const limit = parseInt(options.limit, 10) > 0 ? parseInt(options.limit, 10) : 5;
@@ -2441,24 +2493,76 @@ class SalesRepository {
       const salesCollection = db.collection('sales');
 
       const stages = [
-        {$match:filters}, {$unwind:'$items_return'}, {$unwind:'$items_return.returnArray'},
-        {$set:{event:'$items_return.returnArray'}},
-        {$set:{eventDate:{$convert:{input:{$ifNull:['$event.returnDate',{$arrayElemAt:['$event.returnValue.return_date',0]}]},to:'date',onError:null,onNull:null}}}},
-        {$match:{eventDate:{$gte:fromDate,$lte:toDate}}}
+        { $match: filters },
+        { $unwind: '$items_return' },
+        { $unwind: '$items_return.returnArray' },
+        { $set: { event: '$items_return.returnArray' } },
+        {
+          $set: {
+            eventDate: {
+              $convert: {
+                input: {
+                  $ifNull: [
+                    '$event.returnDate',
+                    { $arrayElemAt: ['$event.returnValue.return_date', 0] },
+                  ],
+                },
+                to: 'date',
+                onError: null,
+                onNull: null,
+              },
+            },
+          },
+        },
+        { $match: { eventDate: { $gte: fromDate, $lte: toDate } } },
       ];
       if (data.search) {
-        const literal = new RegExp(data.search.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'i');
-        stages.push({$match:{$or:['sales_id','customer_name','event.returnId','event.returnValue.return_id'].map(k=>({[k]:literal}))}});
+        const literal = new RegExp(data.search.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
+        stages.push({
+          $match: {
+            $or: ['sales_id', 'customer_name', 'event.returnId', 'event.returnValue.return_id'].map(
+              (k) => ({ [k]: literal })
+            ),
+          },
+        });
       }
-      stages.push({$project:{sale_id:'$sales_id',customer_name:1,payment_mode:1,date:'$eventDate',
-        ref:'$event.returnId',count:{$size:{$ifNull:['$event.returnValue',[]]}},
-        amount:{$ifNull:['$event.itemsTotalAmount',{$sum:'$event.returnValue.total_amount'}]}}});
-      const sort = options.sort === 'new' ? {date:-1,_id:-1,ref:1} : {amount:-1,date:-1,_id:-1,ref:1};
-      const [result] = await salesCollection.aggregate([...stages,
-        {$facet:{list:[{$sort:sort},{$skip:skip},{$limit:limit}],counts:[{$count:'total'}]}}
-      ]).toArray();
-      const list = result.list.map(row=>({id:row._id,sale_id:row.sale_id,customer_name:row.customer_name,
-        payment_mode:row.payment_mode,date:formatDate(row.date),return:round(row.amount || 0,2),count:row.count}));
+      stages.push({
+        $project: {
+          sale_id: '$sales_id',
+          customer_name: 1,
+          payment_mode: 1,
+          date: '$eventDate',
+          ref: '$event.returnId',
+          count: { $size: { $ifNull: ['$event.returnValue', []] } },
+          amount: {
+            $ifNull: ['$event.itemsTotalAmount', { $sum: '$event.returnValue.total_amount' }],
+          },
+        },
+      });
+      const sort =
+        options.sort === 'new'
+          ? { date: -1, _id: -1, ref: 1 }
+          : { amount: -1, date: -1, _id: -1, ref: 1 };
+      const [result] = await salesCollection
+        .aggregate([
+          ...stages,
+          {
+            $facet: {
+              list: [{ $sort: sort }, { $skip: skip }, { $limit: limit }],
+              counts: [{ $count: 'total' }],
+            },
+          },
+        ])
+        .toArray();
+      const list = result.list.map((row) => ({
+        id: row._id,
+        sale_id: row.sale_id,
+        customer_name: row.customer_name,
+        payment_mode: row.payment_mode,
+        date: formatDate(row.date),
+        return: round(row.amount || 0, 2),
+        count: row.count,
+      }));
       const total = result.counts[0]?.total || 0;
       return {
         status: true,
@@ -2545,10 +2649,25 @@ class SalesRepository {
             },
           },
         },
-        { $facet: {
-          rows: [{ $sort: { sales_total: -1, '_id.user_id': 1 } }, { $skip: skip }, { $limit: limit }],
-          totals: [{ $group: { _id: null, employees: { $sum: 1 }, sales: { $sum: '$sales_count' }, amount: { $sum: '$sales_total' } } }],
-        } },
+        {
+          $facet: {
+            rows: [
+              { $sort: { sales_total: -1, '_id.user_id': 1 } },
+              { $skip: skip },
+              { $limit: limit },
+            ],
+            totals: [
+              {
+                $group: {
+                  _id: null,
+                  employees: { $sum: 1 },
+                  sales: { $sum: '$sales_count' },
+                  amount: { $sum: '$sales_total' },
+                },
+              },
+            ],
+          },
+        },
       ];
 
       const [report] = await salesCollection.aggregate(pipeline, { allowDiskUse: true }).toArray();
@@ -2565,7 +2684,7 @@ class SalesRepository {
         branch_name: null,
       };
 
-      for (const doc of aggResults) {
+      for (const doc of salesList) {
         const id = doc._id || {};
         list.push({
           _id: id.item_id ? id.item_id.toString() : '',

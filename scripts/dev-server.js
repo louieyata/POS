@@ -108,18 +108,16 @@ function ensureSecrets() {
  * The API serves files, not sources. Without a build there is nothing at
  * /public and the browser gets a 404 that explains nothing.
  */
-function ensureBuilt() {
+function buildFrontend() {
   const built = path.join(ROOT, 'frontend', 'public', 'login.html');
-  if (fs.existsSync(built)) return say('frontend is built');
-
-  say('frontend is not built yet - building (this takes about ten seconds)');
+  say('building frontend from the current checkout');
   const r = spawnSync('npx', ['gulp', 'build'], {
     cwd: path.join(ROOT, 'frontend'),
     stdio: 'inherit',
     shell: process.platform === 'win32',
   });
   if (r.status !== 0 || !fs.existsSync(built)) {
-    die('the frontend build did not produce frontend/public/login.html',
+    die('the frontend build failed',
       'Run it directly to see why:  cd frontend && npx gulp build');
   }
   say('frontend built');
@@ -179,7 +177,7 @@ function startApi() {
   ensureSecrets();
 
   step('Frontend');
-  ensureBuilt();
+  buildFrontend();
 
   step('Database');
   const mongo = await ensureMongo();

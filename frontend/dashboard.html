@@ -1007,6 +1007,11 @@
                                         });
                                         PosnicPro.dashboard.datePicker();
                                         PosnicPro.redirectPage();
+                                        var pendingSection = PosnicPro.settings.pendingProtectedSection;
+                                        delete PosnicPro.settings.pendingProtectedSection;
+                                        if (pendingSection && pendingSection.hash === window.location.hash) {
+                                            PosnicPro.settings.openSection(pendingSection.key);
+                                        }
                                     });
                                     PosnicPro.configPaymentType = [];
                                     PosnicPro.get('setting/getPaymentAll', function (response) {

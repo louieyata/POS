@@ -66,6 +66,58 @@ const pay = (plan, overrides = {}) =>
     ...overrides,
   });
 
+test('bulk deletion stays in the active branch and a retry does not repeat the deletion', async () => {
+  const Base = require('../../../src/models/base.model');
+  const repo = require('../../../src/repositories/sale.repository');
+  Base.database = db;
+  Base.currentBranch = branch;
+  Base.license = license;
+  Base.loggedUser = user;
+  const getDb = jest.spyOn(Base, 'getDb').mockResolvedValue(db);
+  const getCollection = jest
+    .spyOn(Base.prototype, 'getCollection')
+    .mockImplementation(async (name) => db.collection(name));
+  const changeLog = jest.spyOn(Base.prototype, 'changeLog').mockResolvedValue({ status: true });
+  try {
+    await db
+      .collection('branches')
+      .updateOne(
+        { _id: branch },
+        { $set: { module_recyclebin_enable: true, captain_payments: { enabled: false } } }
+      );
+    const second = new ObjectId();
+    const otherBranch = new ObjectId();
+    await db.collection('sales').insertMany([
+      { ...sale, _id: second },
+      { ...sale, _id: otherBranch, branch_id: new ObjectId() },
+    ]);
+    const options = { requireRecycleBackup: true };
+    expect(await repo.deleteSales([sale._id, otherBranch], options)).toMatchObject({
+      status: false,
+      statusCode: 409,
+    });
+    expect(await db.collection('recycle_bin').countDocuments()).toBe(0);
+    const ids = [sale._id, second];
+    const results = await Promise.all([
+      repo.deleteSales(ids, options),
+      repo.deleteSales(ids, options),
+    ]);
+    expect(results.filter((result) => result.data?.length === 2)).toHaveLength(1);
+    expect(await repo.deleteSales(ids, options)).toMatchObject({ status: true, data: [] });
+    expect(
+      await db
+        .collection('recycle_bin')
+        .countDocuments({ document_name: 'sales', branch_id: branch, license })
+    ).toBe(2);
+    expect(await db.collection('sales').countDocuments()).toBe(1);
+    expect(changeLog).toHaveBeenCalledTimes(2);
+  } finally {
+    getDb.mockRestore();
+    getCollection.mockRestore();
+    changeLog.mockRestore();
+  }
+});
+
 test.each([false, true])(
   'desktop paid sale deletion retains evidence and restores tracked stock once (%s)',
   async (tracked) => {

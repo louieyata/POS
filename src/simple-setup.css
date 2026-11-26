@@ -5,7 +5,6 @@ body.choosing .wizard-container, .wizard-container { max-width: 620px !important
 .wizard-header { padding: 22px 28px; }
 .wizard-header { text-align: left; display: flex; align-items: center; justify-content: space-between; }
 .wizard-header::after { content: 'Setup'; font-size: 12px; color: #596b7c; }
-.wizard-header .wizard-logo { width: 52px; margin: 0; }
 body.desktop-window .wizard-container .btn-primary { background: #086fa7 !important; color: #fff !important; border-color: #086fa7 !important; }
 .wizard-header p { display: none; }
 .wizard-body { padding: 28px; }
@@ -39,7 +38,6 @@ body.desktop-window[data-desktop-window="setup"] { display: flex; flex-direction
 .wizard-container { margin: auto; flex-shrink: 0; }
 .wizard-header { padding: 20px 28px; }
 .wizard-header::after { color: var(--w-muted); }
-.wizard-header .wizard-logo { display: none; }
 .setup-brand { font-size: 23px; font-weight: 600; letter-spacing: .5px; color: #146da8; }
 .wizard-body { padding: 30px 28px 0; }
 .wizard-body .form-section { margin: 0; min-height: 0; }

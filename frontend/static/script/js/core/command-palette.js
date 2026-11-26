@@ -48,6 +48,16 @@
 
   var ACTIONS = [
     {
+      name: 'Delete selected sales',
+      nameKey: 'lang_delete_selected_sales',
+      hash: 'sales',
+      group: 'Sales',
+      keywords: 'bulk delete sales remove bills clear sales history',
+      visible: function () {
+        return aclCan('sales', 'read') && PosnicPro.sales?.canDelete?.();
+      },
+    },
+    {
       name: 'Help & feedback',
       nameKey: 'lang_help_feedback',
       keywords: 'help feedback complaint suggestion customization customisation custom work request support contact email problem',
@@ -351,11 +361,12 @@
     for (const action of ACTIONS)
       if (action.visible()) list.set(action.name, { ...action,
         name: action.nameKey ? PosnicPro.i18n.t(action.nameKey, action.name) : action.name,
-        group: 'Settings' });
+        group: action.group || 'Settings' });
     for (const label of document.querySelectorAll('#v-pills-tabContent label[for]')) {
       const pane = label.closest('[role=tabpanel][id^="v-pills-"]');
       const control = document.getElementById(label.htmlFor);
       if (!pane || !control || control.type === 'hidden' || control.type === 'password') continue;
+      if (control.id === 'allow_sale_hard_delete' && PosnicPro.local.get('usertype') !== 'super_admin') continue;
       const hash = 'settings/' + pane.id.slice('v-pills-'.length);
       const page = list.get(hash);
       const name = (label.querySelector('lang') || label).textContent.trim();

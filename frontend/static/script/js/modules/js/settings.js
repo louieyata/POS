@@ -64,9 +64,6 @@ PosnicPro.settings = {
         if (openWording) key = 'general';
         var openReceiptDesign = key === 'print';
         if (openReceiptDesign) key = 'general';
-        if (!$('#settings').is(':visible')) {
-            PosnicPro.settings.showDataTablePage();
-        }
         // Pill ids are v-pills-<key>-tab, with a few legacy ones missing the
         // suffix (v-pills-unit). Clicking (not tab('show')) runs the pill's
         // own loader onclick; an already-active pill is a no-op, so the
@@ -94,6 +91,24 @@ PosnicPro.settings = {
         var $pill = $('#v-pills-' + key + '-tab');
         if (!$pill.length) { $pill = $('#v-pills-' + key); }
         if (!$pill.length) { key = 'general'; $pill = $('#v-pills-general-tab'); }
+        if (key === 'general' || key === 'demodata') {
+            if (!PosnicPro.aclLoaded()) {
+                PosnicPro.settings.pendingProtectedSection = {
+                    key: openWording ? 'wording' : openReceiptDesign ? 'print' : key,
+                    hash: window.location.hash
+                };
+                return;
+            }
+            if (!PosnicPro.checkAccess('branch', 'write')) {
+                var fallback = PosnicPro.checkAccess('sales', 'write') ? 'sales/new' :
+                    PosnicPro.checkAccess('sales', 'read') ? 'sales' : 'dashboard';
+                hasher.replaceHash(fallback);
+                return;
+            }
+        }
+        if (!$('#settings').is(':visible')) {
+            PosnicPro.settings.showDataTablePage();
+        }
         // NOT :visible - the whole pills rail is display:none now (the
         // Manage sidebar replaced it), which made every pill "invisible"
         // and silently refused every section switch. Module gating sets
@@ -925,7 +940,6 @@ PosnicPro.settings = {
                 $('#email_smtp_username').val(data.email_smtp_username || '');
                 $('#email_smtp_password').val(data.email_smtp_password || '');
                 $('#email_smtp_from').val(data.email_smtp_from || '');
-                if (PosnicPro.emailProviders) PosnicPro.emailProviders.fetch();
                 PosnicPro.settings.markSavedSecrets(data.secrets_configured);
                 $('#quote_pricing_mode').val(data.quote_pricing_mode === 'markup' ? 'markup' : 'discount');
                 $('#quote_show_markup').prop('checked', data.quote_show_markup === true);
