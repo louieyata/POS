@@ -19,7 +19,7 @@
  * do. Run `npm audit` without --omit=dev to see those.
  */
 
-const { execFileSync } = require('child_process');
+const { runNpm } = require('./run-npm');
 const path = require('path');
 
 /*
@@ -125,30 +125,17 @@ const workspaces = [
 ];
 
 function audit(dir) {
+  // npm reports discovered advisories through JSON even when it exits nonzero.
+  const result = runNpm(['audit', '--omit=dev', '--json'], {
+    cwd: dir,
+    encoding: 'utf8',
+    maxBuffer: 1024 * 1024 * 64,
+  });
+  if (result.error) throw new Error(`npm audit could not be run in ${dir}: ${result.error.message}`);
   try {
-    /* npm is a batch file on Windows and Node will not spawn one directly, so
-       it needs a shell there and nowhere else. Node warns that shell arguments
-       are concatenated rather than escaped; every argument here is a literal in
-       this file and none comes from input, so there is nothing to escape. CI
-       runs on Linux, where the shell - and the warning - are not used. */
-    const out = execFileSync('npm', ['audit', '--omit=dev', '--json'], {
-      cwd: dir,
-      encoding: 'utf8',
-      maxBuffer: 1024 * 1024 * 64,
-      shell: process.platform === 'win32',
-    });
-    return JSON.parse(out);
-  } catch (e) {
-    /* npm exits non-zero when it finds anything, and still prints the report -
-       which is the normal case here, not an error. */
-    if (e.stdout) {
-      try {
-        return JSON.parse(e.stdout);
-      } catch {
-        /* fall through to the throw below */
-      }
-    }
-    throw new Error(`npm audit could not be run in ${dir}: ${e.message}`);
+    return JSON.parse(result.stdout);
+  } catch (error) {
+    throw new Error(`npm audit did not return JSON in ${dir}: ${error.message}`);
   }
 }
 

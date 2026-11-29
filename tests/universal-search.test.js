@@ -43,6 +43,19 @@ test('header search resolves action wording, settings and role changes through t
     post: () => {},
   };
   w.eval(read('static/script/js/core/command-palette.js'));
+  const shortcut = () => d.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'k', ctrlKey: true }));
+  for (const searchEnabled of [undefined, false]) {
+    w.PosnicPro.searchEnabled = searchEnabled;
+    d.getElementById('posnic-header-search').click();
+    d.getElementById('posnic-mobile-search').click();
+    shortcut();
+    w.PosnicPro.palette.open();
+    assert.equal(d.getElementById('cmdk-overlay'), null);
+  }
+  w.PosnicPro.searchEnabled = true;
+  shortcut();
+  assert.equal(d.getElementById('cmdk-overlay').hasAttribute('open'), true);
+  w.PosnicPro.palette.close();
   function matches(q) {
     d.getElementById('posnic-header-search').click();
     const input = d.getElementById('cmdk-input');
@@ -81,6 +94,16 @@ test('header search resolves action wording, settings and role changes through t
   w.PosnicPro.palette.close();
   w.PosnicPro.userACL.sales.read = true;
   w.PosnicPro.sales = { canDelete: () => true };
+  w.PosnicPro.invoices = { _on: () => true };
+  const convertInvoice = matches('convert completed sale to invoice')
+    .find((row) => /Create invoice from sale/.test(row.textContent));
+  assert.ok(convertInvoice);
+  convertInvoice.click();
+  assert.equal(routes.at(-1), 'sales');
+  w.PosnicPro.invoices._on = () => false;
+  assert.ok(!matches('convert completed sale to invoice').some((row) => /Create invoice from sale/.test(row.textContent)));
+  w.PosnicPro.palette.close();
+  w.PosnicPro.invoices._on = () => true;
   const deleteAction = matches('bulk delete sales').find((r) => /Delete selected sales/.test(r.textContent));
   assert.ok(deleteAction);
   deleteAction.click();
@@ -90,5 +113,7 @@ test('header search resolves action wording, settings and role changes through t
   w.PosnicPro.palette.close();
   w.PosnicPro.userACL.sales.write = false;
   assert.equal(matches('new sales').length, 0);
+  w.PosnicPro.palette.close();
+  assert.ok(!matches('convert completed sale to invoice').some((row) => /Create invoice from sale/.test(row.textContent)));
   dom.window.close();
 });

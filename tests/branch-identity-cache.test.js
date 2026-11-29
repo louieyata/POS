@@ -70,6 +70,64 @@ test('the sidebar uses the active branch name regardless of user role', () => {
   }
 });
 
+test('cashier chrome hides Manage and shows the fixed store name in both headers', () => {
+  const read = file => fs.readFileSync(path.join(__dirname, '../frontend', file), 'utf8');
+  const core = read('static/script/js/core/PosnicPro.js');
+  const css = read('static/style/css/custom.css');
+  const dom = new JSDOM(read('layouts/header.html') + read('layouts/sidebar.html'), {
+    url: 'http://localhost/', runScripts: 'outside-only',
+  });
+  try {
+    const w = dom.window;
+    const $ = require('jquery')(w);
+    w.$ = $;
+    const style = w.document.createElement('style');
+    style.textContent = css.slice(css.indexOf(':root:not(.cashier-layout)'), css.indexOf('.global-search-trigger kbd'));
+    w.document.head.append(style);
+    const roleMethods = core.slice(core.indexOf('    isCashier: function'), core.indexOf('    redirectPage: function'));
+    const start = core.indexOf('PosnicPro.paintSidebarBranchName =');
+    w.eval('var PosnicPro = {' + roleMethods + 'ACLApply() {}, aclLoaded() { return Boolean(this.userACL); }}; var billingWindowStore = null; ' +
+      core.slice(start, core.indexOf('\n$(function', start)));
+    const pos = w.PosnicPro;
+    const visible = element => w.getComputedStyle(element).display !== 'none';
+    const labels = $('.cashier-branch-label').get();
+    const manageControls = $('#v-pills-manage-tab, #v-pills-manage').get();
+    const searchControls = $('#posnic-header-search, .mobile-search-item').get();
+    assert.equal(labels.length, 2);
+    assert.equal(manageControls.length, 2);
+    assert.equal(searchControls.length, 2);
+    for (const control of searchControls) {
+      assert.equal(control.hidden, true);
+      assert.equal(visible(control), false);
+    }
+
+    for (const [role, readDashboard, cashier, serverCashier] of [
+      ['cashier', undefined, true],
+      ['normal', false, true],
+      ['staff', true, true, true],
+      ['normal', true, false],
+      ['manager', false, false],
+    ]) {
+      pos.local.set('usertype', role);
+      pos.cashierAccount = serverCashier;
+      pos.userACL = { dashboard: { read: readDashboard } };
+      pos.ACLApplyForAll();
+      pos.local.set('branchname', 'Outlet <West>');
+      for (const label of labels) {
+        assert.equal(visible(label), cashier);
+        assert.equal(label.textContent, 'MiniMars Convenience Store');
+      }
+      for (const control of manageControls) assert.equal(visible(control), !cashier);
+      for (const control of searchControls) {
+        assert.equal(control.hidden, cashier);
+        assert.equal(visible(control), !cashier);
+      }
+    }
+  } finally {
+    dom.window.close();
+  }
+});
+
 test('login and local account setup use the fixed MiniMars Convenience name', () => {
   for (const page of ['frontend/login.html', 'frontend/ssoauth.html']) {
     const markup = fs.readFileSync(path.join(__dirname, '..', page), 'utf8');

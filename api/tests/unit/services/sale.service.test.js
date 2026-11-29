@@ -1242,6 +1242,41 @@ describe('SalesService', () => {
   });
 
   describe('processSale – validation', () => {
+    test('invoice booking refuses a changed factor before writing a sale or deducting stock', async () => {
+      mockItemRepositoryInstance.findItemById.mockResolvedValue(
+        makeItemDoc({
+          branch_id: BRANCH_ID,
+          license: LICENSE_ID,
+          unit: 'box',
+          selling_units: [{ unit: 'pack', factor: 4 }],
+        })
+      );
+      const item = makeItemPayload({ item_unit: 'pack', line_id: 'invoice_line' });
+      const invoiceLines = new Map([
+        [
+          item.line_id,
+          {
+            item_name: 'Test Item',
+            item_unit: 'pack',
+            unit_conversion: { unit: 'pack', base_unit: 'box', factor: 2 },
+          },
+        ],
+      ]);
+      const result = await salesService.processSale(
+        makeSaleData({ items: [item] }),
+        '',
+        'Add',
+        makeContext(),
+        { invoiceLines }
+      );
+      expect(result).toMatchObject({
+        status: false,
+        message: expect.stringContaining('Test Item changed'),
+      });
+      expect(salesRepository.create).not.toHaveBeenCalled();
+      expect(mockItemRepositoryInstance.deductStockIfAvailable).not.toHaveBeenCalled();
+    });
+
     test('returns PAY_TOTAL_INVALID when sales_total is negative', async () => {
       const result = await salesService.processSale(
         { sales_total: '-1' },

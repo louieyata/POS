@@ -2,6 +2,7 @@ const uploadsRoot = require('../utils/uploads-path');
 const { loginCookieDays } = require('../utils/token-lifetime');
 const { redact } = require('../utils/redact');
 const { clientIp } = require('../utils/client-ip');
+const { isCashier } = require('../utils/cashier-role');
 const { currentConnection } = require('../db/tenant-context');
 const { remember: rememberHandset } = require('../utils/handsets');
 const { searchPattern } = require('../utils/safe-search');
@@ -981,6 +982,7 @@ class UsersController extends BaseController {
         type: 'success',
         message: 'successfully loaded',
         data: access,
+        cashier: await isCashier(user),
       });
     } catch (error) {
       console.error('Error in UsersController.getUserAccessDetails:', error);

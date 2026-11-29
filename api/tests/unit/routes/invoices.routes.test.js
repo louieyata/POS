@@ -7,6 +7,7 @@ jest.mock('../../../src/controllers/invoices.controller', () => ({
   list: jest.fn(),
   summary: jest.fn(),
   fromQuote: jest.fn(),
+  fromSale: jest.fn(),
   getById: jest.fn(),
   update: jest.fn(),
   issue: jest.fn(),
@@ -29,5 +30,13 @@ describe('invoices.routes', () => {
 
     expect(middleware).toEqual(expect.arrayContaining([protect, invoiceLimiter]));
     expect(middleware.indexOf(protect)).toBeLessThan(middleware.indexOf(invoiceLimiter));
+  });
+
+  test('maps completed-sale conversion to its own POST handler', () => {
+    const route = router.stack.find((layer) => layer.route?.path === '/from-sale/:saleId').route;
+    expect(route.methods.post).toBe(true);
+    expect(route.stack[0].handle).toBe(
+      require('../../../src/controllers/invoices.controller').fromSale
+    );
   });
 });

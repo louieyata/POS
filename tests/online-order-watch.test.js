@@ -17,11 +17,16 @@
  * kind. The watcher is the part that works in both.
  */
 
-const test = require('node:test');
+const { test, afterEach } = require('node:test');
 const assert = require('node:assert');
 const fs = require('node:fs');
 const path = require('node:path');
 const { JSDOM } = require('jsdom');
+
+const windows = [];
+afterEach(() => {
+  for (const window of windows.splice(0)) window.close();
+});
 
 const ROOT = path.join(__dirname, '..');
 const read = (...p) => fs.readFileSync(path.join(ROOT, ...p), 'utf8');
@@ -42,6 +47,7 @@ function till({ queue = [], ringing = [], fails = false } = {}) {
     { url: 'https://shop.example/', runScripts: 'outside-only', pretendToBeVisual: true }
   );
   const { window } = dom;
+  windows.push(window);
   const calls = { asked: 0, toasts: [] };
   let answer = queue;
   /* The calls ride in their own key, the way the server sends them. */
@@ -85,7 +91,6 @@ test('the queue is counted on the menu, from wherever the person is standing', (
   till1.say([]);
   till1.window.PosnicOnlineOrderWatch.look();
   assert.strictEqual(till1.document.querySelector('.online-orders-badge'), null);
-  till1.window.close();
 });
 
 test('a cancellation the customer asked for is said, once, and said differently', () => {
@@ -122,7 +127,6 @@ test('a cancellation the customer asked for is said, once, and said differently'
   asked.say([{ sale_id: 's3', token_id: '103' }]);
   asked.window.PosnicOnlineOrderWatch.look();
   assert.deepStrictEqual(asked.calls.toasts[2], ['Information', 'New online order - Token 103']);
-  asked.window.close();
 });
 
 test('an order that starts waiting for a DIFFERENT reason is said again', () => {
@@ -133,7 +137,6 @@ test('an order that starts waiting for a DIFFERENT reason is said again', () => 
   till2.window.PosnicOnlineOrderWatch.look();
   assert.strictEqual(till2.calls.toasts.length, 2);
   assert.strictEqual(till2.calls.toasts[1][0], 'Alert');
-  till2.window.close();
 });
 
 test('a till that cannot reach the server does not claim the queue is clear', () => {
@@ -149,7 +152,6 @@ test('a till that cannot reach the server does not claim the queue is clear', ()
     '1',
     'an unreachable server emptied the queue on screen'
   );
-  till3.window.close();
 });
 
 test('the toast heading stays English, because it is the icon', () => {
@@ -218,7 +220,6 @@ test('a new order makes a noise, and a cancellation makes a louder one', () => {
   /* Three notes rather than two, and louder: this one has to carry. */
   assert.ok(played.length > quiet, 'a cancellation sounds the same as an ordinary order');
   assert.ok(Math.max(...played) > 0.35, 'the cancellation is no louder than a new order');
-  page.window.close();
 });
 
 test('the desktop app keeps its own sound, and is not rung twice', () => {
@@ -235,7 +236,6 @@ test('the desktop app keeps its own sound, and is not rung twice', () => {
     false,
     'the web sound played on top of the desktop alarm'
   );
-  page.window.close();
 });
 
 test('the watcher is loaded by the shell, and the queue on screen refreshes itself', () => {
@@ -296,13 +296,11 @@ test('a table calling is heard on a web till, which is where nothing heard it', 
    */
   const floor = till({ queue: [], ringing: [{ call_id: 'c1', table_number: '7' }] });
   assert.deepStrictEqual(floor.calls.toasts, [['Alert', 'Table is calling - Table 7']]);
-  floor.window.close();
 });
 
 test('a call with no table still says what it can', () => {
   const floor = till({ queue: [], ringing: [{ call_id: 'c1' }] });
   assert.deepStrictEqual(floor.calls.toasts, [['Alert', 'Table is calling']]);
-  floor.window.close();
 });
 
 test('a call is said once, and the same table calling again is said again', () => {
@@ -326,7 +324,6 @@ test('a call is said once, and the same table calling again is said again', () =
     2,
     'a second call from the same table was swallowed'
   );
-  floor.window.close();
 });
 
 test('the call opens the panel that answers it, rather than a toast that vanishes', () => {
@@ -345,7 +342,6 @@ test('the call opens the panel that answers it, rather than a toast that vanishe
   floor.rings([{ call_id: 'c1', table_number: '7' }]);
   floor.window.PosnicOnlineOrderWatch.look();
   assert.strictEqual(opened, 1, 'the call was announced with nowhere to go');
-  floor.window.close();
 });
 
 test('a call is the louder pattern, because a person is sitting there waiting', () => {
@@ -365,7 +361,6 @@ test('a call is the louder pattern, because a person is sitting there waiting', 
     forACall > notes.length,
     'a call sounds exactly like an ordinary new order, so it carries no further'
   );
-  floor.window.close();
 });
 
 test('a call is NOT counted on the Online orders menu, because it is not on that page', () => {
@@ -391,13 +386,13 @@ test('a call is NOT counted on the Online orders menu, because it is not on that
   /* The queue page it leads to DRAWS `data`, which is why the above is right.
      It reads the calls for one thing only - see the alarm test below. */
   const queue = read('frontend', 'static', 'script', 'js', 'modules', 'js', 'online_orders.js');
-  assert.match(queue, /var list = \(response && response\.data\) \|\| \[\];/);
+  assert.match(queue, /var list = \(response && response\.data\) \|\| \[\];\s+self\.queue = list;\s+self\.paintQueue\(\);/);
+  assert.match(queue, /var visible = \(this\.queue \|\| \[\]\)\.filter\(/);
   assert.match(
     queue,
-    /\$\('#onlineorders_list'\)\.html\(list\.map\(self\.card\)\.join\(''\)\)/,
+    /\$\('#onlineorders_list'\)\.html\(visible\.map\(this\.card\)\.join\(''\)\)/,
     'the queue page now draws something other than the orders'
   );
-  floor.window.close();
 });
 
 test('a shop whose server says nothing about calls is unaffected', () => {
@@ -406,7 +401,6 @@ test('a shop whose server says nothing about calls is unaffected', () => {
   floor.window.PosnicPro.get = (_r, ok) => ok({ type: 'success', data: [] });
   floor.window.PosnicOnlineOrderWatch.look();
   assert.strictEqual(floor.document.querySelector('.online-orders-badge'), null);
-  floor.window.close();
 });
 
 test('a standing call keeps the queue page from clearing the alarm', () => {

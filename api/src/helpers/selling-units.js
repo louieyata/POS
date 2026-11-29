@@ -60,4 +60,13 @@ function stockQuantity(line, quantity = line.item_quantity ?? line.quantity) {
   return Math.round(qty * factor * 1e9) / 1e9;
 }
 
-module.exports = { normalize, resolve, stockQuantity };
+function sameConversion(saved, current) {
+  return (
+    saved.unit === current.unit &&
+    saved.base_unit === current.base_unit &&
+    saved.factor === current.factor &&
+    Boolean(saved.whole_units) === Boolean(current.whole_units)
+  );
+}
+
+module.exports = { normalize, resolve, stockQuantity, sameConversion };

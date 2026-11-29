@@ -2795,7 +2795,19 @@ PosnicPro = {
 
 
     },
+    isCashier: function () {
+        if (typeof PosnicPro.cashierAccount === 'boolean') return PosnicPro.cashierAccount;
+        var type = String(PosnicPro.local.get('usertype') || '').trim().toLowerCase();
+        var dashboard = PosnicPro.userACL && PosnicPro.userACL.dashboard;
+        // Legacy cashier accounts use the Normal type and lack dashboard access.
+        return type === 'cashier' || Boolean(type === 'normal' && dashboard && dashboard.read === false);
+    },
     ACLApplyForAll: function () {
+        var cashier = PosnicPro.isCashier();
+        document.documentElement.classList.toggle('cashier-layout', cashier);
+        PosnicPro.searchEnabled = PosnicPro.aclLoaded() && !cashier;
+        $('#posnic-header-search, .mobile-search-item').prop('hidden', !PosnicPro.searchEnabled);
+        if (!PosnicPro.searchEnabled) PosnicPro.palette?.close();
         $('[data-module]').each(function () {
             PosnicPro.ACLApply(this);
         });
@@ -2805,20 +2817,20 @@ PosnicPro = {
         if (url.searchParams.get('start') === 'new-sale') {
             url.searchParams.delete('start');
             window.history.replaceState(window.history.state, '', url);
-            var type = PosnicPro.local.get('usertype');
-            var dashboard = PosnicPro.userACL.dashboard;
-            // Legacy cashier accounts use the Normal type and lack dashboard access.
-            var cashier = type === 'cashier' || (type === 'normal' && dashboard && dashboard.read === false);
-            if (url.hash === '#/dashboard' && cashier &&
-                PosnicPro.userACL.sales && PosnicPro.userACL.sales.write === true) {
-                hasher.replaceHash('sales/new');
-                return;
-            }
         }
         /* Same reason, and worse: this throws outright on an empty ACL, and
            it runs during boot - so one failed permissions call took the whole
            dashboard down rather than one button. */
-        if (!PosnicPro.aclLoaded() || !PosnicPro['userACL'].dashboard) { return; }
+        if (!PosnicPro.aclLoaded()) return;
+        if (PosnicPro.isCashier()) {
+            if (url.hash === '#/dashboard') {
+                var sales = PosnicPro.userACL.sales;
+                if (sales?.write === true) hasher.replaceHash('sales/new');
+                else if (sales?.read === true) hasher.replaceHash('sales');
+            }
+            return;
+        }
+        if (!PosnicPro['userACL'].dashboard) { return; }
         if (PosnicPro['userACL'].dashboard.read === false) {
             if (url.hash === '#/sales/new' && PosnicPro.checkAccess('sales', 'write')) return;
 
@@ -3069,6 +3081,7 @@ PosnicPro = {
      */
     applyModuleSidebar: function () {
         if (PosnicPro.extensions && PosnicPro.extensions.refreshMenu) PosnicPro.extensions.refreshMenu();
+        PosnicPro.sales?.applyOptionalActions?.();
         var s = {};
         try { s = JSON.parse(PosnicPro.local.get('general_settings') || '{}'); } catch (e) { /* defaults */ }
         var on = function (k) { return s[k] !== false; };
@@ -4846,6 +4859,7 @@ PosnicPro.local = {
 
 $(function () {
     if (document.getElementById('sidebar_branch_title')) {
+        document.documentElement.classList.toggle('cashier-layout', PosnicPro.isCashier());
         PosnicPro.paintSidebarBranchName(PosnicPro.local.get('branchname'));
     }
 });

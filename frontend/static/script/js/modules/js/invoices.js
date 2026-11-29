@@ -141,6 +141,8 @@ PosnicPro.invoices = {
                     item_name: l.item_name || '',
                     description: l.description || '',
                     barcode_id: l.barcode_id || '',
+                    item_unit: l.item_unit || '',
+                    unit_conversion: l.unit_conversion,
                     qty: Number(l.qty) || 1,
                     unit_price: Number(l.unit_price) || 0,
                     dtype: l.discount ? l.discount.type : '',
@@ -202,7 +204,9 @@ PosnicPro.invoices = {
                         + '</div>'
                     : '')
                 + '</td>'
-                + '<td><input type="number" class="qe-l-qty form-control form-control-sm" min="0" step="any" value="' + esc(l.qty) + '"></td>'
+                + '<td><input type="number" class="qe-l-qty form-control form-control-sm" min="0" step="any" value="' + esc(l.qty) + '">'
+                + (l.item_id ? '<button type="button" class="btn btn-sm btn-link qe-l-unit">' + esc(l.item_unit || PosnicPro.i18n.t('lang_sell_by_which_unit', 'Sell by which unit?')) + '</button>' : '')
+                + '</td>'
                 + '<td><input type="number" class="qe-l-price form-control form-control-sm" min="0" step="0.01" value="' + esc(l.unit_price) + '"></td>'
                 + '<td><div class="input-group input-group-sm" style="min-width:150px;">'
                 + '<select class="qe-l-dtype form-control" style="max-width:64px;"><option value=""' + (!l.dtype ? ' selected' : '') + '>-</option>'
@@ -317,7 +321,7 @@ PosnicPro.invoices = {
             }
             h += '<tr><td>' + (i + 1) + '</td><td>' + (esc(l.item_name) || '<span class="text-muted">(unnamed)</span>')
                 + (note ? '<div class="q-muted" style="font-size:11px;">' + note + '</div>' : '') + '</td>'
-                + '<td class="text-right">' + esc(l.qty) + '</td>'
+                + '<td class="text-right">' + esc(l.qty) + (l.item_unit ? ' ' + esc(l.item_unit) : '') + '</td>'
                 + '<td class="text-right">' + money(l.unit_price) + '</td>'
                 + '<td class="text-right">' + money(PosnicPro.quotes._edLineTotal(l)) + '</td></tr>';
         });
@@ -359,10 +363,11 @@ PosnicPro.invoices = {
         $('#ie_lines tr:last .qe-l-name').focus();
     },
     edAddItem: function (itemId, seedName) {
+        var ed = PosnicPro.invoices._ed;
         PosnicPro.get('items/' + itemId, function (r) {
             var d = (r && r.data) || {};
-            if (!PosnicPro.invoices._ed) { return; }
-            PosnicPro.invoices._ed.lines.push({
+            if (!ed || ed !== PosnicPro.invoices._ed) { return; }
+            var line = {
                 kind: 'item', item_id: String(itemId),
                 item_name: d.item_name || d.name || seedName || '',
                 description: '',
@@ -371,9 +376,23 @@ PosnicPro.invoices = {
                 tax_name: d.tax_name || '',
                 tax_value: Number(d.tax !== undefined && d.tax !== null && d.tax !== '' ? d.tax : d.tax_value) || 0,
                 tax_type: String(d.tax_type || '').toLowerCase().indexOf('ex') === 0 ? 'exclusive' : 'inclusive'
+            };
+            PosnicPro.invoices.edChooseUnit(d, function (choice) {
+                if (ed !== PosnicPro.invoices._ed) { return; }
+                line.item_unit = choice.unit;
+                line.unit_conversion = choice.unit_conversion;
+                line.unit_price = Number(choice.selling_price) || 0;
+                ed.lines.push(line);
+                PosnicPro.invoices.edRender();
             });
-            PosnicPro.invoices.edRender();
         }, function () { PosnicPro.alert('error', PosnicPro.i18n.t('lang_could_not_load_that_item', 'Could not load that item')); });
+    },
+    edChooseUnit: function (product, done) {
+        if (product.selling_units && product.selling_units.length) {
+            PosnicPro.sales.chooseSellingUnit(product, done);
+        } else {
+            done(Object.assign({}, product, { unit: product.unit || 'qty' }));
+        }
     },
     edAddCharge: function () {
         if (!PosnicPro.invoices._ed) { return; }
@@ -397,6 +416,8 @@ PosnicPro.invoices = {
                 var out = {
                     kind: l.kind, item_id: l.item_id || '', item_name: l.item_name,
                     description: l.description, barcode_id: l.barcode_id,
+                    item_unit: l.item_unit,
+                    unit_conversion: l.unit_conversion,
                     qty: Number(l.qty), unit_price: Number(l.unit_price) || 0,
                     tax_name: l.tax_name || '', tax_value: Number(l.tax_value) || 0,
                     tax_type: l.tax_type || ''
@@ -652,7 +673,7 @@ PosnicPro.invoices = {
             body += '<tr><td>' + (i + 1) + '</td><td>' + esc(l.item_name)
                 + (note ? '<div class="q-muted" style="font-size:11.5px;">' + note + '</div>' : '')
                 + '</td>'
-                + '<td class="text-right">' + esc(l.qty) + '</td>'
+                + '<td class="text-right">' + esc(l.qty) + (l.item_unit ? ' ' + esc(l.item_unit) : '') + '</td>'
                 + '<td class="text-right">' + money(l.unit_price) + '</td>'
                 + '<td class="text-right">' + money(l.line_total) + '</td></tr>';
         });
@@ -824,6 +845,8 @@ PosnicPro.invoices = {
                     kind: l.kind, item_id: l.item_id ? String(l.item_id) : '',
                     item_name: l.item_name, description: l.description || '',
                     barcode_id: l.barcode_id, qty: l.qty, unit_price: l.unit_price,
+                    item_unit: l.item_unit,
+                    unit_conversion: l.unit_conversion,
                     tax_name: l.tax_name || '', tax_value: l.tax_value || 0, tax_type: l.tax_type || '',
                     discount: l.discount ? { type: l.discount.type, value: l.discount.value } : undefined
                 };
@@ -1095,13 +1118,27 @@ PosnicPro.invoices = {
     },
 
     /* --------------------------------------------- born on the sale screen -- */
+    fromSale: function (id) {
+        if (!id) { return false; }
+        PosnicPro.post({ url: 'invoices/from-sale/' + encodeURIComponent(id), data: '{}' }, function (r) {
+            PosnicPro.alert(r.type, r.message);
+            if (r.type === 'success' && r.data && r.data.id) { hasher.setHash('invoices/' + r.data.id); }
+        }, function (xhr) {
+            var resp = {}; try { resp = JSON.parse(xhr.responseText); } catch (e) { /* plain */ }
+            PosnicPro.alert('error', resp.message || 'Could not create the invoice from this sale');
+        });
+        return false;
+    },
     saveFromSale: function () {
         try {
             var lines = $('#sales_new_items_table tbody tr').map(function () {
                 var itemid = $(this).find(':nth-child(9)').text();
                 if (!itemid) { return null; }
+                var $item = $('#addSalesLineItemId_' + itemid);
                 return {
-                    item_id: $('#addSalesLineItemId_' + itemid).text(),
+                    item_id: $item.attr('data-product-id') || $item.text(),
+                    item_unit: $('#addSalesLineItemUnit_' + itemid).text(),
+                    unit_conversion: (PosnicPro.sales.SaleTableLineItems[itemid] || {}).unit_conversion,
                     item_name: $('#addSalesLineItemName_' + itemid).text(),
                     barcode_id: $('#addSalesLineItemBarcodeId_' + itemid).text(),
                     qty: parseFloat($('#touchsale_item_qty' + itemid).val()) || 1,
@@ -1245,6 +1282,23 @@ $(document).on('click', '#ie_lines .qe-l-del', function () {
     var i = $(this).closest('tr').data('i');
     if (PosnicPro.invoices._ed) { PosnicPro.invoices._ed.lines.splice(i, 1); PosnicPro.invoices.edRender(); }
 });
+$(document).on('click', '#ie_lines .qe-l-unit', function () {
+    var ed = PosnicPro.invoices._ed;
+    var line = ed && ed.lines[$(this).closest('tr').data('i')];
+    if (!line || !line.item_id) { return; }
+    PosnicPro.get('items/' + line.item_id, function (r) {
+        if (!r || !r.data || PosnicPro.invoices._ed !== ed) { return; }
+        PosnicPro.invoices.edChooseUnit(r.data, function (choice) {
+            if (PosnicPro.invoices._ed !== ed || !ed.lines.includes(line)) { return; }
+            if (line.item_unit && line.item_unit !== choice.unit) {
+                line.unit_price = Number(choice.selling_price) || 0;
+            }
+            line.item_unit = choice.unit;
+            line.unit_conversion = choice.unit_conversion;
+            PosnicPro.invoices.edRender();
+        });
+    }, function () { PosnicPro.alert('error', PosnicPro.i18n.t('lang_could_not_load_that_item', 'Could not load that item')); });
+});
 $(document).on('input change', '#ie_charges input, #ie_charges select', function () {
     var i = $(this).closest('.qe-charge').data('i');
     var ed = PosnicPro.invoices._ed;
@@ -1323,15 +1377,4 @@ $(function () {
             triggerSelectOnValidInput: false
         });
     }
-    /* The Save-as-invoice button on the sale screen follows its feature
-       switch, live - the same gate the quote button uses. */
-    var applyInvoicesGate = function () {
-        var on = PosnicPro.invoices._on();
-        var $wrap = $('#saveInvoiceButton').closest('span[data-toggle="tooltip"]');
-        try { $wrap.tooltip('hide'); } catch (e) { /* tooltip not initialised */ }
-        ($wrap.length ? $wrap : $('#saveInvoiceButton')).toggle(on);
-        $('#saveInvoiceButton').toggle(on);
-    };
-    applyInvoicesGate();
-    $(window).on('hashchange storage', applyInvoicesGate);
 });

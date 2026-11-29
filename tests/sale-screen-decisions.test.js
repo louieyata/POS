@@ -25,6 +25,46 @@ const sales = read('static/script/js/modules/js/sales.js');
 const css = read('static/style/css/custom.css');
 const sw = read('sw-template.js');
 
+test('New Sale starts with Pay and waits for branch settings before showing optional actions', () => {
+    const { JSDOM } = require('jsdom');
+    const dom = new JSDOM(read('modules/sales_write.html'));
+    const $ = require('jquery')(dom.window);
+    const cache = {
+        branch_id_set: 'current',
+        general_settings: JSON.stringify({ quotes_enable: true, invoices_enable: true, module_marketing_enable: true })
+    };
+    const posnic = { sales: {}, settings: {}, local: { get: key => cache[key] } };
+    const start = sales.indexOf('PosnicPro.sales.applyOptionalActions = function');
+    const end = sales.indexOf('\n};', start) + 3;
+    new Function('PosnicPro', '$', sales.slice(start, end))(posnic, $);
+
+    const displays = () => [
+        $('#saveQuoteButton').parent().css('display'),
+        $('#saveInvoiceButton').parent().css('display'),
+        $('#sales_coupon_panel').css('display')
+    ];
+    assert.deepStrictEqual(displays(), ['none', 'none', 'none']);
+    posnic.sales.applyOptionalActions();
+    assert.deepStrictEqual(displays(), ['none', 'none', 'none']);
+
+    posnic.settings.saleFeaturesBranch = 'current';
+    cache.general_settings = JSON.stringify({ quotes_enable: false, invoices_enable: false, module_marketing_enable: false });
+    posnic.sales.applyOptionalActions();
+    assert.deepStrictEqual(displays(), ['none', 'none', 'none']);
+
+    cache.general_settings = JSON.stringify({ quotes_enable: true, invoices_enable: true, module_marketing_enable: true });
+    posnic.sales.applyOptionalActions();
+    assert.ok(displays().every(display => display !== 'none'));
+    cache.branch_id_set = 'another';
+    posnic.sales.applyOptionalActions();
+    assert.deepStrictEqual(displays(), ['none', 'none', 'none']);
+
+    const showAdd = sales.slice(sales.indexOf('    showAdd: function'), sales.indexOf('// Bind dine type toggle'));
+    assert.match(showAdd, /\$\('\.salesBalanceAmount'\)\.show\(\);\s*\$\('#sales_save_button'\)\.hide\(\);/);
+    assert.doesNotMatch(showAdd, /balance_view/);
+    dom.window.close();
+});
+
 test('sale tiles live in ONE self-wrapping grid - no manual row breaks', () => {
     /* The %4 split was a Bootstrap relic: every row it opened lacked
        sale-tile-grid, so tiles 5+ fell back to full-size columns and the

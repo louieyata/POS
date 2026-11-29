@@ -112,6 +112,12 @@ function normalizeLines(rows, noun = 'document', { markup = false } = {}) {
       barcode_id: String(row.barcode_id || '').trim(),
       qty,
       unit_price: unitPrice,
+      ...(noun === 'invoice' && hasItem && row.kind !== 'custom' && row.item_unit
+        ? {
+            item_unit: String(row.item_unit).trim(),
+            ...(row.unit_conversion ? { unit_conversion: row.unit_conversion } : {}),
+          }
+        : {}),
       ...(markup ? { base_unit_price: basePrice, markup: increase } : {}),
       discount,
       tax_name: String(row.tax_name || '')

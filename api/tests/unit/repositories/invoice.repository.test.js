@@ -84,6 +84,68 @@ describe('InvoiceRepository', () => {
     require('../../../src/db/ensure-index')._reset();
   });
 
+  test('a draft stores the server-resolved alternate unit and rejects a stale conversion', async () => {
+    const product = {
+      _id: new ObjectId(ITEM),
+      unit: 'box',
+      selling_units: [{ unit: 'pack', factor: 2, whole_units: true }],
+    };
+    const line = { item_id: ITEM, item_name: 'Gloves', qty: 2, unit_price: 50, item_unit: 'pack' };
+    mockCollection.find.mockReturnValueOnce(mkFindChain([product]));
+    mockCollection.insertOne.mockResolvedValue({ insertedId: new ObjectId(INVOICE) });
+    expect((await repo.upsertInvoice({ items: [line] }, '', ctx)).status).toBe(true);
+    expect(mockCollection.insertOne.mock.calls[0][0].items[0]).toMatchObject({
+      item_unit: 'pack',
+      unit_conversion: { unit: 'pack', base_unit: 'box', factor: 2, whole_units: true },
+    });
+    mockCollection.find.mockReturnValueOnce(mkFindChain([product]));
+    const stale = { ...line, unit_conversion: { unit: 'pack', base_unit: 'box', factor: 3 } };
+    expect(await repo.upsertInvoice({ items: [stale] }, '', ctx)).toMatchObject({
+      status: false,
+      message: expect.stringContaining('Gloves changed'),
+    });
+    expect(writes()).toBe(1);
+  });
+
+  test('conversion copies saved sale units and payment state and writes only an invoice', async () => {
+    const sale = {
+      _id: new ObjectId(SALE),
+      sales_total: 100,
+      payment_status: 'Partialy Paid',
+      payment_pending: 60,
+      items: [
+        {
+          item_id: ITEM,
+          item_name: 'Gloves',
+          item_unit: 'pack',
+          item_quantity: 2,
+          unit_conversion: { unit: 'pack', base_unit: 'box', factor: 2 },
+          item_price: 50,
+          total_amount: 100,
+        },
+      ],
+    };
+    mockCollection.findOne.mockResolvedValueOnce({}).mockResolvedValueOnce(sale);
+    expect(await repo.createFromSale(SALE, ctx)).toMatchObject({
+      status: true,
+      data: { id: SALE },
+    });
+    expect(mockCollection.findOne.mock.calls[1][0]).toEqual({
+      _id: new ObjectId(SALE),
+      branch_id: new ObjectId(BRANCH),
+      license: new ObjectId(LICENSE),
+    });
+    expect(mockRequestedCollections).toEqual(['branches', 'sales', 'invoices']);
+    expect(mockCollection.insertOne.mock.calls[0][0]).toMatchObject({
+      sale_id: new ObjectId(SALE),
+      status: 'partial',
+      paid_amount: 40,
+      balance: 60,
+      items: [{ item_unit: 'pack', unit_conversion: { factor: 2 } }],
+    });
+    expect(writes()).toBe(1);
+  });
+
   test('create writes only the invoices collection, numbers INV-000001 and starts from the shop defaults', async () => {
     mockCollection.insertOne.mockResolvedValue({ insertedId: new ObjectId(INVOICE) });
     mockCollection.findOne.mockResolvedValue({

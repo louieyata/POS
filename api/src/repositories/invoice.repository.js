@@ -93,6 +93,7 @@ class InvoiceRepository extends BaseModel {
             invoice_terms: 1,
             quote_default_payment_method: 1,
             quote_default_bank_details: 1,
+            invoices_enable: 1,
           },
         }
       );
@@ -173,6 +174,35 @@ class InvoiceRepository extends BaseModel {
 
       const parsed = docMath.normalizeLines(data.lines || data.items, 'invoice');
       if (parsed.error) return { status: false, data: null, message: parsed.error };
+
+      const selected = parsed.lines.filter((line) => line.item_unit);
+      if (selected.length) {
+        const catalog = await this.getCollection('items');
+        const products = await catalog
+          .find({
+            _id: { $in: selected.map((line) => line.item_id) },
+            ...(wall.license ? { license: wall.license } : {}),
+            del_status: { $nin: [1, '1', true] },
+            $or: [{ 'branch_access.branch_id': wall.branch_id }, { branch_id: wall.branch_id }],
+          })
+          .toArray();
+        const byId = new Map(products.map((product) => [String(product._id), product]));
+        const units = require('../helpers/selling-units');
+        for (const line of selected) {
+          const product = byId.get(String(line.item_id));
+          if (!product) throw new Error('An invoice item is no longer available in this branch.');
+          const conversion = units.resolve(product, line.item_unit);
+          if (line.unit_conversion && !units.sameConversion(line.unit_conversion, conversion)) {
+            throw new Error(
+              'The selling unit for ' +
+                line.item_name +
+                ' changed. Review it in the invoice editor.'
+            );
+          }
+          line.unit_conversion = conversion;
+          units.stockQuantity(line, line.qty);
+        }
+      }
 
       const money = docMath.computeTotals({
         lines: parsed.lines,
@@ -364,6 +394,142 @@ class InvoiceRepository extends BaseModel {
     return this.upsertInvoice(payload, '', context);
   }
 
+  async createFromSale(id, context = {}) {
+    const wall = this._wall(context);
+    if (!wall?.license || !ObjectId.isValid(String(id))) {
+      return { status: false, message: 'Sale not found in this branch' };
+    }
+    const saleId = new ObjectId(String(id));
+    const defaults = await this._defaults(wall);
+    if (defaults.invoices_enable === false) {
+      return { status: false, message: 'Invoices are disabled in this branch' };
+    }
+    const sales = await this.getCollection('sales');
+    const sale = await sales.findOne({ _id: saleId, ...wall });
+    const snapshot = require('../services/invoice-sync').snapshotFromSale(sale);
+    if (
+      !snapshot ||
+      /hold|cancel|return/i.test(String(sale.sale_process || '')) ||
+      (String(sale.sale_process || '').toUpperCase() === 'KOT' && snapshot.balance > 0) ||
+      /cancel/i.test(String(sale.payment_status || '')) ||
+      !sale.items?.length
+    ) {
+      return { status: false, message: 'A completed sale is required' };
+    }
+    const collection = await this.getCollection(this.collectionName);
+    const sourceId = sale.source_invoice_id;
+    const existing = await collection.findOne({
+      ...wall,
+      $or: [
+        { sale_id: saleId },
+        ...(sourceId ? [{ _id: sourceId, sale_id: null, status: 'draft' }] : []),
+      ],
+    });
+    if (existing) {
+      if (!existing.sale_id) {
+        const linked = await this.applySaleSnapshot(String(existing._id), snapshot, context);
+        if (!linked.status) return linked;
+      }
+      return {
+        status: true,
+        data: { id: String(existing._id) },
+        message: 'Invoice already exists',
+      };
+    }
+
+    const now = new Date();
+    const issued = sale.created_date || now;
+    const due = new Date(
+      new Date(issued).getTime() + InvoiceRepository._dueDaysOf(defaults) * 86400000
+    );
+    const adjustments = [
+      ['Additional discount', -(Number(sale.sale_extra_discount) || 0)],
+      ['Coupon discount', -(Number(sale.coupon_discount_value) || 0)],
+      ['Loyalty discount', -(Number(sale.loyalty_redeem_value) || 0)],
+      ['Round off', Number(sale.sales_round_off) || 0],
+      ...(Array.isArray(sale.charges)
+        ? sale.charges.map((charge) => [charge.name, Number(charge.amount) || 0])
+        : []),
+    ].filter(([, amount]) => amount !== 0);
+    const doc = {
+      _id: saleId,
+      ...wall,
+      branch_name: context.branchName || sale.branch_name || '',
+      invoice_id: await this._nextInvoiceId(
+        collection,
+        wall,
+        InvoiceRepository._prefixOf(defaults)
+      ),
+      sale_id: saleId,
+      sale_number: snapshot.sale_number,
+      sale_total: snapshot.total,
+      sale_payment_status: snapshot.payment_status,
+      status: snapshot.balance <= 0 ? 'paid' : snapshot.paid_amount > 0 ? 'partial' : 'unpaid',
+      paid_amount: snapshot.paid_amount,
+      balance: snapshot.balance,
+      total: snapshot.total,
+      subtotal: docMath.round2(Number(sale.sales_sub_total ?? snapshot.total) || 0),
+      tax_total: docMath.round2(Number(sale.tax) || 0),
+      customer_id: sale.customer_id || null,
+      customer_name: sale.customer_name || '',
+      customer_phone: sale.customer_phone || '',
+      customer_email: sale.customer_email || '',
+      customer_address: sale.customer_address || '',
+      customer_gstin: sale.customer_gst_number || '',
+      items: sale.items.map((line) => ({
+        kind: 'item',
+        item_id: line.item_id,
+        item_name: line.item_name,
+        description: line.item_description || '',
+        barcode_id: line.barcode_id || '',
+        qty: line.item_quantity,
+        item_unit: line.item_unit,
+        ...(line.unit_conversion ? { unit_conversion: line.unit_conversion } : {}),
+        unit_price: docMath.round2(Number(line.item_price ?? line.sale_inline_item_price) || 0),
+        line_total: docMath.round2(Number(line.total_amount) || 0),
+        tax_name: line.tax_name || '',
+        tax_value: Number(line.tax) || 0,
+        tax_type: line.tax_type || '',
+        tax_amount: docMath.round2(Number(line.tax_amount) || 0),
+      })),
+      charges: adjustments.map(([name, amount]) => ({
+        name,
+        type: 'amount',
+        sign: Math.sign(amount),
+        value: Math.abs(amount),
+        computed: Math.abs(amount),
+      })),
+      issue_date: issued,
+      issued_date: issued,
+      ...(snapshot.balance > 0 && Number.isFinite(due.getTime()) ? { due_date: due } : {}),
+      payment_method: sale.payment_mode || '',
+      created_date: now,
+      updated_date: now,
+      created_by: context.userName || '',
+    };
+    try {
+      await collection.insertOne(doc);
+    } catch (error) {
+      if (
+        error.code !== 11000 ||
+        !(await collection.findOne({ _id: saleId, ...wall, sale_id: saleId }))
+      ) {
+        throw error;
+      }
+    }
+    return { status: true, data: { id: String(saleId) }, message: 'Invoice saved' };
+  }
+
+  async findSaleBookedForInvoice(id, context) {
+    const wall = this._wall(context);
+    if (!wall?.license) return null;
+    const sales = await this.getCollection('sales');
+    return sales.findOne(
+      { ...wall, source_invoice_id: new ObjectId(String(id)) },
+      { projection: { sales_id: 1 } }
+    );
+  }
+
   async listInvoices(params = {}, context = {}) {
     try {
       const wall = this._wall(context);
@@ -372,7 +538,9 @@ class InvoiceRepository extends BaseModel {
       const now = new Date();
       if (params.customerId) {
         if (!ObjectId.isValid(String(params.customerId))) throw new Error('Invalid customer');
-        filter.customer_id = { $in: [String(params.customerId), new ObjectId(String(params.customerId))] };
+        filter.customer_id = {
+          $in: [String(params.customerId), new ObjectId(String(params.customerId))],
+        };
       }
       const status = String(params.status || '');
       if (STATUSES.includes(status)) {

@@ -27,7 +27,8 @@
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
-const { spawn, spawnSync } = require('child_process');
+const { spawn } = require('child_process');
+const { runNpm } = require('./run-npm');
 
 const ROOT = path.resolve(__dirname, '..');
 const API = path.join(ROOT, 'api');
@@ -111,14 +112,14 @@ function ensureSecrets() {
 function buildFrontend() {
   const built = path.join(ROOT, 'frontend', 'public', 'login.html');
   say('building frontend from the current checkout');
-  const r = spawnSync('npx', ['gulp', 'build'], {
+  const r = runNpm(['run', 'build:assets'], {
     cwd: path.join(ROOT, 'frontend'),
     stdio: 'inherit',
-    shell: process.platform === 'win32',
   });
+  if (r.error) die(r.error.message);
   if (r.status !== 0 || !fs.existsSync(built)) {
     die('the frontend build failed',
-      'Run it directly to see why:  cd frontend && npx gulp build');
+      'Run it directly to see why:  npm --prefix frontend run build:assets');
   }
   say('frontend built');
 }

@@ -226,32 +226,32 @@
                                         <a class="nav-link active items_head"
                                             id="home-tab-justified" data-toggle="tab" href="#home-justified" role="tab"
                                             aria-controls="home" aria-selected="true"
-                                            onclick="PosnicPro.sales.itemsMenu.onlineProductList();"><i class="feather icon-package mr-1"></i>
-                                            <lang class="lang_itemcut_title">Items</lang>
+                                            aria-label="Items" title="Items" data-t-aria-label="lang_itemcut_title" data-t-title="lang_itemcut_title"
+                                            onclick="PosnicPro.sales.itemsMenu.onlineProductList();"><i class="feather icon-package" aria-hidden="true"></i>
                                         </a>
                                     </li>
                                     <li class="nav-item">
                                         <a class="nav-link items_head" id="profile-tab-justified"
                                             data-toggle="tab" href="#profile-justified" role="tab"
                                             aria-controls="profile" aria-selected="false"
-                                            onclick="PosnicPro.sales.categoryMenu.listCategories();"><i class="feather icon-list mr-1"></i>
-                                            <lang class="lang_itemcategory_title">Categories</lang>
+                                            aria-label="Categories" title="Categories" data-t-aria-label="lang_itemcategory_title" data-t-title="lang_itemcategory_title"
+                                            onclick="PosnicPro.sales.categoryMenu.listCategories();"><i class="feather icon-list" aria-hidden="true"></i>
                                         </a>
                                     </li>
                                     <li class="nav-item">
                                         <a class="nav-link items_head" id="parked-tab-justified"
                                             data-toggle="tab" href="#home-justified" role="tab"
                                             aria-controls="parked" aria-selected="false"
-                                            onclick="PosnicPro.sales.parkedMenu.list();"><i class="feather icon-pause-circle mr-1"></i>
-                                            <lang class="lang_parked_title">Parked</lang>
+                                            aria-label="Parked" title="Parked" data-t-aria-label="lang_parked_title" data-t-title="lang_parked_title"
+                                            onclick="PosnicPro.sales.parkedMenu.list();"><i class="feather icon-pause-circle" aria-hidden="true"></i>
                                         </a>
                                     </li>
                                     <li class="nav-item">
                                         <a class="nav-link items_head" id="contact-tab-justified"
                                             data-toggle="tab" href="#contact-justified" role="tab"
                                             aria-controls="contact" aria-selected="false"
-                                            onclick="PosnicPro.sales.recentMenu.salesList();"><i class="feather icon-shopping-cart mr-1"></i>
-                                            <lang class="lang_recentsale_title">Recent Sales</lang>
+                                            aria-label="Recent Sales" title="Recent Sales" data-t-aria-label="lang_recentsale_title" data-t-title="lang_recentsale_title"
+                                            onclick="PosnicPro.sales.recentMenu.salesList();"><i class="feather icon-shopping-cart" aria-hidden="true"></i>
                                         </a>
                                     </li>
                                 </ul>
@@ -334,7 +334,7 @@
 
                             <div class="row kot-hide" id="sales_coupon_row">
                                 <div class="col-12 mb-2 d-flex flex-column align-items-end">
-                                    <div id="sales_coupon_panel">
+                                <div id="sales_coupon_panel" style="display:none;">
                                         <div class="sales-coupon-box">
                                             <i class="feather icon-tag sales-coupon-icon"></i>
                                             <input type="text" id="sales_coupon_code"
@@ -541,7 +541,7 @@
                                                                 style="margin-left:-5px;"></span>
                                                         </button>
                                                     </span>
-                                                    <span data-toggle="tooltip" data-placement="top"
+                                                    <span data-toggle="tooltip" data-placement="top" style="display:none;"
                                                         data-original-title="Save as quote">
                                                         <button type="button"
                                                             class="col-xs-12 col-md-12 col-lg-2 btn btn-info-rgba"
@@ -551,7 +551,7 @@
                                                                 style="margin-left:-5px;"></span>
                                                         </button>
                                                     </span>
-                                                    <span data-toggle="tooltip" data-placement="top"
+                                                    <span data-toggle="tooltip" data-placement="top" style="display:none;"
                                                         data-original-title="Save as invoice">
                                                         <button type="button"
                                                             class="col-xs-12 col-md-12 col-lg-2 btn btn-info-rgba"

@@ -1000,12 +1000,17 @@
                                     PosnicPro.get('users/getUserAccessDetails', function (response) {
                                         if (!response || response.type !== 'success' || !response.data) return;
                                         PosnicPro.userACL = response.data;
+                                        PosnicPro.cashierAccount = response.cashier;
                                         PosnicPro.ACLApplyForAll();
                                         $(function () {
                                             PosnicPro.stocklogs.viewLowStockDashboard();
                                             PosnicPro.settings.viewSettings(PosnicPro.local.get('branch_id_set'));
                                         });
-                                        PosnicPro.dashboard.datePicker();
+                                        if (!PosnicPro.isCashier() && response.data.dashboard?.read !== false) {
+                                            PosnicPro.dashboard.datePicker();
+                                            if (hasher.getHash() === 'dashboard') PosnicPro.dashboard.showDataTablePage();
+                                            setTimeout(function () { PosnicPro.dashboard.loadSetupChecklist(); }, 1800);
+                                        }
                                         PosnicPro.redirectPage();
                                         var pendingSection = PosnicPro.settings.pendingProtectedSection;
                                         delete PosnicPro.settings.pendingProtectedSection;

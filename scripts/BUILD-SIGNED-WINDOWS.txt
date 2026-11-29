@@ -8,8 +8,7 @@ One-time prerequisites:
 - Git, Node.js 22.12 or newer, Windows SDK Signing Tools, VC++ x64 runtime.
 - Token middleware/driver and its certificate registered in CurrentUser\My.
 - Clone the POS repository; check out main and pull the latest changes.
-- For a full cloud-enabled release, clone the private Posnic/Gateway repository
-  beside POS (or supply -SyncAgentDir pointing to Gateway/apps/sync-agent).
+- Cloud activation installs the separately delivered signed sync agent.
 - From the POS folder, run src\download-mongodb.bat once.
 
 Then run from a PowerShell terminal in POS:

@@ -30,10 +30,14 @@ jest.mock('../../../src/repositories/item.repository', () => {
 });
 
 const mockGetInvoice = jest.fn();
+const mockFindBookedSale = jest.fn();
 jest.mock('../../../src/repositories/invoice.repository', () => {
   return class MockInvoiceRepository {
     getInvoice(...a) {
       return mockGetInvoice(...a);
+    }
+    findSaleBookedForInvoice(...a) {
+      return mockFindBookedSale(...a);
     }
   };
 });
@@ -123,6 +127,7 @@ beforeEach(() => {
     })),
   };
   mockGetInvoice.mockResolvedValue({ status: true, data: invoice() });
+  mockFindBookedSale.mockResolvedValue(null);
   mockEnrich.mockImplementation(async (c) => ({
     ...c,
     roundOff: false,
@@ -143,6 +148,43 @@ beforeEach(() => {
     data: { status: 'unpaid', balance: 700 },
     message: 'Invoice unpaid',
   });
+});
+
+test('issues two units of the same product with separate sale line identities', async () => {
+  const base = {
+    kind: 'item',
+    item_id: new ObjectId(ITEM),
+    item_name: 'Rice',
+    qty: 2,
+    unit_price: 50,
+  };
+  const pack = { unit: 'pack', base_unit: 'box', factor: 2 };
+  mockGetInvoice.mockResolvedValue({
+    status: true,
+    data: invoice({
+      charges: [],
+      items: [
+        { ...base, item_unit: 'box' },
+        { ...base, item_unit: 'pack', unit_conversion: pack },
+      ],
+    }),
+  });
+  expect((await booking.issueInvoice(INVOICE, ctx)).status).toBe(true);
+  const [payload, , , , options] = mockProcessSale.mock.calls[0];
+  expect(payload.items.map((line) => line.item_unit)).toEqual(['box', 'pack']);
+  expect(new Set(payload.items.map((line) => line.line_id)).size).toBe(2);
+  expect(options.invoiceLines.get(payload.items[1].line_id).unit_conversion).toEqual(pack);
+});
+
+test('recovers an already booked draft before creating any products or booking stock', async () => {
+  mockFindBookedSale.mockResolvedValue({ _id: new ObjectId(SALE), sales_id: 'S000042' });
+  expect(await booking.issueInvoice(INVOICE, ctx)).toMatchObject({
+    status: true,
+    data: { sale_id: SALE, sale_number: 'S000042', already: true },
+  });
+  expect(mockSync).toHaveBeenCalledWith(new ObjectId(SALE), { invoiceId: INVOICE });
+  expect(mockCreateInstant).not.toHaveBeenCalled();
+  expect(mockProcessSale).not.toHaveBeenCalled();
 });
 
 test('the payload is the one the till would have built', async () => {

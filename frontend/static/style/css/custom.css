@@ -2447,6 +2447,48 @@ input:checked + .slider:before {
     cursor: pointer;
 }
 .global-search-trigger:hover, .global-search-trigger:focus-visible { border-color: var(--theme-primary-color, #506fe4); }
+:root:not(.cashier-layout) .cashier-branch-label,
+.cashier-layout #v-pills-manage-tab,
+.cashier-layout #v-pills-manage,
+.cashier-layout #dashboardModule,
+.cashier-layout #dashboard,
+#posnic-header-search[hidden],
+.mobile-search-item[hidden],
+.cashier-layout .mobile-logobar .mobile-logo {
+    display: none;
+}
+.cashier-layout .mobile-header-content {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+.cashier-layout .mobile-logobar {
+    min-width: 0;
+}
+.cashier-layout .mobile-togglebar {
+    flex: none;
+    margin-top: 0;
+}
+.cashier-layout .cashier-branch-label {
+    display: block;
+    align-self: center;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    color: #0969da;
+    font-size: clamp(1rem, 4.5vw, 1.375rem);
+    font-weight: 700;
+    letter-spacing: 0.01em;
+    line-height: 1.15;
+}
+.cashier-layout [data-theme="dark"] .cashier-branch-label,
+.cashier-layout[data-theme="dark"] .cashier-branch-label {
+    color: var(--theme-primary-color, #569cd6);
+}
+.cashier-layout .header-search-slot .cashier-branch-label {
+    font-size: clamp(1rem, 5cqi, 1.75rem);
+    text-align: center;
+}
 .global-search-trigger kbd { margin-left: auto; background: transparent; color: inherit; opacity: .75; }
 @container (max-width: 200px) { .global-search-trigger kbd { display: none; } }
 @container (max-width: 135px) {
@@ -2845,6 +2887,11 @@ input:checked + .slider:before {
 .sug-action.create .sug-tile { background: rgba(43, 183, 111, 0.15); color: #23985c; }
 .sug-action .sug-name { color: inherit; }
 
+.sale-item-suggestions .autocomplete-suggestion { padding: 8px; }
+.sale-item-suggestions .sug-row { gap: 8px; }
+.sale-item-suggestions .sug-side:empty { display: none; }
+.sale-item-suggestions .sug-location { white-space: nowrap !important; }
+
 /* A selected row sits on the theme's blue, and with autoSelectFirst the top
    row is selected the moment the list opens. These colours are all tuned for
    a white row, so on the blue the sub-line and the tile disappeared - the
@@ -3033,7 +3080,7 @@ input:checked + .slider:before {
 .sale-tip-wrap input#sale_tip_input { height: 40px; }
 .tip-chips .tip-chip, .tip-chips button { min-width: 46px; height: 36px; }
 /* Sale tabs earn their touch height. */
-#defaultTabJustified .nav-link { padding: 13px 8px; }
+#defaultTabJustified .nav-link { padding: 13px 8px; font-size: 18px; line-height: 1; }
 
 /* Coupon left, tip right - one row, no wasted band. */
 #sales_coupon_row > .col-12 {
@@ -3782,6 +3829,34 @@ td.payable-total, td.pay_amount_total, td.discount-percentage-line-heigth { padd
        away the padding-bottom asked for on .wsk-cp itself */
     display: flex;
 }
+#sales_new #item-lists:has(> .sale-product-scroll) {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+}
+#sales_new #item-lists > :not(.sale-product-scroll) { flex-shrink: 0; }
+#sales_new .sale-product-scroll {
+    --sale-product-row: clamp(140px, 25vh, 184px);
+    grid-auto-rows: var(--sale-product-row);
+    align-content: start;
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: auto;
+    scrollbar-gutter: stable;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+@media (min-width: 768px) {
+    #sales_new #items_view_hide {
+        flex: 0 0 clamp(260px, 36%, 420px);
+        max-width: 46%;
+        min-width: 0;
+    }
+    #sales_new #instance-view {
+        flex: 1 1 0;
+        max-width: 100%;
+        min-width: 0;
+    }
+}
 #sales_new .wsk-cp .wsk-cp-product {
     margin: 0;
     width: 100%;
@@ -3816,6 +3891,11 @@ td.payable-total, td.pay_amount_total, td.discount-percentage-line-heigth { padd
 /* shorter than it was: the name gets its two lines back and more tiles fit */
 #sales_new .wsk-cp .wsk-cp-img { top: 0 !important; aspect-ratio: 3 / 2; padding: 8px; transition: background .15s ease; }
 #sales_new .wsk-cp .wsk-cp-img img { object-fit: contain; }
+#sales_new .sale-product-scroll .wsk-cp-img {
+    flex: 1 1 0;
+    min-height: 0;
+    aspect-ratio: auto;
+}
 #sales_new .wsk-cp .price-text-color { margin-top: 0; padding: 2px 8px 6px; font-size: 14px; color: #0969da; }
 #sales_new .wsk-cp .description-prod {
     padding: 8px 8px 4px;
@@ -6155,6 +6235,17 @@ td.payable-total, td.pay_amount_total, td.discount-percentage-line-heigth { padd
 
 /* ==== Sales History master-detail (fifth page on the standard) ==== */
 #sales_split.master-detail { margin: 0 !important; }
+#sales_list_rows {
+    max-height: clamp(12rem, 55vh, 36rem);
+    overflow: auto;
+    scrollbar-gutter: stable;
+}
+#sales_list_rows::-webkit-scrollbar,
+.sale-cart-scroll::-webkit-scrollbar,
+#sales_new .sale-product-scroll::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+}
 #sales_list_rows tr.sales-row:hover { background: var(--theme-table-row-hover, #eef3ff); }
 .saleshist-split .sl-col-date,
 .saleshist-split .sl-col-items { display: none; }

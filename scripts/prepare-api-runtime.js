@@ -2,6 +2,7 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const { spawnSync } = require('child_process');
+const { productionPackages } = require('./api-production-packages');
 
 const rootDir = path.resolve(__dirname, '..');
 const sourceDir = path.join(rootDir, 'api', 'node_modules');
@@ -17,6 +18,8 @@ const fingerprintPath = path.join(outputDir, 'node_modules.fingerprint.json');
  */
 const sevenZip = require('7zip-bin').path7za;
 const dependencyFiles = [
+  path.join(rootDir, 'package.json'),
+  path.join(rootDir, 'package-lock.json'),
   path.join(rootDir, 'api', 'package.json'),
   path.join(rootDir, 'api', 'package-lock.json')
 ];
@@ -36,13 +39,15 @@ const forceRebuild = process.argv.includes('--force');
  * was checked by counting both before and after.
  */
 const EXCLUDE = [
+  '-x!posnic',        // checkout junction; the desktop application ships separately
   '-xr!*.map',        // source maps: 46 MB, read only by a debugger
   '-xr!*.ts',         // TypeScript sources and .d.ts: 29 MB, we run the .js
   '-xr!*.md',         // 8 MB of documentation
   '-xr!*.flow',
   '-xr!LICENSE', '-xr!LICENCE', '-xr!LICENSE.*', '-xr!LICENCE.*',
   '-xr!CHANGELOG*', '-xr!AUTHORS', '-xr!CONTRIBUTING*',
-  '-xr!.github',
+  '-xr!.github', '-xr!.git',
+  '-xr!.env', '-xr!.env.*', '-xr!*.log',
   /*
    * Binaries for the Bare runtime (bare-fs, bare-path, ...), dragged in by
    * whatsapp-web.js's tar stack. The api runs under Node, which never loads
@@ -62,42 +67,8 @@ const EXCLUDE = [
 // the right way round. Measured 55 MB -> 31 MB with the exclusions above.
 const COMPRESSION = '-mx=9';
 
-/*
- * Leave the development tooling behind.
- *
- * The archive used to be the whole of api/node_modules, so eslint, prettier,
- * the docs generator and everything they drag in were downloaded by every shop
- * that installed Posnic and never once used. npm knows exactly which packages
- * the application needs at runtime, so ask it rather than maintaining a list
- * by hand that would be wrong within a month.
- *
- * Only top level entries are excluded. A dev package nested inside a
- * production one is rare and small, and excluding by name recursively could
- * remove a copy something real depends on.
- */
 function devOnlyTopLevelDirs() {
-  const listed = spawnSync('npm', ['ls', '--omit=dev', '--parseable', '--all'], {
-    cwd: path.join(rootDir, 'api'),
-    encoding: 'utf8',
-    shell: process.platform === 'win32',
-  });
-  // A stale install can omit a newly declared dependency while still returning
-  // a partial tree. Never cache or ship that tree as a valid runtime.
-  if (listed.status !== 0 || !listed.stdout || !listed.stdout.trim()) {
-    throw new Error('API production dependencies are incomplete. Run npm ci in api before packaging.\n' +
-      (listed.stderr || listed.error?.message || 'npm ls did not return a valid dependency tree'));
-  }
-
-  const keep = new Set();
-  for (const line of listed.stdout.split(/\r?\n/)) {
-    const at = line.lastIndexOf(`${path.sep}node_modules${path.sep}`);
-    if (at === -1) continue;
-    const rel = line.slice(at + `${path.sep}node_modules${path.sep}`.length);
-    const parts = rel.split(path.sep);
-    keep.add(parts[0].startsWith('@') ? `${parts[0]}/${parts[1]}` : parts[0]);
-  }
-  if (!keep.size) return [];
-
+  const keep = productionPackages();
   const drop = [];
   for (const entry of fs.readdirSync(sourceDir)) {
     if (entry.startsWith('.')) continue;
@@ -184,7 +155,9 @@ if (!forceRebuild && fs.existsSync(archivePath)) {
     cachedFingerprint = JSON.parse(fs.readFileSync(fingerprintPath, 'utf8')).fingerprint;
   } catch (error) { /* first cached build has no metadata yet */ }
 
-  if (cachedFingerprint === fingerprint) {
+  if (cachedFingerprint === fingerprint && fs.statSync(archivePath).size > 0 &&
+      fs.existsSync(`${archivePath}.id`) &&
+      fs.readFileSync(`${archivePath}.id`, 'utf8').trim() === fingerprint) {
     const archiveMb = (fs.statSync(archivePath).size / 1024 / 1024).toFixed(1);
     console.log(`api dependency cache unchanged; reusing node_modules.zip (${archiveMb} MB).`);
     process.exit(0);

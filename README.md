@@ -179,24 +179,8 @@ Full guide, including installing by hand on other systems:
 
 ## Build from source
 
-```bash
-git clone https://github.com/Posnic/POS.git
-cd POS
-npm install
-npm --prefix api install
-npm start
-```
-
-Needs Node 22.12+. The build tooling fetches MongoDB Community Server 7.0.14 and
-the desktop process chooses a port derived from the app name to reduce collision
-risk. Review [the architecture](docs/ARCHITECTURE.md) and package licences before
-building or distributing an artifact.
-
-```bash
-npm run build          # Windows installer
-npm run build:mac
-npm run build:linux
-```
+Follow the [VS Code build guide](docs/BUILD_INSTRUCTIONS.md) for locked dependency setup,
+development commands, and Windows and Ubuntu packaging.
 
 New contributors should start with the
 **[contributor quickstart](docs/CONTRIBUTOR_QUICKSTART.md)**. See the

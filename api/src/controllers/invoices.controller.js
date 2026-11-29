@@ -14,9 +14,11 @@ const InvoiceRepository = require('../repositories/invoice.repository');
 const QuoteRepository = require('../repositories/quote.repository');
 const invoiceSync = require('../services/invoice-sync');
 const invoiceBooking = require('../services/invoice-booking');
+const BaseController = require('./base.controller');
 
 const repository = new InvoiceRepository();
 const quotes = new QuoteRepository();
+const saleAccess = new BaseController();
 
 function contextOf(req) {
   const user = req.user || {};
@@ -62,6 +64,22 @@ module.exports = {
     } catch (error) {
       console.error('Error in invoices update:', error);
       return fail(res, error.message, 500);
+    }
+  },
+
+  async fromSale(req, res) {
+    try {
+      if (
+        !saleAccess.checkPermission('sales', 'read', req.user) ||
+        !saleAccess.checkPermission('sales', 'write', req.user)
+      ) {
+        return fail(res, 'Unauthorized access', 403);
+      }
+      const r = await repository.createFromSale(req.params.saleId, contextOf(req));
+      return r.status ? ok(res, r.data, r.message) : fail(res, r.message);
+    } catch (error) {
+      console.error('Error in invoices fromSale:', error);
+      return fail(res, 'Could not create the invoice from this sale', 500);
     }
   },
 

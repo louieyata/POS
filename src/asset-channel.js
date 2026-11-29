@@ -48,14 +48,14 @@ function compareVersions(a, b) {
  * updater's own health gate.
  */
 function reconcileWithInstaller(assetUpdater, appVersion, log = () => {}) {
+  if (!/^\d+\.\d+\.\d+$/.test(appVersion || '')) return { cleared: false };
   const active = assetUpdater.activeVersion();
-  if (active && compareVersions(active, appVersion) < 0) {
+  if (/^\d+\.\d+\.\d+$/.test(active || '') && compareVersions(active, appVersion) <= 0) {
     log(`[assets] installer ${appVersion} supersedes staged ${active} - back to baseline`);
     assetUpdater.revert();
-    // If the previous was also older, clear that too rather than offering a
-    // revert INTO the stale version.
+    // A same-version local rebuild can contain different frontend assets.
     const still = assetUpdater.activeVersion();
-    if (still && compareVersions(still, appVersion) < 0) assetUpdater.revert();
+    if (/^\d+\.\d+\.\d+$/.test(still || '') && compareVersions(still, appVersion) <= 0) assetUpdater.revert();
     return { cleared: true, from: active };
   }
   return { cleared: false };

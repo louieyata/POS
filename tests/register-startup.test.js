@@ -163,7 +163,7 @@ test('Cash Register offers Resume even when the browser still remembers Open', (
 
 test('cashier login opens New Sale only with sales write access', () => {
   const core = read('core/PosnicPro.js');
-  const redirect = core.slice(core.indexOf('    redirectPage: function'), core.indexOf('    showAddModal: function'));
+  const redirect = core.slice(core.indexOf('    isCashier: function'), core.indexOf('    showAddModal: function'));
   const landing = users.slice(users.indexOf('    openAfterLogin: function'), users.indexOf('    selectedRegisterActiveBranchUser: function'));
   for (const [role, write, dashboardRead, expected] of [
     ['cashier', true, false, 'sales/new'],
@@ -201,7 +201,7 @@ test('cashier login opens New Sale only with sales write access', () => {
 
 test('reloading New Sale preserves the route only with sales write access', () => {
   const core = read('core/PosnicPro.js');
-  const redirect = core.slice(core.indexOf('    redirectPage: function'), core.indexOf('    showAddModal: function'));
+  const redirect = core.slice(core.indexOf('    isCashier: function'), core.indexOf('    showAddModal: function'));
   for (const write of [true, false]) {
     const screen = registerScreen();
     const context = screen.context;
@@ -220,6 +220,27 @@ test('reloading New Sale preserves the route only with sales write access', () =
     vm.runInNewContext('Object.assign(PosnicPro, {' + redirect + '});', context);
     context.PosnicPro.redirectPage();
     assert.deepEqual(redirects, write ? [] : ['sales']);
+  }
+});
+
+test('a server-confirmed cashier attempting to open Dashboard is sent to an authorized sales screen', () => {
+  const core = read('core/PosnicPro.js');
+  const redirect = core.slice(core.indexOf('    isCashier: function'), core.indexOf('    showAddModal: function'));
+  for (const [sales, expected] of [[{ write: true }, 'sales/new'], [{ read: true }, 'sales'], [{}, undefined]]) {
+    const { context, state } = registerScreen();
+    state.set('usertype', 'normal');
+    context.URL = URL;
+    context.window.location = new URL('http://localhost/dashboard.html#/dashboard');
+    let next;
+    context.hasher = { replaceHash: hash => { next = hash; } };
+    Object.assign(context.PosnicPro, {
+      userACL: { dashboard: { read: true }, sales },
+      cashierAccount: true,
+      aclLoaded: () => true,
+    });
+    vm.runInNewContext('Object.assign(PosnicPro, {' + redirect + '});', context);
+    context.PosnicPro.redirectPage();
+    assert.equal(next, expected);
   }
 });
 

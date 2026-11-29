@@ -46,10 +46,17 @@ const packagers = Object.keys(scripts).filter(
  * Either the script prepares in its own line, or npm runs a `pre` script that
  * does. Both are real answers; what matters is that one of them is true.
  */
-function prepares(name) {
+function prepares(name, seen = new Set()) {
+  if (seen.has(name)) return false;
+  seen.add(name);
   const own = scripts[name] || '';
   const before = scripts['pre' + name] || '';
-  return /prepare:bundle|prepare:frontend/.test(own + ' ' + before);
+  for (const [, child] of `${before} ${own}`.matchAll(/\bnpm run ([\w:-]+)/g)) {
+    if (child === 'prepare:bundle' || child === 'prepare:frontend' || prepares(child, seen)) {
+      return true;
+    }
+  }
+  return false;
 }
 
 test('THERE IS MORE THAN ONE WAY TO MAKE AN INSTALLER', () => {

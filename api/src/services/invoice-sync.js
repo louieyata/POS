@@ -90,16 +90,22 @@ const contextOfSale = (sale) => ({
 async function syncSale(saleId, { invoiceId } = {}) {
   const sale = await loadSale(saleId);
   if (!sale) return { synced: false, message: 'Sale not found' };
-  const invId = invoiceId || sale.source_invoice_id;
+  const ctx = contextOfSale(sale);
+  const InvoiceRepository = require('../repositories/invoice.repository');
+  const repo = new InvoiceRepository();
+  let invId = invoiceId || sale.source_invoice_id;
+  if (!invId && ctx.branchId && ctx.licenseId) {
+    const linked = await repo.getInvoice(String(sale._id), ctx);
+    if (linked?.status && String(linked.data.sale_id) === String(sale._id)) {
+      invId = linked.data._id;
+    }
+  }
   if (!invId || !ObjectId.isValid(String(invId))) {
     return { synced: false, message: 'No invoice on this sale' };
   }
   const snapshot = snapshotFromSale(sale);
   if (!snapshot) return { synced: false, message: 'A parked cart is not a sale' };
 
-  const InvoiceRepository = require('../repositories/invoice.repository');
-  const repo = new InvoiceRepository();
-  const ctx = contextOfSale(sale);
   const r = await repo.applySaleSnapshot(String(invId), snapshot, ctx);
   if (!r.status) return { synced: false, message: r.message };
 

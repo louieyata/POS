@@ -203,6 +203,7 @@ const processSale = async (
     beforeStockCommit,
     prepareAllocated = false,
     preparePaidEdit = false,
+    invoiceLines,
   } = {}
 ) => {
   // Retry identity describes the submitted request, not derived charge/tax fields.
@@ -311,12 +312,16 @@ const processSale = async (
 
     // A retry returns its committed result before current catalogue changes
     // can invalidate the original, already accepted request.
+    const submissionActor = invoiceLines ? 'invoice-booking' : String(userId || '');
+    const submissionPayload = invoiceLines
+      ? { idempotencyKey: data.idempotencyKey, source_invoice_id: data.source_invoice_id }
+      : extensionSubmission || submittedPayload;
     if (!preview && id === '' && data.idempotencyKey) {
       const existing = await require('./desktop-submission').lookup(
         await BaseModel.getDb(),
         { branchId, license: licenseId },
-        String(userId || ''),
-        extensionSubmission || submittedPayload
+        submissionActor,
+        submissionPayload
       );
       if (existing) return await savedAnswer(existing._id, existing.sales_id, true);
     }
@@ -522,11 +527,33 @@ const processSale = async (
       );
       let unitConversion;
       try {
-        unitConversion = require('../helpers/selling-units').resolve(
-          document,
-          item.item_unit,
-          previousLine
-        );
+        const units = require('../helpers/selling-units');
+        const invoiceLine = invoiceLines?.get(item.line_id);
+        if (
+          invoiceLine &&
+          ([1, '1', true].includes(document.del_status) ||
+            (licenseId && String(document.license) !== String(licenseId)) ||
+            (String(document.branch_id) !== String(branchId) &&
+              !document.branch_access?.some(
+                (branch) => String(branch.branch_id) === String(branchId)
+              )))
+        ) {
+          throw new Error('An invoice item is no longer available in this branch.');
+        }
+        if (invoiceLine && !invoiceLine.item_unit && document.selling_units?.length) {
+          throw new Error(
+            'Choose a selling unit for ' + invoiceLine.item_name + ' in the invoice editor.'
+          );
+        }
+        unitConversion = units.resolve(document, item.item_unit, previousLine);
+        const saved = invoiceLine?.unit_conversion;
+        if (saved && !units.sameConversion(saved, unitConversion)) {
+          throw new Error(
+            'The selling unit for ' +
+              invoiceLine.item_name +
+              ' changed. Review it in the invoice editor.'
+          );
+        }
       } catch (error) {
         return { status: false, message: error.message };
       }
@@ -720,7 +747,7 @@ const processSale = async (
           ),
           process: changeProcess,
           item_code: document.itemid,
-          unit: item.item_unit || 'qty',
+          unit: unitConversion.unit,
           ...require('../utils/kitchen-amount').forSaleItem(document, item, sellingPrice),
           price: sellingPrice,
           total: sellingPrice * changeQty,
@@ -1527,8 +1554,8 @@ const processSale = async (
       const existing = await require('./desktop-submission').prepare(
         submissionDb,
         { branchId, license: licenseId },
-        String(userId || ''),
-        extensionSubmission || submittedPayload,
+        submissionActor,
+        submissionPayload,
         finalSaleData
       );
       if (existing) return await savedAnswer(existing._id, existing.sales_id, true);
@@ -1690,8 +1717,8 @@ const processSale = async (
           const existing = await require('./desktop-submission').lookup(
             submissionDb,
             { branchId, license: licenseId },
-            String(userId || ''),
-            extensionSubmission || submittedPayload
+            submissionActor,
+            submissionPayload
           );
           if (existing) return await savedAnswer(existing._id, existing.sales_id, true);
         }
@@ -2133,7 +2160,7 @@ const processSale = async (
         : existingSale?.source_invoice_id
           ? String(existingSale.source_invoice_id)
           : null;
-    if (linkedInvoiceId) {
+    if (linkedInvoiceId || existingSale) {
       try {
         await require('./invoice-sync').afterSaleSaved(saleId);
       } catch (e) {
@@ -3617,10 +3644,27 @@ module.exports = {
     const pipeline = [
       { $match: match },
       { $unwind: '$items' },
-      ...(itemId ? [{ $match: { $expr: { $eq: [
-        { $convert: { input: { $ifNull: ['$items.item', '$items.item_id'] }, to: 'string', onError: '', onNull: '' } },
-        itemId,
-      ] } } }] : []),
+      ...(itemId
+        ? [
+            {
+              $match: {
+                $expr: {
+                  $eq: [
+                    {
+                      $convert: {
+                        input: { $ifNull: ['$items.item', '$items.item_id'] },
+                        to: 'string',
+                        onError: '',
+                        onNull: '',
+                      },
+                    },
+                    itemId,
+                  ],
+                },
+              },
+            },
+          ]
+        : []),
       {
         $lookup: {
           from: 'items',

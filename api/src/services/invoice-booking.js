@@ -55,7 +55,7 @@ function saleLine(itemId, line, extra = {}) {
     item_discount_percentage: disc.percent,
     tax: Number(line.tax_value) || 0,
     tax_type: line.tax_type || '',
-    item_unit: 'qty',
+    ...(line.item_unit ? { item_unit: line.item_unit } : {}),
     item_name: String(line.item_name || ''),
     item_description: String(line.description || ''),
     item_status: '',
@@ -116,12 +116,14 @@ async function resolveCustomer(invoice, branchSettings) {
   };
 }
 
-async function buildSalePayload(invoice, context, itemRepository) {
+async function buildSalePayload(invoice, context, itemRepository, invoiceLines = new Map()) {
   const items = [];
   for (const line of invoice.items || []) {
     if (!line || !(Number(line.qty) > 0)) continue;
     if (line.kind !== 'custom' && line.item_id && ObjectId.isValid(String(line.item_id))) {
-      items.push(saleLine(line.item_id, line));
+      const lineId = 'invoice_' + new ObjectId().toHexString();
+      invoiceLines.set(lineId, line);
+      items.push(saleLine(line.item_id, line, { line_id: lineId }));
     } else {
       const id = await instantItemFor(
         itemRepository,
@@ -192,6 +194,7 @@ async function buildSalePayload(invoice, context, itemRepository) {
       (invoice.reference ? ' / ' + invoice.reference : '')
     ).slice(0, 200),
     source_invoice_id: String(invoice._id),
+    idempotencyKey: 'invoice-issue:' + String(invoice._id),
   };
 }
 
@@ -206,17 +209,26 @@ async function issueInvoice(invoiceId, context = {}) {
   const found = await repo.getInvoice(invoiceId, context);
   if (!found.status) return { status: false, data: null, message: found.message };
   const invoice = found.data;
-  if (invoice.sale_id) {
-    const again = await invoiceSync.syncSale(invoice.sale_id, { invoiceId: String(invoice._id) });
+  const recovered =
+    !invoice.sale_id && invoice.status === 'draft'
+      ? await repo.findSaleBookedForInvoice(invoice._id, context)
+      : null;
+  const linkedSaleId = invoice.sale_id || recovered?._id;
+  if (linkedSaleId) {
+    const again = await invoiceSync.syncSale(linkedSaleId, { invoiceId: String(invoice._id) });
+    const saleNumber = invoice.sale_number || recovered?.sales_id || '';
     return {
-      status: true,
+      status: Boolean(invoice.sale_id || again.synced),
       data: {
-        sale_id: String(invoice.sale_id),
-        sale_number: invoice.sale_number,
+        sale_id: String(linkedSaleId),
+        sale_number: saleNumber,
         ...(again.data || {}),
         already: true,
       },
-      message: 'Invoice already issued as sale ' + (invoice.sale_number || ''),
+      message:
+        again.synced || invoice.sale_id
+          ? 'Invoice already issued as sale ' + saleNumber
+          : 'The sale was booked. Refresh the invoice to recover its link.',
     };
   }
   if (invoice.status !== 'draft') {
@@ -244,13 +256,14 @@ async function issueInvoice(invoiceId, context = {}) {
   saleContext = await salesService.enrichSaleContext(saleContext);
 
   let payload;
+  const invoiceLines = new Map();
   try {
-    payload = await buildSalePayload(invoice, saleContext, itemRepository);
+    payload = await buildSalePayload(invoice, saleContext, itemRepository, invoiceLines);
   } catch (e) {
     return { status: false, data: null, message: e.message };
   }
 
-  const result = await salesService.processSale(payload, '', 'Add', saleContext);
+  const result = await salesService.processSale(payload, '', 'Add', saleContext, { invoiceLines });
   if (!result || result.status !== true) {
     return {
       status: false,

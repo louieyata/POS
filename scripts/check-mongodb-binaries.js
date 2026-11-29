@@ -55,6 +55,28 @@ const FETCHED_BY_HAND = ['mongod.exe'];
 const SUPPLIED_BY_BUILD = REQUIRED.filter((f) => !FETCHED_BY_HAND.includes(f));
 
 function main() {
+  const target = process.argv[2] || process.platform;
+  if (target !== process.platform || !['win32', 'linux', 'darwin'].includes(target) ||
+      (target !== 'darwin' && process.arch !== 'x64')) {
+    console.error(`[mongodb] Build on a supported native host for ${target} (x64 for Windows and Linux).`);
+    return 1;
+  }
+
+  if (target !== 'win32') {
+    const files = target === 'linux' ? [path.join(BIN, 'mongod')] :
+      ['x64', 'arm64'].map((arch) => path.join(ROOT, `mongodb-${arch}`, 'bin', 'mongod'));
+    for (const file of files) {
+      try {
+        fs.accessSync(file, fs.constants.X_OK);
+        if (fs.statSync(file).isFile() && fs.statSync(file).size > 0) continue;
+      } catch { /* report the missing executable below */ }
+      console.error(`[mongodb] Missing executable ${path.relative(ROOT, file)}. See docs/BUILD_INSTRUCTIONS.md.`);
+      return 1;
+    }
+    console.log('[mongodb] Platform executables are present.');
+    return 0;
+  }
+
   const present = (f) => fs.existsSync(path.join(BIN, f));
   const missing = FETCHED_BY_HAND.filter((f) => !present(f));
 

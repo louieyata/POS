@@ -1,5 +1,10 @@
 PosnicPro.dashboard = {
     showDataTablePage: function () {
+        if (!PosnicPro.aclLoaded()) return;
+        if (PosnicPro.isCashier() || PosnicPro.userACL.dashboard?.read === false) {
+            PosnicPro.redirectPage();
+            return;
+        }
         PosnicPro.HideSideBarModal();
         $('.nav-link-active,.tab-pane-active,.dropdown-item').removeClass('active');
         $(".vertical-layout").removeClass("toggle-menu");
@@ -1015,6 +1020,5 @@ $(document).on('click', '#demo_card_keep', function () {
 });
 
 $(document).ready(function () {
-    setTimeout(function () { PosnicPro.dashboard.loadSetupChecklist(); }, 1800);
     setTimeout(function () { PosnicPro.dashboard.loadDemoCard(); }, 2000);
 });

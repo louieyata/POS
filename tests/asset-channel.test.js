@@ -38,7 +38,14 @@ test('an installer newer than the staged assets clears them back to baseline', (
   assert.deepStrictEqual(reverted, ['1.3.9']);
 });
 
-test('staged assets at or above the installer version are left alone', () => {
+test('a same-version installer takes precedence over downloaded assets', () => {
+  const versions = ['1.4.0', '1.3.9'];
+  const updater = { activeVersion: () => versions[0], revert: () => versions.shift() };
+  assert.strictEqual(reconcileWithInstaller(updater, '1.4.0').cleared, true);
+  assert.deepStrictEqual(versions, []);
+});
+
+test('staged assets newer than the installer are left alone', () => {
   const fake = {
     activeVersion() { return '1.4.2'; },
     revert() { throw new Error('must not revert'); },

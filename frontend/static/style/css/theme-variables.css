@@ -1391,7 +1391,7 @@ body {
     font-family: var(--theme-font-family) !important;
 }
 
-.topbar * {
+.topbar *:not(.cashier-branch-label) {
     font-size: inherit !important;
 }
 

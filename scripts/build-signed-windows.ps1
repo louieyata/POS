@@ -2,14 +2,11 @@
 # This command builds locally. It does not tag, push, upload or publish.
 [CmdletBinding()]
 param(
-    [string]$Thumbprint,
-    [string]$SyncAgentDir,
-    [switch]$CommunityOnly
+    [string]$Thumbprint
 )
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 $oldSigning = $env:POSNIC_SIGN_SHA1
-$oldAgent = $env:SYNC_AGENT_DIR
 function Run-Checked([string]$Command, [string[]]$Arguments) {
     & $Command @Arguments
     if ($LASTEXITCODE -ne 0) { throw "$Command failed with exit code $LASTEXITCODE. Build stopped." }
@@ -41,24 +38,14 @@ try {
     Write-Host "Publisher: $($cert.Subject)" -ForegroundColor Cyan
     Write-Host 'Enter the token PIN only in the token software dialog. This script never reads or saves it.'
     Write-Host 'The driver may prompt more than once, or use an already unlocked session.'
-    if (!$SyncAgentDir) { $SyncAgentDir = $oldAgent }
-    if (!$SyncAgentDir) { $SyncAgentDir = Join-Path (Split-Path $root -Parent) 'Gateway\apps\sync-agent' }
-    if (!(Test-Path -LiteralPath (Join-Path $SyncAgentDir 'src\index.js'))) {
-        if (!$CommunityOnly) { throw 'Cloud sync agent missing. Clone Posnic/Gateway beside POS, or pass -SyncAgentDir. Use -CommunityOnly only for an intentionally offline-only build.' }
-        # Use an absent path even if the parent environment points at another agent.
-        $SyncAgentDir = Join-Path $env:TEMP ([guid]::NewGuid().ToString())
-    } elseif ($CommunityOnly) { throw 'Do not combine -CommunityOnly with an available sync agent.' }
-    $env:SYNC_AGENT_DIR = ( [IO.Path]::GetFullPath($SyncAgentDir) )
     if (!(Test-Path 'mongodb\bin\mongod.exe')) {
         throw 'MongoDB build prerequisite missing. Run src\download-mongodb.bat once, then run this command again.'
     }
-    Run-Checked npm.cmd -Arguments @('ci')
-    Run-Checked npm.cmd -Arguments @('ci','--prefix','api')
-    Run-Checked npm.cmd -Arguments @('ci','--prefix','frontend')
+    Run-Checked npm.cmd -Arguments @('run','setup:build')
     $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
     $run = [guid]::NewGuid().ToString('N').Substring(0,8)
     $out = Join-Path $root "dist\signed-$version-$run"
-    Run-Checked npm.cmd -Arguments @('run','build','--','--publish','never',"-c.directories.output=$out")
+    Run-Checked npm.cmd -Arguments @('run','build','--',"-c.directories.output=$out")
     $exe = Join-Path $out "Posnic-$version-windows-x64-installer.exe"
     if (!(Test-Path -LiteralPath $exe)) { throw 'The expected installer was not generated.' }
     $signature = Get-AuthenticodeSignature -LiteralPath $exe
@@ -75,7 +62,6 @@ try {
     Write-Host 'Send this ZIP back, including its update metadata. Nothing has been published.'
 } finally {
     $env:POSNIC_SIGN_SHA1 = $oldSigning
-    $env:SYNC_AGENT_DIR = $oldAgent
     Pop-Location
 }
 

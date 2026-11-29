@@ -849,6 +849,7 @@ PosnicPro.settings = {
     },
     /*To display the setting details*/
     viewSettings: function (id) {
+        id = id || PosnicPro.local.get('branch_id_set');
         var params = {
             url: 'branches/getOneStore',
             data: 'id=' + id
@@ -861,6 +862,7 @@ PosnicPro.settings = {
         PosnicPro.get(params, function (response) {
             if (response.type === 'success') {
                 loader.find(".loadingSpinner:first").remove();
+                if (id !== PosnicPro.local.get('branch_id_set')) return;
                 var data = response.data;
                 let country_id = data.country_id;
                 PosnicPro.local.set('countryid', country_id);
@@ -1083,6 +1085,8 @@ PosnicPro.settings = {
                     first_run_decided: PosnicPro.features.keepFirstRunFlag(data, 'first_run_decided')
                 };
                 PosnicPro.local.set('general_settings', JSON.stringify(generalSettings));
+                // New Sale waits for settings from this session and branch.
+                PosnicPro.settings.saleFeaturesBranch = id;
                 PosnicPro.shiftWidget.applyEnabled();
                 PosnicPro.settings.applyModuleNav();
                 

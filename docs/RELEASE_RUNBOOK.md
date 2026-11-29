@@ -31,6 +31,23 @@ stops automatic updates for everyone, with no error anywhere.
 
 ---
 
+## Custom LAN build and deployment checklist
+
+- [ ] **Make updates manual before packaging the custom desktop build.** Disable
+      both the upstream installer updater and the separate signed asset updater.
+      The Updates & Recovery switches control the installer path only. Deploy the
+      web app from a pinned revision of the custom checkout. On a clean Windows
+      install with internet access, verify that the packaged app makes no requests
+      to the upstream update feeds and that restarting keeps the shipped build.
+      Also verify an upgrade from an existing install with a staged update.
+- [ ] **Build and deploy a separate LAN-only monitoring web app.** Reuse the
+      existing Posnic dashboard, reporting queries and sign-in where practical.
+      Let authorized staff view sales, refunds and shift totals from a laptop
+      through a read-only API while MongoDB stays private to the checkout machine.
+      Verify access from a second device on the shop network with the till screen
+      signed out, as well as access with a restricted account and with the internet
+      disconnected. Keep the viewer reachable only on the shop network.
+
 ## Releasing
 
 1. **Land everything on `main`** and let CI go green. Release re-runs the same

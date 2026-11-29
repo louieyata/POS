@@ -7251,9 +7251,7 @@ class SalesRepository {
         /* A settled sale that came from an invoice tells the invoice it is
            paid (INVOICING_MODULE_DESIGN) - fire-safe, after the sale's own
            writes have landed. */
-        if (saleDetails.source_invoice_id) {
-          await require('../services/invoice-sync').afterSaleSettled(saleDetails._id);
-        }
+        await require('../services/invoice-sync').afterSaleSettled(saleDetails._id);
       }
 
       /* A settlement with no customer to recompute (a walk-in sale marked

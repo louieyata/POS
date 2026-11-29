@@ -1,6 +1,7 @@
 "use strict";
 
 const { execFileSync } = require("child_process");
+const { runNpm } = require("./run-npm");
 const crypto = require("crypto");
 const fs = require("fs");
 const path = require("path");
@@ -91,21 +92,9 @@ function readElectronVersion(rootPackage) {
   return declared.replace(/^[^0-9]*/, "");
 }
 
-function npmCommand() {
-  if (process.env.npm_execpath)
-    return { command: process.execPath, prefix: [process.env.npm_execpath] };
-  return {
-    command: process.platform === "win32" ? "npm.cmd" : "npm",
-    prefix: [],
-  };
-}
-
 function generateApiBom() {
-  const npm = npmCommand();
-  const stdout = execFileSync(
-    npm.command,
+  const result = runNpm(
     [
-      ...npm.prefix,
       "sbom",
       "--package-lock-only",
       "--omit=dev",
@@ -114,7 +103,11 @@ function generateApiBom() {
     ],
     { cwd: API_ROOT, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 },
   );
-  return JSON.parse(stdout);
+  if (result.error) throw result.error;
+  if (result.status !== 0) {
+    throw new Error(`npm sbom failed (${result.signal || result.status}): ${result.stderr.trim()}`);
+  }
+  return JSON.parse(result.stdout);
 }
 
 function sourceCommit() {

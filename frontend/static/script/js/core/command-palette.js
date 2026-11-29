@@ -48,6 +48,16 @@
 
   var ACTIONS = [
     {
+      name: 'Create invoice from sale',
+      nameKey: 'lang_create_invoice_from_sale',
+      hash: 'sales',
+      group: 'Sales',
+      keywords: 'convert completed sale to invoice invoice an existing sale',
+      visible: function () {
+        return aclCan('sales', 'read') && aclCan('sales', 'write') && PosnicPro.invoices?._on?.();
+      },
+    },
+    {
       name: 'Delete selected sales',
       nameKey: 'lang_delete_selected_sales',
       hash: 'sales',
@@ -787,7 +797,7 @@
   }
   let session = 0;
   function open() {
-    if (PosnicPro.lockScreen?.isOpen()) return;
+    if (!PosnicPro.searchEnabled || PosnicPro.lockScreen?.isOpen()) return;
     ensureDom();
     if (opened) return;
     if (scope() !== searchScope) resetSession();
@@ -855,7 +865,7 @@
     if (e.target.closest('#posnic-header-search, #posnic-mobile-search')) open();
   });
   document.addEventListener('keydown', (e) => {
-    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+    if (PosnicPro.searchEnabled && (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
       e.preventDefault();
       if (!e.repeat) PosnicPro.palette.toggle();
     }

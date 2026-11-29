@@ -12,7 +12,7 @@
  */
 const fs = require('fs');
 const path = require('path');
-const { spawnSync } = require('child_process');
+const { productionPackages } = require('./api-production-packages');
 
 const API_DIR = path.join(__dirname, '..', 'api');
 const MODULES = path.join(API_DIR, 'node_modules');
@@ -25,21 +25,6 @@ const MODULES = path.join(API_DIR, 'node_modules');
  * without it simply does not offer the page.
  */
 const OPTIONAL = new Set(['swagger-ui-express']);
-
-function productionPackages() {
-  const listed = spawnSync('npm', ['ls', '--omit=dev', '--parseable', '--all'], {
-    cwd: API_DIR, encoding: 'utf8', shell: process.platform === 'win32',
-  });
-  const keep = new Set();
-  const marker = `${path.sep}node_modules${path.sep}`;
-  for (const line of (listed.stdout || '').split(/\r?\n/)) {
-    const at = line.lastIndexOf(marker);
-    if (at === -1) continue;
-    const parts = line.slice(at + marker.length).split(path.sep);
-    keep.add(parts[0].startsWith('@') ? `${parts[0]}/${parts[1]}` : parts[0]);
-  }
-  return keep;
-}
 
 function sourceFiles() {
   const out = [];
@@ -60,15 +45,7 @@ function sourceFiles() {
 }
 
 function main() {
-  if (!fs.existsSync(MODULES)) {
-    console.log('  api dependencies are not installed; nothing to check');
-    return;
-  }
   const keep = productionPackages();
-  if (!keep.size) {
-    console.log('  could not resolve the production tree; skipping');
-    return;
-  }
 
   const problems = new Map();
   for (const file of sourceFiles()) {

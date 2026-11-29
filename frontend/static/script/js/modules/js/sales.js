@@ -166,15 +166,10 @@ PosnicPro.sales = {
         $("#time-format").prop('disabled', false);
         $('.payment_detail').removeClass('active')
         $('.payment_mode').removeClass('active');
-        if (PosnicPro.local.get('balance_view') === 'true') {
-            $(".infobar-settings-sidebar-overlay").css({ "background": "transparent", "position": "initial" });
-            $("#infobar-settings-sidebar-tender-details").removeClass("sidebarview");
-            $('.salesBalanceAmount').show();
-            $('#sales_save_button').hide();
-        } else {
-            $('.salesBalanceAmount').hide();
-            $('#sales_save_button').show();
-        }
+        $(".infobar-settings-sidebar-overlay").css({ "background": "transparent", "position": "initial" });
+        $("#infobar-settings-sidebar-tender-details").removeClass("sidebarview");
+        $('.salesBalanceAmount').show();
+        $('#sales_save_button').hide();
 
         // Bind dine type toggle handler (Dine-in / Take away)
         $(document).off('change.dineType', 'input[name="dine_type"]').on('change.dineType', 'input[name="dine_type"]', function () {
@@ -907,7 +902,7 @@ PosnicPro.sales = {
             $('#sales_delete_selected').toggleClass('d-none', !canDelete);
             $('#sales_delete_count').empty();
             var timeLabel = historySort === 'recent' ? PosnicPro.i18n.t('lang_order_created', 'Order created') : historySort === 'updated_desc' ? PosnicPro.i18n.t('lang_last_updated', 'Last updated') : PosnicPro.i18n.t('lang_sale_date_time', 'Sale date & time');
-            var html = '<div class="table-responsive"><table class="table table-borderless">'
+            var html = '<table class="table table-borderless">'
                 + '<thead><tr>' + (canDelete ? '<th scope="col"><input id="sales_select_page" type="checkbox" aria-label="' + esc(PosnicPro.i18n.t('lang_select_sales_on_this_page', 'Select sales on this page')) + '"></th>' : '')
                 + '<th><lang class="lang_bill">Bill #</lang></th><th><lang class="lang_newcustomer_title">Customer</lang></th><th>Sold by</th><th class="sl-col-date">' + esc(timeLabel) + '</th>'
                 + (restaurant ? '<th><lang class="lang_table">Table</lang></th>' : '')
@@ -942,7 +937,7 @@ PosnicPro.sales = {
                     + '<td class="text-center">' + pill + '</td>'
                     + '</tr>';
             });
-            html += '</tbody></table></div>';
+            html += '</tbody></table>';
             $('#sales_list_rows').html(html);
             self.renderHistoryPager(Number(data.total) || list.length);
         }, function () {
@@ -1217,6 +1212,10 @@ PosnicPro.sales = {
                     + '<button type="button" class="btn btn-sm btn-light dropdown-toggle" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false"><lang class="lang_tab_more">More</lang></button>'
                     + '<div class="dropdown-menu dropdown-menu-right">'
                     + '<a class="dropdown-item" data-module="sales" data-access="write" href="javascript:void(0)" onclick="hasher.setHash(\'sales/' + esc(id) + '/return\');"><i class="feather icon-corner-up-left mr-2"></i>Return items</a>'
+                    + (!cancelled && !/^hold$/i.test(proc) && !(/^kot$/i.test(proc) && unpaid)
+                        && PosnicPro.invoices && PosnicPro.invoices._on()
+                        ? '<button type="button" class="dropdown-item" data-module="sales" data-access="write" onclick="PosnicPro.invoices.fromSale(\'' + esc(id) + '\');"><lang class="lang_create_invoice_from_sale">Create invoice from sale</lang></button>'
+                        : '')
                     + (PosnicPro.sales.canDelete() ? '<a class="dropdown-item text-danger" data-module="sales" data-access="delete" href="javascript:void(0)" onclick="PosnicPro.sales.showDelete(\'' + esc(id) + '\');"><i class="feather icon-trash-2 mr-2"></i><lang class="lang_delete_sale">Delete sale</lang></a>' : '')
                     + '</div></div>'
                 : '')
@@ -1761,7 +1760,7 @@ PosnicPro.sales = {
         var rowHTMLLine = '<tr id="touch_row_' + id + '" class="touch-sales-hover-effect border-top pt-3"' + (saleEditIcon ? ' data-sale-edit="' + id + '" tabindex="0"' : '') + '> ' +
             '    <td id="addSalesLineItemName_' + id + '" class="font_size14" data-id="' + PosnicPro.escapeHtml(item_name) + '" ' + colWidth + '>' + PosnicPro.escapeHtml(item_name) + inlineNote + '</td>' +
             '    <td id="addSalesLineItemQty_' + id + '" class="text-center add_circle font_size14">' + addLineItemQty + amountWeightButton + '</td>' +
-            '    <td name ="addSalesLineItemUnit" id="addSalesLineItemUnit_' + id + '" class="text-center">' + item_unit + '</td>' +
+            '    <td name ="addSalesLineItemUnit" id="addSalesLineItemUnit_' + id + '" class="text-center">' + PosnicPro.escapeHtml(item_unit) + '</td>' +
             '    <td name ="addSalesLineItemPrice" id="addSalesLineItemPrice_' + id + '" class="font_size14" ' + kotHideStyle + '>' + mrpPrice.toFixed(2) + inlinePrice + '</td>' +
             '    <td name ="addSalesLineItemDiscount" id="addSalesLineItemDiscountprint_' + id + '" class="text-center font_size14" ' + kotHideStyle + '>' + discount_percentages + inlineDiscount + '</td>' +
             '    <td name="addSalesLineItemTax" id="addSalesLineItemTax_' + id + '" class="text-center font_size14" ' + kotHideStyle + '>' + lineItemTax + '<span>%</span></td>' +
@@ -7519,12 +7518,6 @@ PosnicPro.sales.setSaleDefaults = function () {
         && PosnicPro.shiftWidget._setting('staff_shifts_enable', true)
         && PosnicPro.shiftWidget._setting('staff_tips_enable', false));
     $('.sale-tip-wrap').toggle(_tipsOn);
-    // Coupons belong to Marketing - feature off, box gone (owner report).
-    var _marketingOn = !!(PosnicPro.shiftWidget
-        && PosnicPro.shiftWidget._setting('module_marketing_enable', true));
-    $('#sales_coupon_panel').toggle(_marketingOn);
-
-
     // Check if register is required and open before allowing sales.
     // ONLY when the module is on: a shop that disabled cash registers in
     // Settings > Modules sells the plain way, and nothing here may block it.
@@ -7708,14 +7701,9 @@ PosnicPro.sales.setDefaults = function () {
     var imgHeight = $(window).height() - 500;
     $('.sales-cart-image').height(imgHeight);
     db.customerDisplay.where("clear").equals("yes").delete();
-    if (PosnicPro.local.get('balance_view') === 'true') {
-        $('.salesBalanceAmount,#newsalespage').show();
-        $('#sales_save_button,#tenderpage,.cancel-save-hide-show').hide();
-        PosnicPro.sales.saleDoneTimer.start();
-    } else {
-        $('.salesBalanceAmount').hide();
-        $('#sales_save_button').show();
-    }
+    $('.salesBalanceAmount,#newsalespage').show();
+    $('#sales_save_button,#tenderpage,.cancel-save-hide-show').hide();
+    PosnicPro.sales.saleDoneTimer.start();
 };
 
 // Wrapper used by routes/settings to fully clear the current sale,
@@ -7821,7 +7809,7 @@ PosnicPro.sales.loadSalesTilePage = function (offset, categoryId, done) {
 // Bound the live grid while retaining the complete catalogue for barcode/name search.
 PosnicPro.sales.renderTilePages = function (container, tiles, remote) {
     var page = 0, size = 48;
-    var grid = $('<div class="row sale-tile-grid"></div>').appendTo(container);
+    var grid = $('<div class="row sale-tile-grid sale-product-scroll" tabindex="0" role="region" aria-label="Items" data-t-aria-label="lang_items"></div>').appendTo(container);
     var pager = $('<nav class="sale-tile-pages d-flex align-items-center justify-content-between py-3" aria-label="Product pages" data-t-aria-label="lang_product_pages"></nav>').appendTo(container);
     var previous = $('<button type="button" class="btn btn-outline-primary" style="min-height:48px"><lang class="lang_previous">Previous</lang></button>').appendTo(pager);
     var status = $('<span role="status" class="px-2 text-center"></span>').appendTo(pager);
@@ -7829,18 +7817,27 @@ PosnicPro.sales.renderTilePages = function (container, tiles, remote) {
     function draw() {
         PosnicPro.sales.itemsMenu.variantPop.close();
         grid.html(tiles.slice(page * size, (page + 1) * size).join(''));
+        grid.scrollTop(0);
         var hasPrevious = remote ? remote.offset > 0 : page > 0;
         var hasNext = remote ? remote.nextOffset !== null : (page + 1) * size < tiles.length;
         previous.prop('disabled', !hasPrevious).prop('hidden', !hasPrevious);
         next.prop('disabled', !hasNext).prop('hidden', !hasNext);
         status.text(remote ? (tiles.length ? (remote.offset + 1) + '–' + (remote.offset + tiles.length) : '0') : tiles.length ? (page * size + 1) + '–' + Math.min((page + 1) * size, tiles.length) + ' / ' + tiles.length : 'No items');
         pager.toggleClass('d-none', remote ? remote.offset === 0 && remote.nextOffset === null : tiles.length <= size);
-        container.closest('#sales_new_productList,#sales_new_categoryList').scrollTop(0);
+        var shelf = container.closest('#sales_new_productList,#sales_new_categoryList');
+        shelf.each(PosnicPro.sales.fitShelf).scrollTop(0);
         PosnicPro.sales.itemsMenu.clickEffect();
     }
     previous.on('click', function () { if (remote) { previous.add(next).each(function () { $(this).data('was-disabled', this.disabled).prop('disabled', true); }); remote.load(Math.max(0, remote.offset - size)); return; } if (page > 0) { page--; draw(); } });
     next.on('click', function () { if (remote) { previous.add(next).each(function () { $(this).data('was-disabled', this.disabled).prop('disabled', true); }); remote.load(remote.nextOffset); return; } if ((page + 1) * size < tiles.length) { page++; draw(); } });
     draw();
+};
+
+PosnicPro.sales.fitShelf = function () {
+    if (!this.getClientRects().length) return;
+    var available = this.ownerDocument.documentElement.clientHeight - this.getBoundingClientRect().top - 16;
+    var height = Math.max(220, Math.floor(available));
+    $(this).css({ height: height, maxHeight: height });
 };
 
 PosnicPro.sales.categoryPicture = function (name, image) {
@@ -10666,6 +10663,7 @@ PosnicPro.quotes = {
           lines = lines.slice(0, 3);
           /* description + a per-line discount note ride under the name, gray */
           var subText = txt(l.description || '');
+          if (l.item_unit) { subText = txt(l.item_unit) + (subText ? '  -  ' + subText : ''); }
           var markupNote = PosnicPro.quotes._markupNote(l, q.show_markup, money);
           if (markupNote) { subText += (subText ? '  -  ' : '') + markupNote; }
           if (l.discount && l.discount.value > 0) {
@@ -11069,24 +11067,25 @@ PosnicPro.quotes = {
         });
     }
 };
-$(function () {
-    // The quote button follows its feature switch, live like quick sale.
-    var applyQuotesGate = function () {
-        var on = true;
-        try {
-            var gs = JSON.parse(PosnicPro.local.get('general_settings') || '{}');
-            on = gs.quotes_enable !== false;
-        } catch (e) { /* default on */ }
-        // Toggle the tooltip WRAPPER too - hiding only the button left an
-        // orphaned hoverable tooltip and an empty flex slot (owner report).
-        var $wrap = $('#saveQuoteButton').closest('span[data-toggle="tooltip"]');
-        try { $wrap.tooltip('hide'); } catch (e) { /* tooltip not initialised */ }
-        ($wrap.length ? $wrap : $('#saveQuoteButton')).toggle(on);
-        $('#saveQuoteButton').toggle(on);
-    };
-    applyQuotesGate();
-    $(window).on('hashchange storage', applyQuotesGate);
-});
+PosnicPro.sales.applyOptionalActions = function () {
+    var settings;
+    var branch = PosnicPro.local.get('branch_id_set');
+    if (branch && PosnicPro.settings?.saleFeaturesBranch === branch) {
+        try { settings = JSON.parse(PosnicPro.local.get('general_settings') || 'null'); }
+        catch (e) { /* Hide optional actions while settings are unavailable. */ }
+    }
+    $('#sales_coupon_panel').toggle(Boolean(settings && settings.module_marketing_enable !== false));
+    [
+        ['#saveQuoteButton', 'quotes_enable'],
+        ['#saveInvoiceButton', 'invoices_enable']
+    ].forEach(function (entry) {
+        var wrapper = $(entry[0]).closest('span[data-toggle="tooltip"]');
+        var enabled = Boolean(settings && settings[entry[1]] !== false);
+        if (!enabled && wrapper.data('bs.tooltip')) wrapper.tooltip('hide');
+        wrapper.toggle(enabled);
+    });
+};
+$(document).on('posnic:branch-changed', PosnicPro.sales.applyOptionalActions);
 /******** END SALES RECENT ADD EDIT SALES MENU & RECENT ADDED ITEMS MENU ********/
 
 /******** START SALES RECENT ADD EDIT SALES MENU & RECENT ADDED ITEMS MENU ********/
@@ -12198,7 +12197,27 @@ PosnicPro.sales.askSearchQuantity = function (item, id) {
    dropped. The lookup itself is async - the input never blocks on it. */
 $(function () {
     var itemLookupSeq = 0;
-    $('#sales_new_item_name').autocomplete({
+    var itemSearch = $('#sales_new_item_name');
+    var toolbar = itemSearch.closest('.sales-search-toolbar');
+    function fitItemSuggestions(container) {
+        var input = itemSearch[0].getBoundingClientRect();
+        var toolbarRight = toolbar[0].getBoundingClientRect().right - parseFloat(toolbar.css('padding-right'));
+        var viewport = document.documentElement;
+        container.css({
+            width: Math.max(0, Math.min(toolbarRight, viewport.clientWidth - 8) - input.left),
+            maxHeight: Math.max(0, Math.min(360, viewport.clientHeight - input.bottom - 8))
+        });
+    }
+    itemSearch.autocomplete({
+        containerClass: 'autocomplete-suggestions sale-item-suggestions',
+        // A numeric width keeps the widget from resetting it to the input width when positioning.
+        width: 320,
+        beforeRender: function (container) {
+            fitItemSuggestions(container);
+            container.find('.sug-name').each(function () {
+                this.title = this.textContent;
+            });
+        },
         deferRequestBy: 0,
         lookup: function (query, done) {
             var seq = ++itemLookupSeq;
@@ -12290,6 +12309,10 @@ $(function () {
                     });
             }
         }
+    });
+    $(window).on('resize.saleItemSuggestions', function () {
+        var widget = itemSearch.autocomplete();
+        if (widget && widget.visible) fitItemSuggestions($(widget.suggestionsContainer));
     });
 });
 
@@ -13233,8 +13256,9 @@ $(document).ready(function () {
 
     $(window).resize(function () {
         var height = $(window).height() - 270;
-        $('#sales_new_productList,#sales_new_categoryList').height(height);
-        $('#sales_new_productList,#sales_new_categoryList').css({ 'max-height': height, overflow: 'auto' });
+        $('#sales_new_productList,#sales_new_categoryList').css({
+            height: height, maxHeight: height, overflow: 'auto'
+        }).has('.sale-product-scroll').each(PosnicPro.sales.fitShelf);
         var imgHeight = $(window).height() - 500;
         $('.sales-cart-image').height(imgHeight);
     });

@@ -1,21 +1,14 @@
-const { spawnSync } = require('child_process');
+const { runNpm } = require('./run-npm');
 const fs = require('fs');
 const path = require('path');
 
 const root = path.resolve(__dirname, '..');
 const frontend = path.join(root, 'frontend');
 const startedAt = Date.now();
-const npmCli = process.env.npm_execpath;
-
-if (!npmCli || !fs.existsSync(npmCli)) {
-  throw new Error('Unable to locate the npm CLI used to start this build.');
-}
-
 console.log('[web] Building fresh public assets...');
-const result = spawnSync(process.execPath, [npmCli, 'run', 'build:assets'], {
+const result = runNpm(['run', 'build:assets'], {
   cwd: frontend,
   stdio: 'inherit',
-  shell: false
 });
 
 if (result.error) throw result.error;

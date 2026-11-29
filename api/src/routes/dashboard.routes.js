@@ -2,6 +2,8 @@ const express = require('express');
 const router = express.Router();
 const dashboardController = require('../controllers/dashboard.controller');
 const { protect } = require('../middleware/auth');
+const { isCashier } = require('../utils/cashier-role');
+const { AppError } = require('../utils/appError');
 const {
   validateDashboardFilter,
   handleValidationErrors,
@@ -10,6 +12,16 @@ const {
 const bindController = (handler) => handler.bind(dashboardController);
 
 router.use(protect);
+router.use(async (req, _res, next) => {
+  try {
+    if (await isCashier(req.user)) {
+      return next(new AppError('Dashboard access is required', 403));
+    }
+    return next();
+  } catch (error) {
+    return next(error);
+  }
+});
 
 router.get('/welcome', bindController(dashboardController.getDashboardCurrentWish));
 router.get('/getDashboardCurrentWish', bindController(dashboardController.getDashboardCurrentWish));

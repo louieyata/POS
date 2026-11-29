@@ -14,6 +14,7 @@ router.post('/', controller.create);
 router.get('/', controller.list);
 router.get('/summary', controller.summary);
 router.post('/from-quote/:quoteId', controller.fromQuote);
+router.post('/from-sale/:saleId', controller.fromSale);
 router.get('/:id', controller.getById);
 router.put('/:id', controller.update);
 router.post('/:id/issue', controller.issue);
