@@ -566,7 +566,7 @@ PosnicPro.listFilter = {
         var $row = $panel.find('.lf-row');
         if (cfg.partyFilter) {
             var party = cfg.partyFilter, fieldName = party === 'customers' ? 'customer_id' : 'supplier_id';
-            var label = party === 'customers' ? 'Customer' : 'Supplier';
+            var label = party === 'customers' ? PosnicPro.i18n.t('lang_newcustomer_title', 'Customer') : PosnicPro.i18n.t('lang_newsupplier_title', 'Supplier');
             var field = $('<input type="search" class="form-control form-control-sm lf-primary">')
                 .attr({placeholder:label,'aria-label':label}).val(st.extra[fieldName] ? st.partyLabel : '').appendTo($row);
             LF.entityPicker(field,party,function (id,name) {
@@ -585,13 +585,30 @@ PosnicPro.listFilter = {
 
     LF.queryHint = function (input, key, inline) {
         var shortHints = {
-            sales:'Search sales', receivings:'Search purchases', items:'Search items', stocklogs:'Search stock logs',
-            customers:'Search customers', suppliers:'Search suppliers',
-            branches:'Search branches', users:'Search employees', categories:'Search categories', customercategory:'Search categories',
-            units:'Search units', variants:'Search variants', inventorycounts:'Search counts', lowstockitems:'Search low stock'
+            sales: { label: 'Search sales', t: 'lang_inline_search_sales' },
+            receivings: { label: 'Search purchases', t: 'lang_inline_search_receivings' },
+            items: { label: 'Search items', t: 'lang_inline_search_items' },
+            stocklogs: { label: 'Search stock logs', t: 'lang_inline_search_stocklogs' },
+            customers: { label: 'Search customers', t: 'lang_inline_search_customers' },
+            suppliers: { label: 'Search suppliers', t: 'lang_inline_search_suppliers' },
+            branches: { label: 'Search branches', t: 'lang_inline_search_branches' },
+            users: { label: 'Search employees', t: 'lang_inline_search_users' },
+            categories: { label: 'Search categories', t: 'lang_inline_search_categories' },
+            customercategory: { label: 'Search categories', t: 'lang_inline_search_customercategory' },
+            units: { label: 'Search units', t: 'lang_inline_search_units' },
+            variants: { label: 'Search variants', t: 'lang_inline_search_variants' },
+            inventorycounts: { label: 'Search counts', t: 'lang_inline_search_inventorycounts' },
+            lowstockitems: { label: 'Search low stock', t: 'lang_inline_search_lowstockitems' },
+            invoices: { label: 'Search invoices', t: 'lang_inline_search_invoices' },
+            quotes: { label: 'Search quotes', t: 'lang_inline_search_quotes' },
         };
-        var detail = LF._mounted[key].cfg.searchPlaceholder || PosnicPro.i18n.t('lang_search','Search');
-        var hint = inline && !LF._mounted[key].cfg.selectionOnly ? PosnicPro.i18n.t('lang_inline_search_'+key,LF._mounted[key].cfg.inlineSearchHint || shortHints[key] || 'Search') : detail;
+        var cfg = LF._mounted[key].cfg;
+        var detail = cfg.searchPlaceholder || PosnicPro.i18n.t('lang_search', 'Search');
+        var short = shortHints[key];
+        var hint = inline && !cfg.selectionOnly
+            ? (short ? PosnicPro.i18n.t(short.t, cfg.inlineSearchHint || short.label)
+                : cfg.inlineSearchHint || PosnicPro.i18n.t('lang_search', 'Search'))
+            : detail;
         input.attr({placeholder:hint,title:detail});
     };
 
@@ -663,7 +680,7 @@ PosnicPro.listFilter = {
         var close = $('<button type="button" class="btn btn-light">&times;</button>').attr('aria-label', 'Close').appendTo(heading);
         var fields = $('<div class="lf-dialog-fields">').appendTo(dialog);
         var footer = $('<footer>').appendTo(dialog);
-        var done = $('<button type="button" class="btn btn-primary">Done</button>').appendTo(footer);
+        var done = $('<button type="button" class="btn btn-primary"><lang class="lang_done">Done</lang></button>').appendTo(footer);
         row.find('.lf-clear').text(PosnicPro.i18n.t('lang_clear_all', 'Clear all')).prependTo(footer);
         function label(control, caption) {
             var group = $('<div class="lf-control">').insertBefore(control);
@@ -1184,7 +1201,7 @@ PosnicPro.listFilter = {
                     + (r.note ? '<span class="lf-pick-note">' + esc(r.note) + '</span>' : '')
                     + '</a>';
             }).join('')
-            : m.cfg.selectionOnly ? '<div class="lf-pick-empty">No matching customers</div>'
+            : m.cfg.selectionOnly ? '<div class="lf-pick-empty"><lang class="lang_no_matching_customers">No matching customers</lang></div>'
             : '<div class="lf-pick-empty"><lang class="lang_nothing_matches_press_enter_to_search_anyw">Nothing matches - press Enter to search anyway</lang></div>';
 
         $box.html(

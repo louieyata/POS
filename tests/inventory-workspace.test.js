@@ -67,6 +67,8 @@ test('damage history replaces each page and Previous restores its cursor',async(
  const dom=new JSDOM('<div id="inventorycounts"><div class="count-workspace"><div id="inventory_count_detail"></div></div></div>',{runScripts:'outside-only',url:'http://localhost'}),w=dom.window;
  try {
  w.eval(fs.readFileSync(path.join(__dirname,'../frontend/static/script/js/jquery.min.js'),'utf8'));
+ w.eval(fs.readFileSync(path.join(__dirname,'../frontend/static/script/js/moment.js'),'utf8'));
+ w.eval(fs.readFileSync(path.join(__dirname,'../frontend/static/script/js/daterangepicker.min.js'),'utf8'));
  const urls=[];w.PosnicPro={i18n:{t:(k,v)=>v},local:{get:()=> 'b'},request(o,ok){urls.push(o.url);const second=o.url.includes('after=cursor25');ok({data:o.url.includes('spoilage?')?{rows:Array.from({length:second?2:25},(_,i)=>({_id:String(i),reference:'Page '+(second?2:1)+' item '+i,occurredOn:'2026-11-01',state:'accepted',createdByName:'Tester'})),next:second?null:'cursor25',canWrite:true,reasons:[],today:'2026-11-01'}:[{id:'b',name:'Shop'}]});}};
  w.eval(fs.readFileSync(path.join(__dirname,'../frontend/static/script/js/modules/js/inventory_counts.js'),'utf8'));
  await w.PosnicPro.inventorycounts.openSpoilage();const $=w.$,tick=()=>new Promise(r=>setImmediate(r));
@@ -94,6 +96,8 @@ test('damage details load audit only on demand and cache it until reopened',asyn
  const dom=new JSDOM('<div id="inventorycounts"><div class="count-workspace"><div id="inventory_count_detail"></div></div></div>',{runScripts:'outside-only',url:'http://localhost'}),w=dom.window;
  try{
  w.eval(fs.readFileSync(path.join(__dirname,'../frontend/static/script/js/jquery.min.js'),'utf8'));
+ w.eval(fs.readFileSync(path.join(__dirname,'../frontend/static/script/js/moment.js'),'utf8'));
+ w.eval(fs.readFileSync(path.join(__dirname,'../frontend/static/script/js/daterangepicker.min.js'),'utf8'));
  const urls=[],entry={id:'entry',reference:'SP-1',state:'accepted',occurredOn:'2026-11-01',created_date:'2026-11-01',createdByName:'Tester',local:true,lines:[],applied:[]};
  w.PosnicPro={i18n:{t:(k,v)=>v},local:{get:()=> 'b'},request(o,ok){urls.push(o.url);ok({data:o.url.includes('view=audit')?{audit:[{action:'Created',user:'Tester',at:'2026-11-01',note:'Checked'}]}:o.url.includes('view=details')?entry:o.url.includes('spoilage?')?{rows:[{...entry,_id:'entry'}],reasons:[],today:'2026-11-01'}:[{id:'b',name:'Shop'}]});}};
  w.eval(fs.readFileSync(path.join(__dirname,'../frontend/static/script/js/modules/js/inventory_counts.js'),'utf8'));
@@ -110,6 +114,8 @@ test('saved damage explains completion, offers a clean new entry and never calls
  const dom=new JSDOM('<div id="inventorycounts"><div class="count-workspace"><div id="inventory_count_detail"></div></div></div>',{runScripts:'outside-only',url:'http://localhost'}),w=dom.window;
  try{
  w.eval(fs.readFileSync(path.join(__dirname,'../frontend/static/script/js/jquery.min.js'),'utf8'));
+ w.eval(fs.readFileSync(path.join(__dirname,'../frontend/static/script/js/moment.js'),'utf8'));
+ w.eval(fs.readFileSync(path.join(__dirname,'../frontend/static/script/js/daterangepicker.min.js'),'utf8'));
  const calls=[],entry={id:'entry',reference:'SP-1',state:'accepted',occurredOn:'2026-11-01',created_date:'2026-11-01',createdByName:'Tester',local:true,canWrite:true,lines:[],applied:[]};
  w.PosnicPro={i18n:{t:(k,v)=>v},local:{get:()=> 'b'},request(o,ok){calls.push(o);ok({data:o.url.includes('view=details')?entry:o.url.includes('catalogue')?{rows:[]}:o.url.includes('spoilage?')?{rows:[{...entry,_id:'entry'}],canWrite:true,reasons:[],today:'2026-11-01'}:[{id:'b',name:'Shop'}]});}};
  w.eval(fs.readFileSync(path.join(__dirname,'../frontend/static/script/js/modules/js/inventory_counts.js'),'utf8'));
@@ -128,6 +134,7 @@ test('overview tabs separate worksheets and status-filtered history',()=>{
  try{
  w.eval(fs.readFileSync(path.join(__dirname,'../frontend/static/script/js/jquery.min.js'),'utf8'));
  const urls=[];w.PosnicPro={i18n:{t:(k,v)=>v},local:{get:()=> 'b'},get(url,ok){urls.push(url);ok(url==='inventory-counts'?{data:[]}:{rows:[]});}};
+ w.PosnicPro.listFilter = { mount() {}, params: () => ({}), activeCount: () => 0, request(key, options, done) { w.PosnicPro.get(options.url, done); } };
  w.eval(fs.readFileSync(path.join(__dirname,'../frontend/static/script/js/modules/js/inventory_counts.js'),'utf8'));
  const p=w.PosnicPro.inventorycounts,$=w.$;p.load();
  assert.equal($('#count_overview_tabs button.active').text(),'All activity');assert.doesNotMatch(urls.at(-1),/status=/);$('#count_overview_tabs [data-view="attention"]').trigger('click');assert.match(urls.at(-1),/status=attention/);assert.equal($('#inventory_counts_list').css('display'),'none');

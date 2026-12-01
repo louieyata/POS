@@ -264,6 +264,8 @@ test('partially paid history keeps a settlement action and shows the remaining b
   const { dom, win, $, sales } = setup();
   win.PosnicPro.i18n = { t: (_key, fallback) => fallback };
   win.PosnicPro.convertDate = value => value;
+  win.PosnicPro.messaging = { can: () => false };
+  sales.canDelete = () => false;
   win.eval(fs.readFileSync(path.join(__dirname, '../frontend/static/script/js/modules/js/restaurant-sale-details.js'), 'utf8'));
   $('body').append('<div id="sales_doc"></div><div id="sales_list_rows"></div>');
   const bill = { _id: 'abc', sales_id: 'QA-PARTIAL', payment_status: 'Partialy Paid', sales_total: 100,
@@ -274,6 +276,7 @@ test('partially paid history keeps a settlement action and shows the remaining b
     win.eval('PosnicPro.sales.' + name + ' = ' + source.slice(source.indexOf('function', start), end + 6) + ';');
   }
   sales.mountHistoryFilters = () => {};
+  sales.explainDeleteAvailability = () => {};
   sales.paintHistoryFilters = () => {};
   sales.mountProvenanceHistory = () => {};
   sales.renderHistoryPager = () => {};
@@ -419,6 +422,7 @@ test('successful-sale reset clears charges before the next customer is billed', 
   sales.charges=[{name:'Previous service',amount:20,taxed:true,tax_amount:.05}];
   sales._chargeTaxShown=true;
   sales.customerViewDisplay=()=>{};
+  sales.saleDoneTimer = { start() {} };
   sales.chargesTotal=()=>sales.charges.reduce((n,c)=>n+c.amount,0);
   sales.chargesTax=()=>sales.charges.reduce((n,c)=>n+c.tax_amount,0);
   sales.setDefaults();

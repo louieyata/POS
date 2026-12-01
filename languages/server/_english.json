@@ -5,6 +5,9 @@
   "A branch cannot copy its catalogue from itself": [
     "src/services/catalogue-copy.js"
   ],
+  "A completed sale is required": [
+    "src/repositories/invoice.repository.js"
+  ],
   "A dish name is needed first": [
     "src/services/ai-dish-facts.js"
   ],
@@ -1105,6 +1108,9 @@
   "Invalid invoice id": [
     "src/repositories/invoice.repository.js"
   ],
+  "Invalid item": [
+    "src/repositories/item.repository.js"
+  ],
   "Invalid loyalty tier": [
     "src/services/customer.service.js"
   ],
@@ -1163,6 +1169,9 @@
   "Invoice ": [
     "src/repositories/invoice.repository.js"
   ],
+  "Invoice already exists": [
+    "src/repositories/invoice.repository.js"
+  ],
   "Invoice already issued as sale ": [
     "src/services/invoice-booking.js"
   ],
@@ -1182,6 +1191,9 @@
     "src/repositories/invoice.repository.js"
   ],
   "Invoice updated": [
+    "src/repositories/invoice.repository.js"
+  ],
+  "Invoices are disabled in this branch": [
     "src/repositories/invoice.repository.js"
   ],
   "Issue the invoice first": [
@@ -1998,6 +2010,9 @@
   "Sale not found for update": [
     "src/services/sale.service.js"
   ],
+  "Sale not found in this branch": [
+    "src/repositories/invoice.repository.js"
+  ],
   "Sale saved successfully": [
     "src/services/sale.service.js"
   ],
@@ -2379,6 +2394,9 @@
   "The sale behind this invoice was not found": [
     "src/services/invoice-sync.js"
   ],
+  "The sale was booked. Refresh the invoice to recover its link.": [
+    "src/services/invoice-booking.js"
+  ],
   "The sample data is already here - switch Demo Data on to see it.": [
     "src/services/install.service.js"
   ],
@@ -2594,6 +2612,9 @@
   ],
   "Too many changes in a minute. Please wait a moment and try again.": [
     "src/middleware/assistant-rate-limit.js"
+  ],
+  "Too many failed deletion requests. Try again in a minute.": [
+    "src/routes/sales.routes.js"
   ],
   "Too many handset management requests. Please wait a few minutes and try again.": [
     "src/middleware/auth-rate-limit.js"

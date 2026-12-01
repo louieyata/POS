@@ -105,8 +105,25 @@ function keysUsed() {
   };
 
   let tags = 0;
+  let calls = 0;
+  function rememberCalls(js, file) {
+    // UI and document translators all carry stable lang_ keys and English defaults.
+    for (const m of js.matchAll(/(?:i18n\.t|(?<![\w.])(?:t|text|translate)(?=\(\s*['"]lang_))\(\s*(['"])([A-Za-z0-9_-]+)\1\s*,\s*(['"])((?:\\.|(?!\3)[^\\])*)\3/g)) {
+      const english = m[4].replace(/\\(['"\\])/g, '$1').replace(/\\n/g, '\n').replace(/\\t/g, '\t');
+      remember(m[2], english, file);
+      calls += 1;
+    }
+    /* A t() call with no English fallback still uses the key. */
+    for (const m of js.matchAll(/i18n\.t\(\s*'([^']+)'\s*\)/g)) {
+      remember(m[1], '', file);
+      calls += 1;
+    }
+  }
   for (const file of htmlFiles(ROOT)) {
     const html = fs.readFileSync(file, 'utf8');
+    for (const script of html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)) {
+      rememberCalls(stripComments(script[1]), file);
+    }
     for (const m of html.matchAll(/<lang class="([^"]+)">([\s\S]*?)<\/lang>/g)) {
       remember(m[1], m[2], file);
       tags += 1;
@@ -131,24 +148,13 @@ function keysUsed() {
       }
     }
   }
-  let calls = 0;
   for (const file of jsFiles(path.join(ROOT, 'static', 'script'))) {
     /* Block comments only, and only for the markup patterns below: a doc
        comment that shows what a <lang> tag looks like is documentation, not
        a string the app renders. Line comments are left alone because a
        naive // strip eats https:// inside real string literals. */
     const js = stripComments(fs.readFileSync(file, 'utf8'));
-    // UI and document translators all carry stable lang_ keys and English defaults.
-    for (const m of js.matchAll(/(?:i18n\.t|(?<![\w.])(?:t|text|translate)(?=\(\s*['"]lang_))\(\s*(['"])([A-Za-z0-9_-]+)\1\s*,\s*(['"])((?:\\.|(?!\3)[^\\])*)\3/g)) {
-      const english = m[4].replace(/\\(['"\\])/g, '$1').replace(/\\n/g, '\n').replace(/\\t/g, '\t');
-      remember(m[2], english, file);
-      calls += 1;
-    }
-    /* A t() call with no English fallback still uses the key. */
-    for (const m of js.matchAll(/i18n\.t\(\s*'([^']+)'\s*\)/g)) {
-      remember(m[1], '', file);
-      calls += 1;
-    }
+    rememberCalls(js, file);
     /* Some config data carries its key beside the English - `label: 'Today',
        t: 'lang_this_day'` - because resolving it where the object is built
        would run before any pack exists. The render site does the asking, so

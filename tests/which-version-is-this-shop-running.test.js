@@ -6,6 +6,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { JSDOM } = require('jsdom');
 const jquery = require('jquery');
+const branding = require('../api/branding.json');
 
 const ROOT = path.join(__dirname, '..');
 const SRC = fs.readFileSync(path.join(ROOT, 'frontend/static/script/js/core/version-badge.js'), 'utf8');
@@ -26,6 +27,10 @@ async function run(t, opts = {}) {
   window.eval(BOOTSTRAP);
   const asked = [];
   const copied = [];
+  window.fetch = async (url) => {
+    assert.equal(url, 'brand.json');
+    return { ok: true, json: async () => ({ productName: branding.applicationName }) };
+  };
   window.PosnicPro = {
     i18n: { t: (key, fallback) => fallback },
     get(url, ok, fail) {
@@ -64,7 +69,7 @@ async function run(t, opts = {}) {
 
 test('desktop details distinguish the installed app, page and server versions', async (t) => {
   const { node, open } = await run(t, { appVersion: '1.6.1', serverVersion: '1.7.0' });
-  assert.equal(node('posnic_version_line').textContent, 'Posnic 1.6.1');
+  assert.equal(node('posnic_version_line').textContent, `${branding.applicationName} 1.6.1`);
   assert.equal(node('posnic_version_line').hidden, false);
   await open();
   assert.equal(node('posnic_about_dialog').getAttribute('aria-modal'), 'true');
@@ -93,7 +98,7 @@ test('viewing details never copies; only Copy details does, with written confirm
   assert.equal(node('posnic_about_copy_status').textContent, '');
   node('posnic_about_copy').click();
   await settled();
-  assert.deepEqual(copied, ['Posnic 1.6.1 | desktop | page 2eca0dab | server 1.7.0']);
+  assert.deepEqual(copied, [`${branding.applicationName} 1.6.1 | desktop | page 2eca0dab | server 1.7.0`]);
   assert.equal(node('posnic_about_copy_status').textContent, 'Details copied to clipboard.');
   assert.equal(node('posnic_about_copy_status').getAttribute('role'), 'status');
   $('#posnic_about_dialog').modal('hide');

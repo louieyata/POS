@@ -69,6 +69,7 @@ test('opening and leaving the outlet menu preserves the existing cart', async ()
 });
 test('window-scoped branch and register preferences do not overwrite the shared main-window state', () => {
   const w = new JSDOM('', { url: 'http://localhost/dashboard.html?billing_window=' + id(1) + '&billing_branch=' + id(9), runScripts: 'outside-only' }).window;
+  w.eval(fs.readFileSync('frontend/static/script/js/jquery.min.js', 'utf8'));
   w.PosnicPro = {}; w.localStorage.setItem('branch_id_set', id(8)); w.localStorage.setItem('cash_register_id', 'main-register');
   const source = fs.readFileSync('frontend/static/script/js/core/PosnicPro.js', 'utf8');
   const start = source.indexOf('// Outlet windows own their billing preferences;');

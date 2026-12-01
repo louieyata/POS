@@ -8937,7 +8937,11 @@ PosnicPro.salesChannels = {
 
     load: function () {
         var self = PosnicPro.salesChannels;
+        var branch = PosnicPro.local.get('branch_id_set');
+        var request = self._loadRequest = (self._loadRequest || 0) + 1;
+        self._loaded = false;
         PosnicPro.get({ url: 'settings/group/channels', data: {} }, function (response) {
+            if (request !== self._loadRequest || branch !== PosnicPro.local.get('branch_id_set')) return;
             var values = (response && response.data && response.data.values) || {};
             /* The rows below are now on screen and hold what the shop stored.
                Until this is true, collect() must not claim to speak for them -
@@ -9000,7 +9004,10 @@ PosnicPro.salesChannels = {
                shop that actually holds orders. */
             PosnicPro.local.set('online_order_approval', approval);
             PosnicPro.applyOrderQueueVisibility();
+            self._loaded = Boolean(response && response.data && response.data.values);
+            self._loadedBranch = branch;
         }, function () {
+            if (request !== self._loadRequest || branch !== PosnicPro.local.get('branch_id_set')) return;
             /* A shop that has never saved these has nothing stored yet, which
                is not an error. Draw the till, which every shop has. */
             self.renderPartners([]);
@@ -9208,7 +9215,7 @@ PosnicPro.salesChannels = {
     payload: function () {
         var self = PosnicPro.salesChannels;
         var out = self.collect();
-        if (self._loaded) { return out; }
+        if (self._loaded && self._loadedBranch === PosnicPro.local.get('branch_id_set')) { return out; }
 
         /* Nothing was ever read back, so these rows are empty because the page
            has not filled them - not because the shop deleted everything. */

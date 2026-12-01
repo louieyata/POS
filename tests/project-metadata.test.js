@@ -6,6 +6,7 @@ const assert = require('node:assert/strict');
 const root = path.join(__dirname, '..');
 const metadata = JSON.parse(fs.readFileSync(path.join(root, 'codemeta.json'), 'utf8'));
 const packageJson = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
+const branding = require('../api/branding.json');
 
 test('CodeMeta preserves the canonical Posnic product identity', () => {
   assert.equal(metadata['@context'], 'https://w3id.org/codemeta/3.0');
@@ -14,7 +15,7 @@ test('CodeMeta preserves the canonical Posnic product identity', () => {
   assert.equal(metadata.name, 'Posnic POS');
   assert.equal(metadata.codeRepository, 'https://github.com/Posnic/POS');
   assert.equal(metadata.issueTracker, packageJson.bugs.url);
-  assert.equal(metadata.url, packageJson.homepage);
+  assert.equal(metadata.url, 'https://www.posnic.com/');
 });
 
 test('CodeMeta states a version, and it cannot drift from package.json', () => {
@@ -88,7 +89,7 @@ test('CodeMeta uses only secure canonical links', () => {
   ];
 
   for (const link of links) assert.match(link, /^https:\/\//);
-  assert.equal(packageJson.homepage, 'https://www.posnic.com/');
+  assert.equal(packageJson.homepage, branding.websiteUrl);
   assert.equal(metadata.url, 'https://www.posnic.com/');
   assert.equal(metadata.isSourceCodeOf.url, 'https://www.posnic.com/');
 });

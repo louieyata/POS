@@ -2,14 +2,15 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
+const { branding, renderBranding } = require('../api/src/helpers/product-brand');
 
 const ROOT = path.join(__dirname, '..');
 const FRONTEND = path.join(ROOT, 'frontend');
 const PUBLIC = path.join(FRONTEND, 'public');
 const ROOT_FILES = ['robots.txt', 'sitemap.xml', 'llms.txt', '_headers'];
-const POSNIC_SEO_TITLE = 'Posnic POS - Offline POS & Billing Software';
+const POSNIC_SEO_TITLE = `${branding.applicationName} - Offline POS & Billing Software`;
 const POSNIC_SEO_DESCRIPTION =
-  'Posnic POS is offline-first open source POS and billing software for retail stores, restaurants, and small businesses.';
+  `${branding.applicationName} is offline-first open source POS and billing software for retail stores, restaurants, and small businesses.`;
 const POSNIC_SEO_KEYWORDS = ['POS', 'Billing Software', 'Offline POS', 'Online/Offline POS', 'open source POS'];
 
 function read(...parts) {
@@ -60,8 +61,8 @@ test('frontend source carries machine-readable discovery files for the app domai
 });
 
 test('public app entry pages expose canonical POS metadata', () => {
-  const index = read(FRONTEND, 'index.html');
-  const login = read(FRONTEND, 'login.html');
+  const index = renderBranding(read(FRONTEND, 'index.html'));
+  const login = renderBranding(read(FRONTEND, 'login.html'));
   const keywordContent = POSNIC_SEO_KEYWORDS.join(', ');
 
   for (const html of [index, login]) {
@@ -69,20 +70,18 @@ test('public app entry pages expose canonical POS metadata', () => {
     assert.match(html, new RegExp(`<meta name="description" content="${POSNIC_SEO_DESCRIPTION}">`));
     assert.match(html, new RegExp(`<meta name="keywords" content="${keywordContent}">`));
     assert.match(html, /<meta name="robots" content="index, follow">/);
-    assert.match(html, /<link rel="canonical" href="https:\/\/www\.posnic\.com\/">/);
+    assert.doesNotMatch(html, /<link rel="canonical" href="https:\/\/www\.posnic\.com\/">/);
     assert.doesNotMatch(html, /https?:\/\/(?:www\.)?posnic\.io(?:\/|["'])/);
   }
 
-  assert.match(login, /<meta property="og:title" content="Posnic POS - Offline POS & Billing Software">/);
-  assert.match(login, /<meta property="og:url" content="https:\/\/www\.posnic\.com\/">/);
+  assert.ok(login.includes(`<meta property="og:title" content="${POSNIC_SEO_TITLE}">`));
   assert.match(login, /<meta name="twitter:card" content="summary">/);
-  assert.match(login, /<meta name="twitter:title" content="Posnic POS - Offline POS & Billing Software">/);
+  assert.ok(login.includes(`<meta name="twitter:title" content="${POSNIC_SEO_TITLE}">`));
 
   const softwareSchema = extractJsonLd(login, 'posnic-software-schema');
   assert.equal(softwareSchema['@context'], 'https://schema.org');
   assert.equal(softwareSchema['@type'], 'SoftwareApplication');
-  assert.equal(softwareSchema.name, 'Posnic POS');
-  assert.equal(softwareSchema.url, 'https://www.posnic.com/');
+  assert.equal(softwareSchema.name, branding.applicationName);
   assert.equal(softwareSchema.codeRepository, 'https://github.com/Posnic/POS');
   assert.equal(softwareSchema.applicationCategory, 'BusinessApplication');
   assert.equal(softwareSchema.softwareVersion, require('../package.json').version);

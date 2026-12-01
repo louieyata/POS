@@ -225,10 +225,9 @@ async function issueInvoice(invoiceId, context = {}) {
         ...(again.data || {}),
         already: true,
       },
-      message:
-        again.synced || invoice.sale_id
-          ? 'Invoice already issued as sale ' + saleNumber
-          : 'The sale was booked. Refresh the invoice to recover its link.',
+      ...(again.synced || invoice.sale_id
+        ? { message: 'Invoice already issued as sale ' + saleNumber }
+        : { message: 'The sale was booked. Refresh the invoice to recover its link.' }),
     };
   }
   if (invoice.status !== 'draft') {

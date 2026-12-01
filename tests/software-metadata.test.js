@@ -22,7 +22,7 @@ test('CodeMeta declares a current SoftwareSourceCode identity', () => {
 });
 
 test('CodeMeta keeps source, support and licence identity canonical', () => {
-  assert.equal(metadata.url, pkg.homepage);
+  assert.equal(metadata.url, 'https://www.posnic.com/');
   assert.equal(metadata.codeRepository, 'https://github.com/Posnic/POS');
   assert.equal(metadata.issueTracker, pkg.bugs.url);
   assert.equal(metadata.license, 'https://spdx.org/licenses/AGPL-3.0-only.html');
