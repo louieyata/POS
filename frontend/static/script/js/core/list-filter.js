@@ -599,8 +599,6 @@ PosnicPro.listFilter = {
             variants: { label: 'Search variants', t: 'lang_inline_search_variants' },
             inventorycounts: { label: 'Search counts', t: 'lang_inline_search_inventorycounts' },
             lowstockitems: { label: 'Search low stock', t: 'lang_inline_search_lowstockitems' },
-            invoices: { label: 'Search invoices', t: 'lang_inline_search_invoices' },
-            quotes: { label: 'Search quotes', t: 'lang_inline_search_quotes' },
         };
         var cfg = LF._mounted[key].cfg;
         var detail = cfg.searchPlaceholder || PosnicPro.i18n.t('lang_search', 'Search');

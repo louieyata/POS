@@ -12514,7 +12514,7 @@ PosnicPro.quotes.mountFilters = function () {
     if (!$('#quotes_filter_panel').length) { return; }
     PosnicPro.listFilter.mount({
         key: 'quotes',
-        inlineSearchHint: 'Search quotes',
+        inlineSearchHint: PosnicPro.i18n.t('lang_inline_search_quotes', 'Search quotes'),
         showStatusChip: true,
             partyFilter: 'customers',
             rows: '#quotes_list_rows',

@@ -1179,7 +1179,7 @@ PosnicPro.invoices.mountFilters = function () {
     if (!$('#invoices_filter_panel').length) { return; }
     PosnicPro.listFilter.mount({
         key: 'invoices',
-        inlineSearchHint: 'Search invoices',
+        inlineSearchHint: PosnicPro.i18n.t('lang_inline_search_invoices', 'Search invoices'),
         showStatusChip: true,
             partyFilter: 'customers',
             rows: '#invoices_list_rows',
