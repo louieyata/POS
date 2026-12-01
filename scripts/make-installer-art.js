@@ -20,6 +20,9 @@
 const fs = require('fs');
 const path = require('path');
 const sharp = require('sharp');
+const { branding, escapeHtml } = require('../api/src/helpers/product-brand');
+const applicationName = escapeHtml(branding.applicationName);
+const companyName = escapeHtml(branding.companyName);
 
 const ROOT = path.join(__dirname, '..');
 const OUT = path.join(ROOT, 'builds');
@@ -123,9 +126,9 @@ async function main() {
   ${logo ? `<image href="${logo}" x="57" y="74" width="50" height="50"/>` : ''}
 
   <text x="82" y="162" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif"
-        font-size="22" font-weight="600" fill="#FFFFFF" letter-spacing="0.4">Posnic</text>
+        font-size="15" font-weight="600" fill="#FFFFFF">${applicationName} System</text>
   <text x="82" y="182" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif"
-        font-size="10.5" fill="#FFFFFF" opacity="0.85">Point of Sale</text>
+        font-size="10.5" fill="#FFFFFF" opacity="0.85">by ${companyName}</text>
 
   <rect x="60" y="200" width="44" height="1.6" fill="#FFFFFF" opacity="0.4"/>
 
@@ -146,9 +149,9 @@ async function main() {
   <rect width="150" height="57" fill="#FFFFFF"/>
   ${logo ? `<image href="${logo}" x="12" y="12" width="33" height="33"/>` : ''}
   <text x="54" y="30" font-family="Segoe UI, Arial, sans-serif" font-size="15"
-        font-weight="600" fill="${INK}">Posnic</text>
+        font-weight="600" fill="${INK}">${applicationName}</text>
   <text x="54" y="43" font-family="Segoe UI, Arial, sans-serif" font-size="8.5"
-        fill="${BRAND}">Point of Sale</text>
+        fill="${BRAND}">by ${companyName}</text>
   <rect x="0" y="55" width="150" height="2" fill="${BRAND}"/>
 </svg>`;
 

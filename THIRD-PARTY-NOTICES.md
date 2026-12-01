@@ -16,10 +16,13 @@ them for a given build.
 
 **Shipped as:** `resources/mongodb/bin/mongod.exe` on Windows and
 `resources/mongodb/bin/mongod` on macOS and Linux
-**Version:** 7.0.14 (exact bundled release matching installer build pin)
+**Version:** 7.0.48 (the bundled Windows server and build pin)
 **Copyright:** © MongoDB, Inc.
 **Licence:** Server Side Public License, Version 1 (SSPL-1.0)
-**Source:** <https://github.com/mongodb/mongo>
+**Source:** <https://github.com/mongodb/mongo/tree/1fd1fee93dc835b17751f55e5ddaf193d14496d9>
+(the public `r7.0.48` tag, [source archive](https://codeload.github.com/mongodb/mongo/tar.gz/1fd1fee93dc835b17751f55e5ddaf193d14496d9)).
+This commit records the binary's reported
+`6937736f0539a5d4c8edb2970255b9369cb385a5` as its `GitOrigin-RevId`.
 **Official licensing information:**
 <https://www.mongodb.com/legal/licensing/community-edition>
 
@@ -33,8 +36,21 @@ distribution rather than assigning one licence to the complete bundle. This
 notice records technical provenance and is not legal advice.
 
 If you would rather not receive it, the installer can be built without a bundled
-MongoDB and pointed at one you already run; see `download-mongodb.bat` and
+MongoDB and pointed at one you already run; see `src/download-mongodb.bat` and
 `MONGODB_URI`.
+
+## SumatraPDF
+
+**Shipped as:** `SumatraPDF-3.4.6-32.exe` in the Windows PDF printing dependency.
+**Source and upstream notices:** <https://github.com/sumatrapdfreader/sumatrapdf/releases/tag/3.4.6rel>.
+The applicable licence texts and authors are included in `licenses/windows-tools`.
+
+## 7-Zip
+
+**Shipped as:** `resources/tools/7za.exe` in this Windows build.
+**Version:** 21.07. **Source and licence:** <https://github.com/ip7z/7zip/releases/tag/21.07>
+and <https://www.7-zip.org/license.txt>. The release's licence text is also
+included in `licenses/windows-tools`.
 
 ## Noto receipt fonts
 

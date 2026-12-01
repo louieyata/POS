@@ -115,3 +115,16 @@ Electron extracts the API archive into the application profile on first
 launch. Keep the companion `node_modules.zip.id` with the archive so later
 launches can reuse the extracted runtime. Verify startup and setup in a
 fresh test profile before distributing.
+
+## Corresponding source for a branded release
+
+Prepare a ZIP of the exact POS source tree used for the binary, including the
+branding inputs, package lockfiles, installer scripts and this build guide.
+Exclude local data, credentials, generated output and separate private cloud
+components. Keep the audited archive outside the frontend and installer.
+
+Offer the exact ZIP alongside the installer download at no extra charge.
+A QR code can point to the same stable URL. Keep it available for recipients
+of that build. For a network-served deployment, prominently offer the
+matching source to users of that deployment. See the third-party notices for
+the separate component source locations.

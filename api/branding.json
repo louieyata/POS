@@ -1,0 +1,18 @@
+{
+  "applicationName": "Point of Sale",
+  "companyName": "LOS Solutions, Inc.",
+  "description": "Offline-first point-of-sale software for retail and restaurants. Manage sales, inventory, and reports even without internet.",
+  "logo": "LOS-Solutions-Logo-Final.png",
+  "favicon": "LOS-Solutions-Logo-Final.png",
+  "websiteUrl": "https://los-solutions.com",
+  "supportEmail": null,
+  "copyrightText": "Based on Posnic by Posnic Innovations Private Limited and contributors. Point of Sale modifications © LOS Solutions, Inc.",
+  "versionDisplay": "{name} {version}",
+  "updates": {
+    "enabled": false,
+    "feedUrl": null,
+    "assetFeedUrl": null,
+    "releaseNotesUrl": null,
+    "downloads": {}
+  }
+}

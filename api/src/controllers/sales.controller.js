@@ -2165,7 +2165,7 @@ class SalesController extends BaseController {
 
       // Pre-resolve logo paths used in header/footer
       const defaultStoreLogo = path.join(__dirname, '../img/store.png');
-      const defaultPosnicLogo = path.join(__dirname, '../img/posnicicon.png');
+      const defaultPosnicLogo = path.join(__dirname, '../img/los-product-logo.png');
       // Footer branding: the white-label brand logo when this install has one,
       // so a shop's daily report never carries our mark; posnic only as a last
       // resort for an unbranded install.

@@ -745,7 +745,10 @@ PosnicPro = {
         $('#header_current_branch').text(PosnicPro.local.get('branchname') || 'Branch');
         branches.forEach(function (branch) {
             var active = String(branch.id) === current;
-            if (active) $('#header_current_branch').text(branch.branch_name);
+            if (active) {
+                $('#header_current_branch').text(branch.branch_name);
+                PosnicPro.local.set('branchname', branch.branch_name);
+            }
             var item = $('<button type="button" class="dropdown-item" style="white-space:normal"></button>')
                 .text(branch.branch_name || 'Branch').prop('disabled', active).toggleClass('active', active);
             if (active) item.attr('aria-current', 'true');
@@ -4821,6 +4824,7 @@ if (billingWindowId) {
 PosnicPro.paintSidebarBranchName = function (value) {
     var name = String(value == null ? '' : value).trim();
     if (name === 'undefined' || name === 'null') name = '';
+    $('.cashier-branch-label').text(name);
     $('#sidebar_branch_name').text(name).prop('hidden', !name);
     $('#sidebar_branch_title .sidebar-branch-fallback').prop('hidden', Boolean(name));
     $('#sidebar_branch_title').attr('title', name || null);
@@ -4854,14 +4858,15 @@ PosnicPro.local = {
         delete this.volatile[key];
         if (billingWindowStore) { delete billingWindowStore[key]; }
         else localStorage.removeItem(key);
+        if (key === 'branchname') PosnicPro.paintSidebarBranchName('');
     }
 };
 
 $(function () {
     if (document.getElementById('sidebar_branch_title')) {
         document.documentElement.classList.toggle('cashier-layout', PosnicPro.isCashier());
-        PosnicPro.paintSidebarBranchName(PosnicPro.local.get('branchname'));
     }
+    PosnicPro.paintSidebarBranchName(PosnicPro.local.get('branchname'));
 });
 
 /*
@@ -6336,7 +6341,9 @@ $('.custom_report_search_input').on('keyup', function (event) {
         window.POSNIC_BRAND_NAME = brand.name;
         $('h1.title_h2').not('#sidebar_branch_title').add('#sidebar_branch_title .sidebar-branch-fallback').text(brand.name);
         if (document.title) {
-            document.title = document.title.replace(/PosnicPro|POSNIC|Posnic/g, brand.name);
+            document.title = brand.productName && document.title.includes(brand.productName)
+                ? document.title.split(brand.productName).join(brand.name)
+                : document.title.replace(/PosnicPro|POSNIC|Posnic/g, function () { return brand.name; });
         }
         $('img[alt="logo"], .logobar img').attr('alt', brand.name);
         // The bar may already be on screen with the old title in it.

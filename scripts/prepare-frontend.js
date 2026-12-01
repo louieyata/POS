@@ -47,4 +47,6 @@ for (const spec of requiredArtifacts) {
   }
 }
 
+fs.rmSync(path.join(frontend, 'public', 'corresponding-source.zip'), { force: true });
+
 console.log('[web] Public assets are fresh and ready for packaging.');

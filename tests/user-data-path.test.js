@@ -4,7 +4,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
-const { configure } = require("../src/user-data-path");
+const { configure, preserveProductDirectory } = require("../src/user-data-path");
 
 test("custom data path isolates desktop state before startup without changing the default", () => {
   const paths = new Map();
@@ -29,5 +29,32 @@ test("custom data path isolates desktop state before startup without changing th
     assert.equal(fs.readFileSync(marker, "utf8"), "preserved");
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("branded packaged startup reuses the legacy POS data and session directory", () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "posnic-brand-path-"));
+  const paths = new Map();
+  const brand = "Branded Test POS";
+  const app = {
+    isPackaged: true,
+    getName: () => brand,
+    getPath: () => root,
+    setPath: (key, value) => paths.set(key, value),
+  };
+  const existing = path.join(root, "posnic");
+  const marker = path.join(existing, "existing-data");
+  try {
+    fs.mkdirSync(existing);
+    fs.writeFileSync(marker, "preserved");
+    preserveProductDirectory(app, brand);
+    assert.equal(path.resolve(paths.get("userData")).toLowerCase(), existing.toLowerCase());
+    assert.equal(paths.get("sessionData"), paths.get("userData"));
+    assert.equal(fs.readFileSync(marker, "utf8"), "preserved");
+    assert.equal(fs.existsSync(path.join(root, brand)), false);
+  } finally {
+    fs.unlinkSync(marker);
+    fs.rmdirSync(existing);
+    fs.rmdirSync(root);
   }
 });

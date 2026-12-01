@@ -84,7 +84,7 @@ function loadTree(dir, base, map = new Map()) {
  * already current, offline); loud only on a genuinely broken bundle.
  * Returns { applied, version } for the caller's log/broadcast.
  */
-async function checkAndApply({ assetUpdater, appVersion, sevenZipPath, log = () => {} }) {
+async function checkAndApply({ assetUpdater, appVersion, sevenZipPath, feedBase = FEED_BASE, log = () => {} }) {
   if (!assetUpdater || !assetUpdater.publicKey) return { applied: false, reason: 'no-key' };
   if (assetUpdater.updateGuard?.()) {
     return { applied: false, reason: 'extension-compatibility-review-required' };
@@ -92,7 +92,7 @@ async function checkAndApply({ assetUpdater, appVersion, sevenZipPath, log = () 
 
   let manifest;
   try {
-    const res = await fetch(`${FEED_BASE}/asset-manifest.json`, { redirect: 'follow' });
+    const res = await fetch(`${feedBase}/asset-manifest.json`, { redirect: 'follow' });
     if (!res.ok) return { applied: false, reason: `feed-${res.status}` };
     manifest = await res.json();
   } catch (err) {
@@ -119,7 +119,7 @@ async function checkAndApply({ assetUpdater, appVersion, sevenZipPath, log = () 
   const work = fs.mkdtempSync(path.join(os.tmpdir(), 'posnic-assets-'));
   try {
     const zipPath = path.join(work, 'bundle.zip');
-    const res = await fetch(`${FEED_BASE}/posnic-assets.zip`, { redirect: 'follow' });
+    const res = await fetch(`${feedBase}/posnic-assets.zip`, { redirect: 'follow' });
     if (!res.ok) return { applied: false, reason: `bundle-${res.status}` };
     fs.writeFileSync(zipPath, Buffer.from(await res.arrayBuffer()));
 

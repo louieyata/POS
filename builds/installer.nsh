@@ -24,22 +24,22 @@ SetDatablockOptimize on
 ; THE SAME SCRIPT IS COMPILED TWICE: once for the installer, once for the
 ; uninstaller (electron-builder defines BUILD_UNINSTALLER for the second
 ; pass). These page texts used to be defined once, so the uninstaller's
-; finish page announced "Posnic is installed" at the end of an uninstall.
+; finish page announced "${PRODUCT_NAME} is installed" at the end of an uninstall.
 ; Owner: "i saw message like pos installed on the end while uninstalled."
 !ifdef BUILD_UNINSTALLER
-  !define MUI_WELCOMEPAGE_TITLE "Remove Posnic"
-  !define MUI_WELCOMEPAGE_TEXT "This removes the Posnic application from this computer.$\r$\n$\r$\nChoose which business data, hardware settings and backups to keep on the next screen.$\r$\n$\r$\nClose any running copy of Posnic before continuing."
-  !define MUI_FINISHPAGE_TITLE "Posnic is removed"
+  !define MUI_WELCOMEPAGE_TITLE "Remove ${PRODUCT_NAME}"
+  !define MUI_WELCOMEPAGE_TEXT "This removes the ${PRODUCT_NAME} application from this computer.$\r$\n$\r$\nChoose which business data, hardware settings and backups to keep on the next screen.$\r$\n$\r$\nClose any running copy of ${PRODUCT_NAME} before continuing."
+  !define MUI_FINISHPAGE_TITLE "${PRODUCT_NAME} is removed"
   !define MUI_FINISHPAGE_TEXT "$POSNIC_REMOVAL_SUMMARY"
 !else
-  !define MUI_WELCOMEPAGE_TITLE "Welcome to Posnic"
-  !define MUI_WELCOMEPAGE_TEXT "Posnic is a point of sale that works without internet. Your sales, stock and customers stay on this computer.$\r$\n$\r$\nSetup installs the application and its database. The first launch takes a few minutes while the database is prepared; later launches take seconds.$\r$\n$\r$\nClose any running copy of Posnic before continuing."
+  !define MUI_WELCOMEPAGE_TITLE "Welcome to ${PRODUCT_NAME}"
+  !define MUI_WELCOMEPAGE_TEXT "${PRODUCT_NAME} is a point of sale that works without internet. Your sales, stock and customers stay on this computer.$\r$\n$\r$\nSetup installs the application and its database. The first launch takes a few minutes while the database is prepared; later launches take seconds.$\r$\n$\r$\nClose any running copy of ${PRODUCT_NAME} before continuing."
   ; Kept short on purpose. MUI gives the finish page a fixed text area above the
   ; "run now" checkbox and silently clips whatever does not fit - the first
   ; version of this ended mid-sentence at "your data is on this".
-  !define MUI_FINISHPAGE_TITLE "Posnic is installed"
+  !define MUI_FINISHPAGE_TITLE "${PRODUCT_NAME} is installed"
   !define MUI_FINISHPAGE_TEXT "The first launch prepares the database and opens the setup wizard, where you name your shop and create an administrator account.$\r$\n$\r$\nKeep that password safe. Your data lives on this machine."
-  !define MUI_FINISHPAGE_RUN_TEXT "Start Posnic now"
+  !define MUI_FINISHPAGE_RUN_TEXT "Start ${PRODUCT_NAME} now"
 !endif
 
 
@@ -83,7 +83,7 @@ Var POSNIC_POWERSHELL
 ; Add a Start Menu folder selection step after the install-location page.
 ; Existing branding, icons, install logic, and finish page remain unchanged.
 !macro customPageAfterChangeDir
-  !define MUI_STARTMENUPAGE_DEFAULTFOLDER "Posnic"
+  !define MUI_STARTMENUPAGE_DEFAULTFOLDER "${PRODUCT_NAME}"
   !define MUI_STARTMENUPAGE_REGISTRY_ROOT "HKCU"
   !define MUI_STARTMENUPAGE_REGISTRY_KEY "Software\Posnic"
   !define MUI_STARTMENUPAGE_REGISTRY_VALUENAME "Start Menu Folder"
@@ -123,14 +123,14 @@ Var POSNIC_POWERSHELL
   DetailPrint "Preparing your database and setting up the till..."
   SetDetailsPrint both
   DetailPrint "========================================="
-  DetailPrint "Posnic Installation Starting"
+  DetailPrint "${PRODUCT_NAME} Installation Starting"
   DetailPrint "Installation started at: $\r$\n"
   DetailPrint "========================================="
 
   StrCmp $POSNIC_REPAIR_MODE "1" repair_mode_detected normal_install_mode
   repair_mode_detected:
     DetailPrint "REPAIR MODE DETECTED"
-    DetailPrint "Repairing Posnic application files..."
+    DetailPrint "Repairing ${PRODUCT_NAME} application files..."
     DetailPrint "Database and backups will be kept."
     Goto install_mode_done
   normal_install_mode:
@@ -143,13 +143,14 @@ Var POSNIC_POWERSHELL
     FileClose $0
   setup_review_done:
   
-  ; ── Close any running instance of Posnic before installing ──
+  ; ── Close any running instance of ${PRODUCT_NAME} before installing ──
   DetailPrint "[TIME CHECK] Step 1 START: Process termination"
   
   ; Kill all possible process names (fast mode)
   DetailPrint "Terminating running instances..."
   nsExec::ExecToLog 'taskkill /F /IM "Posnic.exe" /T'
   nsExec::ExecToLog 'taskkill /F /IM "posnic.exe" /T'
+  nsExec::ExecToLog 'taskkill /F /IM "${APP_EXECUTABLE_FILENAME}" /T'
   
   ; Minimal wait for process termination
   DetailPrint "Waiting 500ms for process cleanup..."
@@ -158,7 +159,7 @@ Var POSNIC_POWERSHELL
   DetailPrint "[TIME CHECK] Step 1 COMPLETE: Process termination done"
 
   DetailPrint "[TIME CHECK] Step 2 START: File extraction"
-  DetailPrint "Installing Posnic files..."
+  DetailPrint "Installing ${PRODUCT_NAME} files..."
   DetailPrint "Target: $INSTDIR"
   DetailPrint "This may take 10-60 seconds depending on disk speed..."
   
@@ -168,7 +169,7 @@ Var POSNIC_POWERSHELL
   DetailPrint "[TIME CHECK] Step 3 START: Shortcuts creation"
   
   DetailPrint "Creating desktop shortcut..."
-  CreateShortcut "$DESKTOP\Posnic.lnk" "$INSTDIR\${APP_EXECUTABLE_FILENAME}" "" "$INSTDIR\resources\app.ico" 0
+  CreateShortcut "$DESKTOP\${PRODUCT_NAME}.lnk" "$INSTDIR\${APP_EXECUTABLE_FILENAME}" "" "$INSTDIR\resources\app.ico" 0
   
   DetailPrint "Creating start menu shortcut..."
   ; electron-builder creates its default link before customInstall. Replace only
@@ -177,14 +178,14 @@ Var POSNIC_POWERSHELL
   RMDir "$SMPROGRAMS\Posnic"
   !insertmacro MUI_STARTMENU_WRITE_BEGIN Posnic
     CreateDirectory "$SMPROGRAMS\$POSNIC_START_MENU_FOLDER"
-    CreateShortcut "$SMPROGRAMS\$POSNIC_START_MENU_FOLDER\Posnic.lnk" "$INSTDIR\${APP_EXECUTABLE_FILENAME}" "" "$INSTDIR\resources\app.ico" 0
-    StrCpy $newStartMenuLink "$SMPROGRAMS\$POSNIC_START_MENU_FOLDER\Posnic.lnk"
+    CreateShortcut "$SMPROGRAMS\$POSNIC_START_MENU_FOLDER\${PRODUCT_NAME}.lnk" "$INSTDIR\${APP_EXECUTABLE_FILENAME}" "" "$INSTDIR\resources\app.ico" 0
+    StrCpy $newStartMenuLink "$SMPROGRAMS\$POSNIC_START_MENU_FOLDER\${PRODUCT_NAME}.lnk"
     StrCpy $launchLink "$newStartMenuLink"
     WriteRegStr SHELL_CONTEXT "${INSTALL_REGISTRY_KEY}" MenuDirectory "$POSNIC_START_MENU_FOLDER"
   !insertmacro MUI_STARTMENU_WRITE_END
   CreateDirectory "$DOCUMENTS\Posnic-Backups"
   !insertmacro MUI_STARTMENU_WRITE_BEGIN Posnic
-    CreateShortcut "$SMPROGRAMS\$POSNIC_START_MENU_FOLDER\Open Posnic Backups.lnk" "$WINDIR\explorer.exe" "$DOCUMENTS\Posnic-Backups"
+    CreateShortcut "$SMPROGRAMS\$POSNIC_START_MENU_FOLDER\Open ${PRODUCT_NAME} Backups.lnk" "$WINDIR\explorer.exe" "$DOCUMENTS\Posnic-Backups"
   !insertmacro MUI_STARTMENU_WRITE_END
   
   DetailPrint "[TIME CHECK] Step 3 COMPLETE: Shortcuts created"
@@ -239,7 +240,7 @@ Var POSNIC_POWERSHELL
 
   is_manual_fresh_install:
     DetailPrint "MANUAL INSTALL - User will launch app manually"
-    DetailPrint "Click desktop shortcut or start menu to launch Posnic"
+    DetailPrint "Click desktop shortcut or start menu to launch ${PRODUCT_NAME}"
   
   end_restart_check:
   DetailPrint "[TIME CHECK] Installation process finished"
@@ -263,7 +264,7 @@ Var POSNIC_POWERSHELL
 Function un.PosnicDataPage
   IfSilent 0 +2
     Abort
-  !insertmacro MUI_HEADER_TEXT "Remove Posnic?" "The application will be removed. Choose what to keep."
+  !insertmacro MUI_HEADER_TEXT "Remove ${PRODUCT_NAME}?" "The application will be removed. Choose what to keep."
   nsDialogs::Create 1018
   Pop $0
   ${NSD_CreateCheckbox} 0 0u 100% 18u "Remove all local data"
@@ -377,7 +378,7 @@ FunctionEnd
   ; Apply choices only when uninstall starts, so Back/Cancel on earlier pages
   ; cannot change data. This hook runs before electron-builder removes files.
   Call un.PosnicApplyData
-  DetailPrint "Removing Posnic..."
+  DetailPrint "Removing ${PRODUCT_NAME}..."
   DetailPrint "Removing startup launcher..."
   
   ; Remove from Windows startup registry
@@ -385,7 +386,7 @@ FunctionEnd
   ReadRegStr $0 HKCU "Software\Posnic" "Start Menu Folder"
   StrCmp $0 "" 0 +2
     StrCpy $0 "Posnic"
-  Delete "$SMPROGRAMS\$0\Open Posnic Backups.lnk"
+  Delete "$SMPROGRAMS\$0\Open ${PRODUCT_NAME} Backups.lnk"
   RMDir "$SMPROGRAMS\$0"
   DeleteRegValue HKCU "Software\Posnic" "Start Menu Folder"
   DeleteRegKey /ifempty HKCU "Software\Posnic"

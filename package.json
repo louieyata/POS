@@ -1,7 +1,7 @@
 {
   "name": "posnic",
   "version": "1.9.2",
-  "description": "Free, offline-first point-of-sale software for retail and restaurants, with open source POS code and billing workflows. Posnic source is AGPL-3.0-only; packages contain separately licensed components.",
+  "description": "Offline-first point-of-sale software for retail and restaurants. Manage sales, inventory, and reports even without internet.",
   "main": "src/main.js",
   "desktopName": "com.posnic.app.desktop",
   "scripts": {
@@ -12,11 +12,12 @@
     "dev": "node scripts/dev-server.js",
     "test:auth": "node --test tests/startup-auth.test.js",
     "check:installed": "node scripts/check-installed-app.js",
+    "prepare:branding": "node scripts/prepare-branding.js && npm run art",
     "prepare:frontend": "node scripts/prepare-frontend.js",
     "prepare:api-runtime": "node scripts/prepare-api-runtime.js",
     "prepare:api-runtime:force": "node scripts/prepare-api-runtime.js --force",
     "prepare:sync-agent": "node scripts/prepare-sync-agent.js",
-    "prepare:bundle": "node scripts/enable-installer-extraction-details.js && npm run prepare:vc-runtime && npm run prepare:frontend && npm run prepare:api-runtime && npm run prepare:sync-agent",
+    "prepare:bundle": "node scripts/enable-installer-extraction-details.js && npm run prepare:branding && npm run prepare:vc-runtime && npm run prepare:frontend && npm run prepare:api-runtime && npm run prepare:sync-agent",
     "prebuild": "npm run clear:brand-seed && npm run check:mongodb -- win32 && npm run prepare:bundle",
     "build": "electron-builder --win --x64 --publish never",
     "prebuild:fast": "npm run clear:brand-seed && npm run check:mongodb -- win32 && npm run prepare:bundle",
@@ -72,10 +73,10 @@
   },
   "build": {
     "appId": "com.posnic.app",
-    "productName": "Posnic",
+    "productName": "Point of Sale",
     "protocols": [
       {
-        "name": "Posnic",
+        "name": "Point of Sale",
         "schemes": [
           "posnic"
         ]
@@ -91,6 +92,7 @@
     },
     "files": [
       "src/main.js",
+      "api/branding.json",
       "src/user-data-path.js",
       "src/diagnostics.js",
       "src/diagnostic-session.js",
@@ -282,6 +284,13 @@
         "to": "licenses/MONGODB-SSPL-1.0.txt"
       },
       {
+        "from": "licenses/windows-tools",
+        "to": "licenses/windows-tools",
+        "filter": [
+          "*.txt"
+        ]
+      },
+      {
         "from": "builds/brand-seed",
         "to": "brand-seed",
         "filter": [
@@ -466,6 +475,7 @@
           "*.html",
           "static/script/**/*",
           "!public/all.zip",
+          "!public/corresponding-source.zip",
           "!node_modules/**/*",
           "!src/**/*",
           "!**/*.md",
@@ -491,6 +501,7 @@
       }
     ],
     "win": {
+      "executableName": "LOS Solutions",
       "icon": "builds/app.ico",
       "target": [
         {
@@ -537,13 +548,7 @@
         }
       ]
     },
-    "publish": {
-      "provider": "github",
-      "owner": "Posnic",
-      "repo": "POS",
-      "releaseType": "release",
-      "private": false
-    },
+    "publish": null,
     "nsis": {
       "oneClick": false,
       "perMachine": false,
@@ -551,7 +556,7 @@
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": "always",
       "createStartMenuShortcut": true,
-      "shortcutName": "Posnic",
+      "shortcutName": "Point of Sale",
       "deleteAppDataOnUninstall": false,
       "runAfterFinish": true,
       "include": "builds/installer.nsh",
@@ -674,6 +679,12 @@
         "network-bind",
         "removable-media"
       ]
+    },
+    "copyright": "Based on Posnic by Posnic Innovations Private Limited and contributors. Point of Sale modifications © LOS Solutions, Inc.",
+    "extraMetadata": {
+      "author": {
+        "name": "LOS Solutions, Inc."
+      }
     }
   },
   "author": "Posnic Innovations Private Limited",
@@ -713,7 +724,7 @@
   "bugs": {
     "url": "https://github.com/Posnic/POS/issues"
   },
-  "homepage": "https://www.posnic.com/",
+  "homepage": "https://los-solutions.com",
   "keywords": [
     "pos",
     "open-source-pos",

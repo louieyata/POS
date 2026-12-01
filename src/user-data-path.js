@@ -19,4 +19,15 @@ function configure(app, env = process.env) {
   return true;
 }
 
-module.exports = { configure };
+function preserveProductDirectory(app, brandedName) {
+  if (!app.isPackaged || app.getName() !== brandedName || brandedName === 'Posnic') return;
+  const appData = app.getPath('appData');
+  const canonical = path.join(appData, 'Posnic');
+  const lowercase = path.join(appData, 'posnic');
+  const directory = !fs.existsSync(canonical) && fs.existsSync(lowercase) ? lowercase : canonical;
+  fs.mkdirSync(directory, { recursive: true });
+  app.setPath('userData', directory);
+  app.setPath('sessionData', directory);
+}
+
+module.exports = { configure, preserveProductDirectory };

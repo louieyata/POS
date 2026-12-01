@@ -35,6 +35,32 @@ const UI = read("src/update-manager.html");
 const INTEGRATION = read("src/update-integration.js");
 const PRELOAD = read("src/preload.js");
 
+test('Point of Sale cannot load the native updater or install a queued upstream update', async () => {
+  const vm = require('node:vm');
+  const { updates } = require('../api/branding.json');
+  const app = { isPackaged: true, getPath: () => ROOT, getVersion: () => '1.9.2' };
+  const module = { exports: {} };
+  vm.runInNewContext(SERVICE, {
+    module,
+    require(name) {
+      if (name === 'electron') return { app };
+      if (name === 'fs') return { existsSync: () => false };
+      if (name === 'path') return path;
+      throw new Error('Unexpected dependency: ' + name);
+    },
+  });
+  const service = new module.exports({ enabled: updates.enabled === true });
+  service.extensionUpdateHold = () => null;
+  service.loadConfig = () => ({ autoCheck: true, installOnQuit: true });
+  assert.strictEqual(service.getStatus().status, 'disabled');
+  assert.strictEqual(service._autoUpdater, undefined);
+  service._status = 'downloaded';
+  assert.strictEqual(service.shouldInstallOnQuit(), false);
+  assert.strictEqual((await service.checkForUpdates()).success, false);
+  assert.strictEqual(updates.assetFeedUrl, null);
+  assert.strictEqual(require('../package.json').build.publish, null);
+});
+
 test("electron-updater's own quit installer stays off", () => {
   /* Turning it on would silently drop the pre-update backup. */
   assert.match(

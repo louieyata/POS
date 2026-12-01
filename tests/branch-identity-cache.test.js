@@ -70,7 +70,7 @@ test('the sidebar uses the active branch name regardless of user role', () => {
   }
 });
 
-test('cashier chrome hides Manage and shows the fixed store name in both headers', () => {
+test('cashier chrome hides Manage and shows the active branch name in both headers', () => {
   const read = file => fs.readFileSync(path.join(__dirname, '../frontend', file), 'utf8');
   const core = read('static/script/js/core/PosnicPro.js');
   const css = read('static/style/css/custom.css');
@@ -115,7 +115,8 @@ test('cashier chrome hides Manage and shows the fixed store name in both headers
       pos.local.set('branchname', 'Outlet <West>');
       for (const label of labels) {
         assert.equal(visible(label), cashier);
-        assert.equal(label.textContent, 'MiniMars Convenience Store');
+        assert.equal(label.textContent, 'Outlet <West>');
+        assert.equal(label.children.length, 0);
       }
       for (const control of manageControls) assert.equal(visible(control), !cashier);
       for (const control of searchControls) {
@@ -123,18 +124,25 @@ test('cashier chrome hides Manage and shows the fixed store name in both headers
         assert.equal(visible(control), !cashier);
       }
     }
+    pos.local.remove('branchname');
+    for (const label of labels) assert.equal(label.textContent, '');
   } finally {
     dom.window.close();
   }
 });
 
-test('login and local account setup use the fixed MiniMars Convenience name', () => {
+test('login and local account setup show the application name', () => {
+  const { branding, renderBranding } = require('../api/src/helpers/product-brand');
   for (const page of ['frontend/login.html', 'frontend/ssoauth.html']) {
     const markup = fs.readFileSync(path.join(__dirname, '..', page), 'utf8');
-    assert.match(markup, /<div class="auth-branch-brand">MiniMars Convenience<\/div>/);
+    const dom = new JSDOM(renderBranding(markup));
+    assert.equal(dom.window.document.querySelector('.auth-branch-brand').textContent, branding.applicationName);
+    dom.window.close();
   }
   const setup = fs.readFileSync(path.join(__dirname, '../src/install-wizard.html'), 'utf8');
   const header = setup.match(/<div class="wizard-header">[\s\S]*?<\/div>/)[0];
-  assert.match(header, /<span class="setup-brand">MiniMars Convenience<\/span>/);
+  const dom = new JSDOM(header);
+  assert.equal(dom.window.document.querySelector('.setup-brand').textContent, branding.applicationName);
+  dom.window.close();
   assert.doesNotMatch(header, /<img\b/);
 });

@@ -470,7 +470,7 @@ function generateInvoicePDF(options) {
   // Footer branding logo (left side). Prefer the white-label brand logo so a
   // shop trading under its own brand never hands its customer a bill stamped
   // with ours; fall back to the posnic mark only when nothing is configured.
-  const defaultLogoPath = path.join(__dirname, '../img/posnicicon.png');
+  const defaultLogoPath = path.join(__dirname, '../img/los-product-logo.png');
   const posnicLogoPath =
     config.posnicLogo ||
     branch?.posnic_logo ||
@@ -607,7 +607,10 @@ function generateReceivingPDF(options) {
   // other install shows the short mark "Posnic" (never the full "Posnic
   // Innovations Pvt ltd" company name).
   const watermarkFontName = hasDejavu ? 'DejaVuSansCondensed' : 'Helvetica';
-  const watermarkText = config.watermarkText || require('../helpers/brand').brandName() || 'Posnic';
+  const watermarkText =
+    config.watermarkText ||
+    require('../helpers/brand').brandName() ||
+    require('../helpers/product-brand').branding.applicationName;
   addWatermark(doc, watermarkText, {
     fontName: watermarkFontName,
     fontSize: hasDejavu ? 52 : 50,
@@ -963,7 +966,7 @@ function generateReceivingPDF(options) {
 
   // Footer branding logo (left side). White-label brand logo first, posnic mark
   // only as a last resort - see generateInvoicePDF footer for the rationale.
-  const defaultLogoPath = path.join(__dirname, '../img/posnicicon.png');
+  const defaultLogoPath = path.join(__dirname, '../img/los-product-logo.png');
   const posnicLogoPath =
     config.posnicLogo ||
     branch?.posnic_logo ||

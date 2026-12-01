@@ -10,7 +10,7 @@ echo and set it up in your project folder.
 echo.
 pause
 
-set MONGODB_VERSION=7.0.14
+set MONGODB_VERSION=7.0.48
 set DOWNLOAD_URL=https://fastdl.mongodb.org/windows/mongodb-windows-x86_64-%MONGODB_VERSION%.zip
 set DOWNLOAD_FILE=mongodb.zip
 set EXTRACT_FOLDER=mongodb-temp

@@ -14,6 +14,24 @@ Posnic credits people, not software tools.
   body as implementation context, not contributor attribution.
 - Run `npm run check:attribution` before opening a pull request.
 
+## Efficient Code Exploration
+
+- Start with targeted filename and text searches. Prefer `rg --files` and `rg -n` when available.
+- Inspect files relevant to the task. Follow references and broaden the search as needed to verify behavior, find duplicates, or satisfy repository rules.
+- Reuse prior findings when they still apply. Verify paths and line numbers against the current checkout before citing them.
+
+## Before Making Changes
+
+- Identify the likely files to edit and what each controls. Revise that list as you uncover relevant dependencies.
+- Keep edits focused on the requested outcome. Preserve existing behavior outside that scope and avoid unrelated cleanup.
+- When a value appears in several places, identify the controlling source and any defaults, generated copies, or platform-specific overrides.
+
+## Read-Only Investigations
+
+When the user asks where or how something is implemented, inspect the repository and report the relevant file paths, line numbers, and what each location controls.
+
+Keep the investigation read-only. Run builds or tests only if the user requests them. When making changes, follow the repository’s local verification rules.
+
 ## Keep universal search in sync with the POS
 
 Every change that adds, renames or removes a user-facing route, feature, report, setting or extension must update universal search in the same change. Register every navigable destination in **All**, including list, detail and create flows. Use the menu's translated label, common operator terms, stable route or record resolver, module filter and the destination's own permissions and feature gates. For each setting, update its owning settings page and register a link to the exact section or control. For each installed extension, register its eligible pages, actions and record providers and remove them on disable or uninstall. Parameterized record routes must resolve authorized records in the current shop and branch. Internal API endpoints are outside the navigation catalog. Create actions such as Add Customer, New Sale and New Purchase must open the existing entry form with its write permission. Selecting the action must never submit it. Verify coverage against the router, settings pages and extension declarations, including renamed or removed links, and test discovery from All with an authorized and a restricted user. See [Universal search](docs/UNIVERSAL_SEARCH.md) for route, wording and extension examples.
@@ -47,7 +65,6 @@ on and what is off, and that is the only question it answers.
 Integrations is for what genuinely faces outward on its own - API tokens,
 webhooks, signed connectors, the shop's own analytics property - not for any
 feature that happens to call somebody else's API.
-
 
 ## Local verification and CI costs
 

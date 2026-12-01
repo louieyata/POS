@@ -3,6 +3,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
+const { applicationName } = require("../api/branding.json");
 const source = fs.readFileSync(
   path.join(__dirname, "../src/splash.js"),
   "utf8",
@@ -75,14 +76,14 @@ test("saved cloud branding takes precedence; a newer installer replaces an old s
   );
   assert.equal(
     render({ seed, cached: { enabled: false, version: 3 } }).options.title,
-    "Posnic",
+    applicationName,
   );
 });
 test("missing or corrupt descriptors do not prevent ordinary startup", () => {
-  assert.equal(render().options.title, "Posnic");
+  assert.equal(render().options.title, applicationName);
   assert.equal(
     render({ seed: "{broken", cached: "{broken" }).options.title,
-    "Posnic",
+    applicationName,
   );
 });
 test("brand names are rendered as text, not HTML", () => {

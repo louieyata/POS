@@ -113,9 +113,12 @@
         read: function (withServer) {
             if (pending) { return pending; }
             var server = withServer ? serverVersion() : Promise.resolve(UNKNOWN);
-            pending = Promise.all([appVersion(), server])
+            var brand = fetch('brand.json', { cache: 'no-store' })
+                .then(function (response) { return response.ok ? response.json() : {}; })
+                .catch(function () { return {}; });
+            pending = Promise.all([appVersion(), server, brand])
                 .then(function (parts) {
-                    return { app: parts[0], page: pageBuild(), server: parts[1] };
+                    return { app: parts[0], page: pageBuild(), server: parts[1], brand: parts[2] };
                 })
                 .catch(function () {
                     return { app: UNKNOWN, page: pageBuild(), server: UNKNOWN };
@@ -125,15 +128,19 @@
 
         /* What the shop reads out, shortest useful form first. */
         headline: function (v) {
-            if (v.app) { return 'Posnic ' + v.app; }
-            if (v.server) { return 'Posnic ' + v.server; }
-            return 'Posnic';
+            var brand = v.brand || {};
+            var name = (brand.enabled && brand.name) || brand.productName || 'POS';
+            var version = v.app || v.server;
+            if (!version) { return name; }
+            return (brand.versionDisplay || '{name} {version}')
+                .replace('{name}', function () { return name; })
+                .replace('{version}', function () { return version; });
         },
 
         /* What lands in the clipboard: one line, every number, labelled. */
         line: function (v) {
             var bits = [];
-            bits.push('Posnic ' + (v.app || v.server || '?'));
+            bits.push(PosnicPro.versionBadge.headline(v));
             bits.push(v.app ? 'desktop' : 'browser');
             if (v.page) { bits.push('page ' + v.page); }
             if (v.server) { bits.push('server ' + v.server); }

@@ -8,7 +8,10 @@ if (typeof electron === 'string') {
   process.exit(1);
 }
 
-const customUserData = require('./user-data-path').configure(electron.app);
+const { applicationName, updates } = require('../api/branding.json');
+const userDataPath = require('./user-data-path');
+const customUserData = userDataPath.configure(electron.app);
+if (!customUserData) userDataPath.preserveProductDirectory(electron.app, applicationName);
 
 const {
   app, BrowserWindow, ipcMain: rawIpcMain, Menu, Notification, session, dialog, shell, Tray,
@@ -1441,7 +1444,7 @@ const BRAND_DIR = path.join(app.getPath('userData'), 'brand');
  * public half is ever in the repository.
  */
 const ASSET_PUBLIC_KEY_FILE = path.join(process.resourcesPath || __dirname, 'asset-signing-key.pub');
-const assetUpdater = new AssetUpdater({
+const assetUpdater = updates.assetFeedUrl ? new AssetUpdater({
   updateGuard: () => require('./extension-update-policy').getExtensionUpdateHold(
     process.env.POSNIC_EXTENSIONS_ROOT || path.join(app.getPath('userData'), 'extensions')),
   root: path.join(app.getPath('userData'), 'assets'),
@@ -1453,7 +1456,7 @@ const assetUpdater = new AssetUpdater({
     } catch (e) { return null; }
   })(),
   log: (m) => console.log(m),
-});
+}) : null;
 const BRAND_FILE = path.join(BRAND_DIR, 'brand.json');
 
 let captainDiscoveryBusy = false;
@@ -1895,7 +1898,10 @@ ipcMain.handle('desktop:open', (_event, target) => {
     /* The renderer names an intent and this decides the address. Letting a page
        pass its own URL here would turn an allowlist into an open redirect for
        anything that can reach this channel. */
-    case 'releases': shell.openExternal('https://github.com/Posnic/POS/releases'); break;
+    case 'releases':
+      if (!updates.releaseNotesUrl) return false;
+      shell.openExternal(updates.releaseNotesUrl);
+      break;
     /*
      * WHERE MORE VOICES COME FROM.
      *
@@ -2190,7 +2196,7 @@ function createWindow(showStartupLoader = !isWarmStartup()) {
       closeToTrayHintShown = true;
       try {
         tray.displayBalloon({
-          title: 'Posnic is still running',
+          title: `${applicationName} is still running`,
           content: 'Billing and sync continue in the background. Right-click this icon to open or quit.'
         });
       } catch (e) { /* balloon unsupported - fine */ }
@@ -2249,6 +2255,7 @@ function createWindow(showStartupLoader = !isWarmStartup()) {
   const { setupUpdateIPC } = require('./update-integration');
   /* Kept so the quit handler can ask whether an update is waiting. */
   updateService = setupUpdateIPC({
+    enabled: updates.enabled === true,
     beforeInstall: async () => {
       const result = await getBackupManager().runBackup({
         force: true,
@@ -2776,8 +2783,8 @@ function createMenu() {
           label: 'Revert Last Update',
           click: async () => {
             const { dialog } = require('electron');
-            const status = assetUpdater.status();
-            if (!status.active) {
+            const status = assetUpdater?.status();
+            if (!status?.active) {
               dialog.showMessageBox(mainWindow, {
                 type: 'info',
                 title: 'Nothing to Revert',
@@ -3421,7 +3428,7 @@ function openAboutWindow() {
         <a href="${provider}/terms.html">Terms</a>
         <a href="${REPO}">Repository</a>
         <a href="${REPO}/issues">Report a problem</a>
-        <a href="${REPO}/releases">Releases</a>
+        ${updates.releaseNotesUrl ? `<a href="${esc(updates.releaseNotesUrl)}">Releases</a>` : ''}
       </div>
       <div class="foot">
         Your sales and customers stay on this computer. Nothing here is sent anywhere
@@ -3468,7 +3475,7 @@ function collectDiagnostics() {
   } catch (e) { /* free edition */ }
 
   let assets = null;
-  try { assets = assetUpdater.status(); } catch (e) { /* never blocks a report */ }
+  try { assets = assetUpdater?.status(); } catch (e) { /* never blocks a report */ }
 
   return {
     app: {
@@ -3824,7 +3831,9 @@ async function saveAndResetLocalSetup(keepHardware, resetUri) {
     if (!databaseProcess || (databaseProcess.exitCode === null && databaseProcess.signalCode === null)) throw new Error('The database is still closing. Restart and retry.');
     const userData = app.getPath('userData');
     const recovery = await require('./setup-recovery').resetSavedData({
-      userData, recoveryRoot: path.join(app.getPath('documents'), app.getName() + '-Recovery'), keepHardware,
+      userData,
+      recoveryRoot: path.join(app.getPath('documents'), (app.getName() === applicationName ? 'Posnic' : app.getName()) + '-Recovery'),
+      keepHardware,
       verifyRestore: archive => require('./verify-shop-recovery').verifyShopRecovery({
         archive, binary: mongoDBManager.mongoPath, uri, MongoClient: require('mongodb').MongoClient
       })
@@ -4231,7 +4240,7 @@ function createTray() {
     if (!fs.existsSync(iconPath)) return;
 
     tray = new Tray(iconPath);
-    tray.setToolTip('Posnic');
+    tray.setToolTip(applicationName);
 
     const rebuild = () => {
       const branchItems = trayBranches.branches.length
@@ -4259,7 +4268,7 @@ function createTray() {
 
       tray.setContextMenu(Menu.buildFromTemplate([
         {
-          label: 'Open Posnic',
+          label: `Open ${applicationName}`,
           click: () => { global.__posnicStartHidden = false; if (mainWindow) { mainWindow.show(); mainWindow.focus(); } }
         },
         { type: 'separator' },
@@ -4277,7 +4286,7 @@ function createTray() {
              at the end of it on the quit path that actually honours it. */
           click: () => { relaunchAfterQuit = true; app.quit(); }
         },
-        { label: 'Quit Posnic', click: () => app.quit() }
+        { label: `Quit ${applicationName}`, click: () => app.quit() }
       ]));
     };
     rebuild();
@@ -5412,7 +5421,8 @@ function startServer() {
    * With no update ever applied, activeDir() is the directory that shipped in
    * the installer and this changes nothing.
    */
-  try {
+  process.env.POSNIC_ASSET_DIR = '';
+  if (assetUpdater) try {
     // A fresh installer's baseline must never be shadowed by assets staged
     // from an older release (asset-channel.js explains the ordering).
     const { reconcileWithInstaller } = require('./asset-channel');
@@ -5521,7 +5531,7 @@ function startServer() {
        * record and never be abandoned. The API answering means the app got far
        * enough to actually be a till.
        */
-      try { assetUpdater.markHealthy(); } catch (e) { /* not fatal */ }
+      try { assetUpdater?.markHealthy(); } catch (e) { /* not fatal */ }
 
       /*
        * Silent asset updates between installer releases (asset-channel.js):
@@ -5529,12 +5539,13 @@ function startServer() {
        * the background, live on the next launch. Packaged builds only - dev
        * trees serve their own working copy.
        */
-      if (app.isPackaged) {
+      if (app.isPackaged && assetUpdater) {
         const runAssetCheck = () => {
           try {
             const { checkAndApply } = require('./asset-channel');
             checkAndApply({
               assetUpdater,
+              feedBase: updates.assetFeedUrl,
               appVersion: app.getVersion(),
               sevenZipPath: path.join(
                 process.resourcesPath,

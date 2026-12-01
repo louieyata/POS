@@ -91,7 +91,7 @@
         case "edition": return PosnicPro.i18n.t('lang_desktop_edition', 'Installation');
         case "view_logs": return PosnicPro.i18n.t('lang_desktop_view_logs', 'View application logs');
         case "hardware_diagnostics": return PosnicPro.i18n.t('lang_hardware_manager', 'Hardware Manager');
-        case "about": return PosnicPro.i18n.t('lang_about_posnic', 'About Posnic');
+        case "about": return PosnicPro.i18n.t('lang_about', 'About');
         case "kitchen_running": return PosnicPro.i18n.t('lang_desktop_kitchen_running', 'Running - tickets print as orders arrive');
         case "kitchen_paused": return PosnicPro.i18n.t('lang_desktop_kitchen_paused', 'Paused - automatic kitchen printing is stopped');
         case "branch": return PosnicPro.i18n.t('lang_branch_title', 'Branch');
@@ -186,7 +186,7 @@
         }
         if (key === 'systemstatus') {
             data = await api.desktop.capabilities();
-            return card(t('installation', 'This installation'), rows([[t('version', 'Installed version'), data.version], [t('platform', 'Operating system'), { win32: 'Windows', darwin: 'macOS', linux: 'Linux' }[api.platform] || api.platform], [t('edition', 'Installation'), data.cloudConnected ? PosnicPro.i18n.t('lang_cloud', 'Cloud') : PosnicPro.i18n.t('lang_community', 'Community')]]) + '<div class="desktop-actions">' + open('log', t('view_logs', 'View application logs')) + open('hardware', t('hardware_diagnostics', 'Hardware diagnostics')) + open('about', t('about', 'About Posnic')) + '</div>');
+            return card(t('installation', 'This installation'), rows([[t('version', 'Installed version'), data.version], [t('platform', 'Operating system'), { win32: 'Windows', darwin: 'macOS', linux: 'Linux' }[api.platform] || api.platform], [t('edition', 'Installation'), data.cloudConnected ? PosnicPro.i18n.t('lang_cloud', 'Cloud') : PosnicPro.i18n.t('lang_community', 'Community')]]) + '<div class="desktop-actions">' + open('log', t('view_logs', 'View application logs')) + open('hardware', t('hardware_diagnostics', 'Hardware diagnostics')) + open('about', t('about', 'About')) + '</div>');
         }
         if (key === 'kitchen') {
             var loadedKitchen = await Promise.all([api.kot.getConfig(), api.kot.getStatus(), api.printer.list()]);

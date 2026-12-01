@@ -32,7 +32,8 @@ class UpdateService {
     this._error      = null;
     this._errorTime  = null; // Timestamp when error occurred
 
-    this._configure();
+    if (options.enabled !== false) this._configure();
+    else this._status = 'disabled';
 
     /* Any token file left behind by an older build is removed rather than
        ignored. It is a credential in plain text in the user data folder, and
@@ -64,10 +65,9 @@ class UpdateService {
       return;
     }
 
-    this._autoUpdater = autoUpdater;
-
     autoUpdater.autoDownload        = false;
     autoUpdater.autoInstallOnAppQuit = false;
+    this._autoUpdater = autoUpdater;
     /* Stable only, until the stored channel says otherwise. Set here as well as
        in _applyChannel so that a config file that cannot be read leaves an
        installation on stable rather than on whatever electron-updater

@@ -134,7 +134,7 @@ test('the SBOM is deterministic and bound to the exact artifact', () => withTemp
   assert.ok(components.has(API_REF), 'the packaged API root component was dropped');
   assert.ok(components.has(EXPRESS_REF), 'the API dependency graph was dropped');
   assert.strictEqual(
-    components.get('pkg:generic/mongodb-community-server@7.0.14').licenses[0].license.id,
+    components.get('pkg:generic/mongodb-community-server@7.0.48').licenses[0].license.id,
     'SSPL-1.0',
   );
   assert.strictEqual(
@@ -144,11 +144,11 @@ test('the SBOM is deterministic and bound to the exact artifact', () => withTemp
 
   const rootDependency = first.dependencies.find((dependency) => dependency.ref === first.serialNumber);
   assert.ok(rootDependency.dependsOn.includes(API_REF));
-  assert.ok(rootDependency.dependsOn.includes('pkg:generic/mongodb-community-server@7.0.14'));
+  assert.ok(rootDependency.dependsOn.includes('pkg:generic/mongodb-community-server@7.0.48'));
 }));
 
 test('the bundled component versions come from release inputs, not guesses', () => {
-  assert.strictEqual(readMongoVersion(), '7.0.14');
+  assert.strictEqual(readMongoVersion(), '7.0.48');
   assert.match(readElectronVersion(pkg), /^43\./);
 });
 

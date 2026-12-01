@@ -31,17 +31,17 @@ const branches = () => {
 
 test('the uninstaller has its own welcome and finish, and neither says installed', () => {
   const { uninstall } = branches();
-  assert.match(uninstall, /MUI_WELCOMEPAGE_TITLE "Remove Posnic"/);
-  assert.match(uninstall, /MUI_FINISHPAGE_TITLE "Posnic is removed"/);
+  assert.match(uninstall, /MUI_WELCOMEPAGE_TITLE "Remove \$\{PRODUCT_NAME\}"/);
+  assert.match(uninstall, /MUI_FINISHPAGE_TITLE "\$\{PRODUCT_NAME\} is removed"/);
   assert.ok(!/installed/i.test(uninstall), 'the uninstaller still says "installed"');
   assert.ok(!/MUI_FINISHPAGE_RUN/.test(uninstall), 'the uninstaller offers to start what it just removed');
 });
 
 test('the installer keeps its words', () => {
   const { install } = branches();
-  assert.match(install, /MUI_WELCOMEPAGE_TITLE "Welcome to Posnic"/);
-  assert.match(install, /MUI_FINISHPAGE_TITLE "Posnic is installed"/);
-  assert.match(install, /MUI_FINISHPAGE_RUN_TEXT "Start Posnic now"/);
+  assert.match(install, /MUI_WELCOMEPAGE_TITLE "Welcome to \$\{PRODUCT_NAME\}"/);
+  assert.match(install, /MUI_FINISHPAGE_TITLE "\$\{PRODUCT_NAME\} is installed"/);
+  assert.match(install, /MUI_FINISHPAGE_RUN_TEXT "Start \$\{PRODUCT_NAME\} now"/);
 });
 
 test('the uninstaller tells the truth about the data folder', () => {

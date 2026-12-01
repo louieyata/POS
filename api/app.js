@@ -668,6 +668,7 @@ function brandLogoBytes(brand, which) {
 // occur -- and an exact list of prefixes only has to miss one to put our logo
 // on a customer's till.
 const BRAND_LOGO_RE = /(?:^|\/)images\/logo\/(posnic-logo|posnic)\.svg$/;
+const { branding: productBrand, escapeHtml } = require('./src/helpers/product-brand');
 
 // Both paths on purpose. The desktop app serves its pages from /public/, so
 // the page's own relative request lands on /public/brand.json, which was a 404
@@ -676,7 +677,12 @@ const BRAND_LOGO_RE = /(?:^|\/)images\/logo\/(posnic-logo|posnic)\.svg$/;
 const serveBrandJson = async (_req, res) => {
   const brand = await loadBrand();
   res.set('cache-control', 'no-store');
-  res.json(brand ? { enabled: true, name: brand.name || '' } : { enabled: false });
+  const publicBrand = brand ? { enabled: true, name: brand.name || '' } : { enabled: false };
+  res.json({
+    ...publicBrand,
+    productName: productBrand.applicationName,
+    versionDisplay: productBrand.versionDisplay,
+  });
 };
 // Registered separately rather than as an array: path matching changed in
 // Express 5, and this route being silently unmatched is the whole bug.
@@ -707,11 +713,27 @@ const rewriteBrandedHtml = (html, name) =>
   html
     .replace(
       /(<title>)([\s\S]*?)(<\/title>)/i,
-      (_, a, text, b) => a + text.replace(/PosnicPro|POSNIC|Posnic/g, name) + b
+      (_, a, text, b) =>
+        a +
+        text
+          .replace(/PosnicPro|POSNIC|Posnic/g, () => escapeHtml(name))
+          .split(escapeHtml(productBrand.applicationName))
+          .join(escapeHtml(name)) +
+        b
     )
-    .replace(/(<h1 class="title_h2">)([\s\S]*?)(<\/h1>)/i, (_, a, _text, b) => a + name + b)
+    .replace(
+      /(<h1 class="title_h2">)([\s\S]*?)(<\/h1>)/i,
+      (_, a, _text, b) => a + escapeHtml(name) + b
+    )
+    .replace(
+      /(<div class="auth-branch-brand">)([^<]*)(<\/div>)/i,
+      (_, open, _text, close) => open + escapeHtml(name) + close
+    )
     .replace(/<meta[^>]+name="(?:author|description)"[^>]*>/gi, (tag) =>
-      tag.replace(/PosnicPro|POSNIC|Posnic/g, name)
+      tag
+        .replace(/PosnicPro|POSNIC|Posnic/g, () => escapeHtml(name))
+        .split(escapeHtml(productBrand.applicationName))
+        .join(escapeHtml(name))
     );
 
 app.use(async (req, res, next) => {
@@ -1110,7 +1132,10 @@ app.use(attachDb);
  * fetched itself; see src/realtime/ for both halves.
  */
 const { changeEvents } = require('./src/realtime/change-events');
-const { subscribe: sseSubscribe, closeAll: closeEventStreams } = require('./src/realtime/event-bus');
+const {
+  subscribe: sseSubscribe,
+  closeAll: closeEventStreams,
+} = require('./src/realtime/event-bus');
 process.once('posnic:api-shutdown', closeEventStreams);
 const { protect: sseProtect } = require('./src/middleware/auth');
 app.use(changeEvents);
@@ -1129,10 +1154,21 @@ app.use(
 app.use(['/api/captain/v1', '/captain/v1'], require('./src/routes/captain-access.routes'));
 app.use('/api/kitchen', require('./src/routes/kitchen-board.routes'));
 app.get(/^\/kitchen$/, (_req, res) => res.redirect('/kitchen/'));
-const kitchenLocaleFiles = fs.readdirSync(path.join(__dirname, 'src', 'kitchen-board', 'locales'))
+const kitchenLocaleFiles = fs
+  .readdirSync(path.join(__dirname, 'src', 'kitchen-board', 'locales'))
   .filter((file) => /^(?:index|[a-z]{2}(?:-[A-Z]{2})?)\.json$/.test(file))
   .map((file) => 'locales/' + file);
-for (const file of ['index.html', 'board.js', 'board.css', 'device.js', 'i18n.js', 'manifest.webmanifest', 'sw.js', 'icon.svg', ...kitchenLocaleFiles]) {
+for (const file of [
+  'index.html',
+  'board.js',
+  'board.css',
+  'device.js',
+  'i18n.js',
+  'manifest.webmanifest',
+  'sw.js',
+  'icon.svg',
+  ...kitchenLocaleFiles,
+]) {
   app.get(
     file === 'index.html' ? ['/kitchen/', '/kitchen/index.html'] : '/kitchen/' + file,
     (_req, res) => {
@@ -1148,14 +1184,18 @@ for (const extension of ['html', 'js', 'css']) {
   const suffix = extension === 'html' ? '' : '.' + extension;
   app.get(['/api/captain-setup' + suffix, '/captain-setup' + suffix], (req, res) => {
     res.set('Cache-Control', 'no-store');
-    res.sendFile(require('path').join(__dirname, 'src/routes/captain-setup.' + extension), {dotfiles:'allow'});
+    res.sendFile(require('path').join(__dirname, 'src/routes/captain-setup.' + extension), {
+      dotfiles: 'allow',
+    });
   });
 }
 for (const extension of ['html', 'js', 'css']) {
   const suffix = extension === 'html' ? '' : '.' + extension;
   app.get(['/api/mobile-pos-setup' + suffix, '/mobile-pos-setup' + suffix], (req, res) => {
     res.set('Cache-Control', 'no-store');
-    res.sendFile('mobile-pos-setup.' + extension, { root: require('path').join(__dirname, 'src/routes') });
+    res.sendFile('mobile-pos-setup.' + extension, {
+      root: require('path').join(__dirname, 'src/routes'),
+    });
   });
 }
 

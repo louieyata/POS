@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Software Updates | Posnic</title>
+    <title>Software Updates</title>
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
 
@@ -308,7 +308,7 @@
     </div>
 
     <!-- Settings -->
-    <div class="panel">
+    <div class="panel" id="updateSettingsPanel">
         <div class="panel-head">
             <span class="panel-title">Update settings</span>
         </div>
@@ -404,8 +404,9 @@
                 applyStatus(s);
                 if (s.currentVersion) {
                     document.getElementById('verNum').textContent = s.currentVersion;
-                    showDowngrade(s.currentVersion);
+                    if (s.status !== 'disabled') showDowngrade(s.currentVersion);
                 }
+                if (s.status === 'disabled') return;
             } else {
                 // Fallback to idle state if no status
                 applyStatus({ status: 'idle' });
@@ -629,6 +630,7 @@
         'idle':          { cls:'idle',          icon:'💤', title:'Ready to check',            sub:'Click "Check Now" to look for updates.' },
         'checking':      { cls:'checking',      icon:'🔍', title:'Checking for updates…',      sub:'Connecting to update server…' },
         'not-available': { cls:'not-available', icon:'✅', title:'You\'re up to date!',         sub:'Posnic is running the latest version.' },
+        'disabled':      { cls:'idle',          icon:'ℹ️', title:'Manual updates',              sub:'Get the next Point of Sale installer from LOS Solutions, Inc.' },
         'available':     { cls:'available',     icon:'🆕', title:'Update available',            sub:'A new version is ready to download.' },
         'downloading':   { cls:'downloading',   icon:'⬇️', title:'Downloading update…',         sub:'Please wait while the update downloads.' },
         /* The sub-line is filled in at render time: what happens next depends
@@ -689,7 +691,10 @@
         document.getElementById('statusSub').innerHTML = sub;
 
         // Button visibility
-        show('btnCheck',   !['checking','downloading'].includes(st));
+        show('btnCheck',   !['checking','downloading','disabled'].includes(st));
+        show('btnReleases', st !== 'disabled');
+        show('updateSettingsPanel', st !== 'disabled');
+        if (st === 'disabled') show('downgradePanel', false);
         show('btnDl',      st === 'available');
         show('btnInstall', st === 'downloaded');
         show('btnLater',   ['available','downloaded'].includes(st));
