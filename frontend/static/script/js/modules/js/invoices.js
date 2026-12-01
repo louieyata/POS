@@ -1179,11 +1179,11 @@ PosnicPro.invoices.mountFilters = function () {
     if (!$('#invoices_filter_panel').length) { return; }
     PosnicPro.listFilter.mount({
         key: 'invoices',
+        onRefresh: function () { return PosnicPro.invoices.load(true); },
         inlineSearchHint: PosnicPro.i18n.t('lang_inline_search_invoices', 'Search invoices'),
         showStatusChip: true,
             partyFilter: 'customers',
             rows: '#invoices_list_rows',
-            onRefresh: function () { return PosnicPro.invoices.load(true); },
         container: '#invoices_filter_panel',
         button: '#invoices_filter_btn',
         searchPlaceholder: PosnicPro.i18n.t('lang_search_customer_or_invoice', 'Search customer or invoice #'),

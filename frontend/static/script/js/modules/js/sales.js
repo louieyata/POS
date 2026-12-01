@@ -12514,11 +12514,11 @@ PosnicPro.quotes.mountFilters = function () {
     if (!$('#quotes_filter_panel').length) { return; }
     PosnicPro.listFilter.mount({
         key: 'quotes',
+        onRefresh: function () { return PosnicPro.quotes.load(true); },
         inlineSearchHint: PosnicPro.i18n.t('lang_inline_search_quotes', 'Search quotes'),
         showStatusChip: true,
             partyFilter: 'customers',
             rows: '#quotes_list_rows',
-            onRefresh: function () { return PosnicPro.quotes.load(true); },
         container: '#quotes_filter_panel',
         button: '#quotes_filter_btn',
         searchPlaceholder: PosnicPro.i18n.t('lang_search_customer_or_quote', 'Search customer or quote #'),
