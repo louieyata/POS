@@ -263,13 +263,11 @@ describe('DashboardModel — getProfitSummaryModel()', () => {
       .spyOn(dm, 'sumCollectionField')
       .mockImplementation(async (coll) => (coll === 'receivings' ? 400 : 150));
     jest.spyOn(dm, 'getCollection').mockResolvedValue({
-      aggregate: jest
-        .fn()
-        .mockReturnValue({
-          toArray: async () => [
-            { revenue: 1100, tax: 100, cogs: 600, returns: 50, salesCount: 12, missingCost: 0 },
-          ],
-        }),
+      aggregate: jest.fn().mockReturnValue({
+        toArray: async () => [
+          { revenue: 1100, tax: 100, cogs: 600, returns: 50, salesCount: 12, missingCost: 0 },
+        ],
+      }),
     });
 
     const r = await dm.getProfitSummaryModel(range);
@@ -354,13 +352,11 @@ describe('DashboardModel — getProfitSummaryModel()', () => {
     jest.spyOn(dm, 'sumCollectionField').mockResolvedValue(0);
     jest.spyOn(dm, 'getCollection').mockResolvedValue({
       find,
-      aggregate: jest
-        .fn()
-        .mockReturnValue({
-          toArray: async () => [
-            { revenue: 1000, tax: 100, cogs: 300, salesCount: 10, missingCost: 4 },
-          ],
-        }),
+      aggregate: jest.fn().mockReturnValue({
+        toArray: async () => [
+          { revenue: 1000, tax: 100, cogs: 300, salesCount: 10, missingCost: 4 },
+        ],
+      }),
     });
     jest.spyOn(dm, 'getProfitTrend').mockResolvedValue([]);
 

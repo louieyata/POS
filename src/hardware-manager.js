@@ -482,7 +482,9 @@ class HardwareManager {
       if (options.thermalRaster === true && ['58mm', '80mm', '112mm'].includes(options.pageSize)) {
         const paper = options.pageSize.replace('mm', '');
         const [deviceName, bytes] = await Promise.all([
-          options.printerName ? this._resolvePrinterName(options.printerName) : this.getDefaultPrinter().then(printer => printer?.name),
+          this._resolvePrinterName(options.printerName).then(
+            async (name) => name || (await this.getDefaultPrinter())?.name
+          ),
           options.fastReceiptLines
             ? require('./receipt-fast').renderFastReceipt(options.fastReceiptLines, paper)
             : require('./escpos-unicode').renderDesignedReceipt(htmlContent, paper, undefined, { cut: options.cut !== false }),

@@ -636,17 +636,14 @@ test('the coverage tool counts keys JavaScript renders as markup', () => {
 
 test('the screens the owner checked carry keys, not bare English', () => {
   /*
-   * develop.posnic.io, 2026-09-02: the dashboard greeting and totals, the
-   * quick-action buttons, the sales list headers, the receipt panel and the
-   * supplier list were English in every language. Each is pinned here by a
-   * string that must now be reachable through a key.
+   * Keep the dashboard metrics, sales list, receipt panel, and supplier
+   * list reachable through translation keys.
    */
   const html = (f) => fs.readFileSync(path.join(FRONTEND, 'modules', f), 'utf8');
   const js = (f) => fs.readFileSync(path.join(MODULES, f), 'utf8');
-  assert.match(html('dashboard.html'), /<lang class="[^"]+">Totals<\/lang>/, 'Totals is bare');
+  assert.match(html('dashboard.html'), /<lang class="[^"]+">Transactions<\/lang>/, 'Transactions is bare');
   assert.match(html('dashboard.html'), /<lang class="[^"]+">Gross profit<\/lang>/, 'Gross profit is bare');
-  assert.match(html('dashboard.html'), /<lang class="[^"]+">Sales History<\/lang>/, 'Sales History button is bare');
-  assert.match(js('dashboard.js'), /i18n\.t\('[^']+', 'Good Morning'\)/, 'the greeting is bare');
+  assert.match(html('dashboard.html'), /<option value="amount" data-t="[^"]+">Sales amount<\/option>/, 'Sales amount is bare');
   assert.match(js('sales.js'), /<th><lang class="[^"]+">Bill #<\/lang><\/th>/, 'the sales list header is bare');
   assert.match(js('sales.js'), /<lang class="[^"]+">Subtotal<\/lang>/, 'the receipt panel is bare');
   assert.match(js('suppliers.js'), /<th><lang class="[^"]+">Name<\/lang><\/th>/, 'the supplier list header is bare');

@@ -4579,7 +4579,7 @@ PosnicPro.sales.addSale = {
             var saveStatus = $('#sale_save_status');
             var changeDue = $('#tendered_amount').is(':visible') && $('#tendered_payment_method').text().trim() ===
                 PosnicPro.i18n.t('lang_cash_title', 'Cash') ? $('#tendered_balance').text().trim() : '';
-            saveStatus.text(PosnicPro.i18n.t('lang_saving', 'Saving…'));
+            saveStatus.text(PosnicPro.i18n.t('lang_saving', 'Saving ...'));
             PosnicPro.post(params, function (response) {
                 saveStatus.empty();
                 // ✅ Clear submission flag
