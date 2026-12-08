@@ -954,7 +954,22 @@ describe('restoreBackup', () => {
     expect(res.status).toHaveBeenCalledWith(200);
   });
 
-  test('404 when model returns status:false', async () => {
+  test('200 with default theme when there are no saved settings', async () => {
+    mockModel.getThemeSettings.mockResolvedValue({
+      status: false,
+      message: 'No theme settings found',
+    });
+    const res = mockRes();
+    await ctrl.getThemeSettings(mockReq(), res);
+    expect(res.status).toHaveBeenCalledWith(200);
+    expect(res.json).toHaveBeenCalledWith({
+      type: 'success',
+      message: 'No theme settings found',
+      data: null,
+    });
+  });
+
+  test('404 when reading theme settings fails', async () => {
     mockModel.restoreBackup.mockResolvedValue(err('Restore failed'));
     const res = mockRes();
     await ctrl.restoreBackup(mockReq({ body: { data: {} } }), res);

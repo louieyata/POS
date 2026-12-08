@@ -24,11 +24,12 @@ function fixture(saved) {
   w.$('.sale-done-primary').on('click', () => { clicked++; w.$('#newsalespage').hide(); });
   return { dom, w, timers, clicks: () => clicked, fire: () => { const entries = [...timers.values()]; timers.clear(); entries.forEach(x => x.fn()); } };
 }
-for (const [saved, delay] of [[{ sale_redirect_seconds: 0 }, 0], [{}, 6000], [{ sale_redirect_seconds: 12 }, 12000], [{ sale_redirect_seconds: '0' }, 0]]) {
+for (const [saved, delay] of [[{ sale_redirect_seconds: 0 }, 0], [{ sale_redirect_seconds: 1 }, 1000], [{}, 6000], [{ sale_redirect_seconds: 12 }, 12000], [{ sale_redirect_seconds: '0' }, 0]]) {
   test('completion uses configured delay: ' + JSON.stringify(saved), () => {
     const f = fixture(saved);
     f.w.PosnicPro.sales.saleDoneTimer.start();
     assert.equal([...f.timers.values()][0].delay, delay);
+    assert.equal(f.clicks(), 0);
     f.fire(); assert.equal(f.clicks(), 1); f.dom.window.close();
   });
 }
@@ -55,8 +56,10 @@ test('invalid settings use the default', () => {
   const f = fixture({ sale_redirect_seconds: -1 });
   f.w.PosnicPro.sales.saleDoneTimer.start(); assert.equal([...f.timers.values()][0].delay, 6000); f.fire(); assert.equal(f.clicks(), 1); f.dom.window.close();
 });
-test('explicit immediate return works with reduced motion', () => {
-  const f = fixture({ sale_redirect_seconds: 0 });
+for (const [seconds, delay] of [[0, 0], [6, 6000]]) test('reduced motion allows automatic return with a setting of ' + seconds, () => {
+  const f = fixture({ sale_redirect_seconds: seconds });
   f.w.matchMedia = () => ({ matches: true });
-  f.w.PosnicPro.sales.saleDoneTimer.start(); f.fire(); assert.equal(f.clicks(), 1); f.dom.window.close();
+  f.w.PosnicPro.sales.saleDoneTimer.start();
+  assert.equal([...f.timers.values()][0].delay, delay);
+  f.fire(); assert.equal(f.clicks(), 1); f.dom.window.close();
 });

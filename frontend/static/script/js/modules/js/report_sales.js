@@ -475,7 +475,18 @@ PosnicPro.salesummaryreport = {
                 if (response.type === 'success') {
                     var data = response.data;
                     $('#sale_summary_discounts').html(data.discounts.toFixed(2));
-                    $('#sale_summary_profit').html(data.gross_profit.toFixed(2));
+                    var profit = $('#sale_summary_profit');
+                    profit.text(data.gross_profit == null
+                        ? PosnicPro.i18n.t('lang_about_unavailable', 'Unavailable')
+                        : data.gross_profit.toFixed(2));
+                    profit.siblings('.sign').toggle(data.gross_profit != null);
+                    var costWarning = $('#sale_summary_profit_warning').prop('hidden', data.cost_reliable !== false);
+                    if (data.cost_reliable === false) {
+                        costWarning.text(data.cost_missing_sales
+                            ? PosnicPro.i18n.t('lang_dashboard_missing_cost_count', 'Sales with missing or invalid recorded costs ({count}).')
+                                .replace('{count}', data.cost_missing_sales)
+                            : PosnicPro.i18n.t('lang_dashboard_excess_cost', 'Recorded costs exceed sales for this period.'));
+                    }
                     $('#sale_summary_refund').html(data.refunds.toFixed(2));
                     $('#sale_summary_companyprice').html(data.cogs.toFixed(2));
 

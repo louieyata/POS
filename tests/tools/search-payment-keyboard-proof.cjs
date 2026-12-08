@@ -12,14 +12,18 @@ const puppeteer = require(path.join(ROOT, 'api/node_modules/puppeteer'));
   for (const file of ['frontend/static/script/js/jquery.min.js','frontend/static/script/js/jquery.scannerdetection.js','frontend/static/script/js/jQuery-Autocomplete.min.js']) await page.addScriptTag({path:path.join(ROOT,file)});
   await page.evaluate(()=>{
    window.opens=0; window.saved=0; window.scanned=[];
-   window.PosnicPro={sales:{saleProcess:'Add',addByBarcode:code=>window.scanned.push(code),openTenderModel:(ready,focus)=>{
+   window.PosnicPro={sales:{saleProcess:'Add',addByBarcode:code=>window.scanned.push(code),openTenderModel:()=>{
     window.opens++; PosnicPro.sales._loadingPaymentMethods=true;
-    setTimeout(()=>{PosnicPro.sales._loadingPaymentMethods=false; $('#sales_new').hide();$('#infobar-settings-sidebar-tender-details').show().addClass('sidebarview');if(focus)$('#tendered_amount').focus();},100);
+    setTimeout(()=>{PosnicPro.sales._loadingPaymentMethods=false; $('#sales_new').hide();$('#infobar-settings-sidebar-tender-details').show().addClass('sidebarview');PosnicPro.sales.focusTenderPayment(false);},100);
    }}};
    $('#save_btn').on('click',()=>{window.saved++;PosnicPro.sales.submissionInProgress=true;$('#save_btn').prop('disabled',true);});
    $('#sales_new_item_name').autocomplete({lookup:[{value:'Tea',data:'tea'}]});
   });
   const raw=fs.readFileSync(path.join(ROOT,'frontend/static/script/js/modules/js/sales.js'),'utf8');
+  const focusStart=raw.indexOf('    focusTenderPayment: function');
+  const focusEnd=raw.indexOf('    paymentMethodEnabled:', focusStart);
+  assert.ok(focusStart>=0 && focusEnd>focusStart);
+  await page.addScriptTag({content:'Object.assign(PosnicPro.sales, {'+raw.slice(focusStart,focusEnd)+'});'});
   const start=raw.indexOf('if (!PosnicPro.sales._sharedBarcodeEnterBound)');
   const end=raw.indexOf('/*\n * Camera scan',start);
   assert.ok(start>=0 && end>start);

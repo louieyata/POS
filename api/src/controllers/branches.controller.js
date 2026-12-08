@@ -721,6 +721,68 @@ class BranchesController extends BaseController {
     return { branchId: id, licenseId: String(licenseId) };
   }
 
+  async keyboardShortcuts(req, res) {
+    const branchId =
+      req.tenantContext?.branchId || req.session?.selectedBranchId || req.user?.branch_id;
+    const licenseId = req.tenantContext?.licenseId || req.user?.license || req.user?.license_id;
+    if (!ObjectId.isValid(String(branchId || '')) || !ObjectId.isValid(String(licenseId || ''))) {
+      return this.error(res, 'Branch context is required', 400);
+    }
+    const branch = {
+      _id: new ObjectId(String(branchId)),
+      license: new ObjectId(String(licenseId)),
+    };
+    const allowedBranches = req.user?.branch_access;
+    const role = String(req.user?.usertype || req.user?.role || '').toLowerCase();
+    const administrator = ['owner', 'admin', 'super_admin'].includes(role);
+    if (
+      !administrator &&
+      Array.isArray(allowedBranches) &&
+      allowedBranches.length &&
+      !allowedBranches.some((entry) => String(entry?.branch_id || entry) === String(branchId))
+    ) {
+      return this.error(res, 'Unauthorized', 403);
+    }
+    try {
+      if (req.method === 'PUT') {
+        if (!administrator) return this.error(res, 'Unauthorized', 403);
+        if (String(req.body?.branch_id || '') !== String(branchId)) {
+          return this.error(
+            res,
+            'The active branch changed. Reopen Keyboard Shortcuts to continue.',
+            409
+          );
+        }
+        let profile;
+        try {
+          profile = require('../utils/keyboard-shortcuts').validateProfile(req.body);
+        } catch (error) {
+          return this.error(res, error.message, 400);
+        }
+        const saved = await this.branchModel.model.updateOne(branch, {
+          $set: { keyboard_shortcuts: profile, updated_date: new Date() },
+        });
+        if (!saved.matchedCount) return this.error(res, 'Branch not found', 404);
+        return this.success(res, { branch_id: String(branchId), profile }, 'Shortcuts saved');
+      }
+      const record = await this.branchModel.model
+        .findOne(branch)
+        .select('keyboard_shortcuts')
+        .lean();
+      if (!record) return this.error(res, 'Branch not found', 404);
+      return this.success(
+        res,
+        {
+          branch_id: String(branchId),
+          profile: record.keyboard_shortcuts || { enabled: false, bindings: {} },
+        },
+        'Shortcuts loaded'
+      );
+    } catch (error) {
+      return this.error(res, error.message, 500);
+    }
+  }
+
   async getSignature(req, res) {
     try {
       const context = await this.signatureContext(req, res, 'read');

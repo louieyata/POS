@@ -49,7 +49,7 @@
                             </div>
                         </div>
                     </div>
-                    <div class="row">
+                    <div class="row sale-register-workspace">
 
                         <div class="col-xs-12 col-md-6 col-lg-6 col-xl-6 return_sale_only_show"
                             id="table_return_page_parent" style="display: none;">
@@ -196,8 +196,7 @@
                                     <i class="feather icon-user mr-2"></i><lang class="lang_walk_in_customer">Walk-in customer</lang>
                                 </a>
                             </div>
-                            <div>
-
+                            <div class="sale-product-panel">
                                 <div id="sales_loyalty_panel" class="mb-3" style="display:none;">
                                     <div class="d-flex align-items-center flex-wrap" style="gap:8px;">
                                         <span id="sales_loyalty_badge" class="loyalty-inline"></span>
@@ -280,7 +279,8 @@
                             <div class="wishlist-box" id="viewtest">
 
                                 <div id="sales_table">
-                                    <div class="table-responsive sale-cart-scroll">
+                                    <div class="table-responsive sale-cart-scroll" role="region"
+                                        aria-label="Sold items" data-t-aria-label="lang_sold_items">
                                         <table class="table table-borderless customer-display-hide loader-return-sale">
                                             <!--Start thead -->
                                             <thead class="btn-primary">
@@ -366,7 +366,7 @@
                                 </div>
                             </div>
 
-                            <div class="row kot-hide">
+                            <div class="row kot-hide sale-register-checkout">
                                 <div class="col-12">
                                     <table class="table keysale-borderless customer-display-hide" id="paymentdisplay"
                                         style="margin-bottom:0px; background: white;">
@@ -737,9 +737,9 @@
                                                         name="tendered_amount" id="tendered_amount" minlength="1"
                                                         maxlength="100" placeholder="" required>
                                                     <div class="input-group-append">
-                                                        <span class="input-group-text" style="height:38px;">
+                                                        <label class="input-group-text" for="tendered_amount" style="height:38px;">
                                                             <lang class="lang_tender">Tender</lang>
-                                                        </span>
+                                                        </label>
                                                     </div>
                                                 </div>
                                             </li>
@@ -933,38 +933,9 @@
                                     </div>
                                 </div>
                                 <div class="email-rightbar" id="newsalespage" style="display:none">
-                                    <!--
-                                      The card closes itself, and the ring says when.
-
-                                      A cashier at a busy counter already has the next customer in
-                                      front of them, so making them click New sale is a step on every
-                                      single transaction. But a panel that vanishes with no warning
-                                      reads as a fault - hence the ring, which makes the dismissal
-                                      something you can see coming and interrupt.
-
-                                      Any attention at all stops it (see saleDoneTimer in sales.js).
-                                      Losing a receipt because the panel closed as somebody reached
-                                      for Print would cost more than the saved clicks are worth.
-                                    -->
                                     <div class="card m-b-30 sale-done-card">
                                         <div class="card-body">
-                                            <div class="row mt-5 mb-3">
-                                                <div class="col-3"></div>
-                                                <div class="col-5">
-                                                    <div class="text-center">
-                                                        <i class="feather icon-shopping-cart font-40"></i>
-                                                    </div>
-                                                </div>
-                                                <div class="col-4"></div>
-                                            </div>
-                                            <div class="row">
-                                                <div class="col-md-12">
-                                                    <div class="alert alert-success text-center" role="alert">
-                                                        <i class="feather icon-check-circle mr-2"></i><lang class="lang_successfully_completed">Successfully
-                                                        Completed</lang>
-                                                    </div>
-                                                </div>
-                                            </div>
+                                            <span class="sr-only" role="status" id="sale_saved_details" tabindex="-1"></span>
                                             <div class="row mt-3 mb-5">
                                                 <div class="col-md-12">
                                                     <!-- After a sale the cashier does one of two things: start the
@@ -1010,6 +981,7 @@
                             <div class="text-right cancel-save-hide-show">
                                 <button type="button"
                                     class="col-4 btn btn-outline-secondary infobar-tender-close"><lang class="lang_cancel_title">Cancel</lang></button>
+                                <span id="sale_save_status" role="status"></span>
                                 <button type="button" name="submit" id="save_btn"
                                     class="col-4 save_btn btn btn-outline-success wav_pad save_return_submit"
                                     onclick="return PosnicPro.sales.addSale.cartOrderSubmit()">

@@ -1567,11 +1567,14 @@ ipcMain.handle('theme:chrome', async (_event, theme) => applyWindowChrome(theme)
  * close() honours the existing close handler, so it still hides to the tray and
  * still locks on the way out rather than quitting behind the shop's back.
  */
-ipcMain.handle('window:minimize', async () => { if (mainWindow) mainWindow.minimize(); });
-ipcMain.handle('window:maximize', async () => {
-  if (!mainWindow) return;
-  if (mainWindow.isMaximized()) mainWindow.unmaximize();
-  else mainWindow.maximize();
+ipcMain.handle('window:minimize', async ({ sender }) => {
+  BrowserWindow.fromWebContents(sender)?.minimize();
+});
+ipcMain.handle('window:maximize', async ({ sender }) => {
+  const win = BrowserWindow.fromWebContents(sender);
+  if (!win) return;
+  if (win.isMaximized()) win.unmaximize();
+  else win.maximize();
 });
 
 /*
@@ -1586,8 +1589,11 @@ ipcMain.handle('window:maximize', async () => {
  * Asked for on load, and pushed on change, because a window can be maximised by
  * double-clicking the bar or by Windows snapping it - not only by this button.
  */
-ipcMain.handle('window:is-maximized', async () => Boolean(mainWindow && mainWindow.isMaximized()));
-ipcMain.handle('window:close', async () => { if (mainWindow) mainWindow.close(); });
+ipcMain.handle('window:is-maximized', async ({ sender }) =>
+  Boolean(BrowserWindow.fromWebContents(sender)?.isMaximized()));
+ipcMain.handle('window:close', async ({ sender }) => {
+  BrowserWindow.fromWebContents(sender)?.close();
+});
 
 ipcMain.handle('theme:palette', async () => {
   try {
@@ -2064,6 +2070,7 @@ function createWindow(showStartupLoader = !isWarmStartup()) {
       : {}),
     show: showStartupLoader && !global.__posnicStartHidden,
     webPreferences: {
+      additionalArguments: ['--posnic-main-shop-window'],
       nodeIntegration: false,
       contextIsolation: true,
       /* sandbox and webSecurity match the main window. They were absent here,
@@ -2302,7 +2309,10 @@ function createWindow(showStartupLoader = !isWarmStartup()) {
           width: 1024,
           height: 768,
           autoHideMenuBar: true,
+          frame: true,
+          titleBarStyle: 'default',
           webPreferences: {
+            additionalArguments: [],
             nodeIntegration: false,
             contextIsolation: true,
             sandbox: true,

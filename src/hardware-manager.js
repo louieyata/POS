@@ -5,7 +5,8 @@ const { ScaleTcpPort } = require('./scale-tcp-port');
 const { BrowserWindow, app } = require('electron');
 const fs = require('fs');
 const path = require('path');
-const { execSync } = require('child_process');
+const { execFile } = require('child_process');
+const { promisify } = require('util');
 const { printPdfFile } = require('./print-pdf');
 const { hardenPrintWindow } = require('./print-window-guard');
 const { fitDocument, prepareDocument } = require('./receipt-page-layout');
@@ -479,12 +480,15 @@ class HardwareManager {
       // A text-only thermal driver may accept HTML/GDI and still feed blank paper.
       // Render the complete design before submitting; never fall back after RAW acceptance.
       if (options.thermalRaster === true && ['58mm', '80mm', '112mm'].includes(options.pageSize)) {
-        const deviceName = await this._resolvePrinterName(options.printerName) || (await this.getDefaultPrinter())?.name;
+        const paper = options.pageSize.replace('mm', '');
+        const [deviceName, bytes] = await Promise.all([
+          options.printerName ? this._resolvePrinterName(options.printerName) : this.getDefaultPrinter().then(printer => printer?.name),
+          options.fastReceiptLines
+            ? require('./receipt-fast').renderFastReceipt(options.fastReceiptLines, paper)
+            : require('./escpos-unicode').renderDesignedReceipt(htmlContent, paper, undefined, { cut: options.cut !== false }),
+        ]);
         if (!deviceName) throw new Error('No default printer is available. Choose a sales receipt printer in Printer Settings.');
         receiptPrinter = deviceName;
-        const bytes = options.fastReceiptLines
-          ? require('./receipt-fast').renderFastReceipt(options.fastReceiptLines, options.pageSize.replace('mm', ''))
-          : await require('./escpos-unicode').renderDesignedReceipt(htmlContent, options.pageSize.replace('mm', ''), undefined, { cut: options.cut !== false });
         diagnostics?.record('print.rendered', { trace, bytes: bytes.length, durationMs: Date.now() - started });
         if (diagnostics?.holdPrint()) {
           capturedOnly = true;
@@ -963,16 +967,18 @@ class HardwareManager {
         : { success: false, error: result.error };
     }
 
+    let directory, tmpBin, tmpPs1;
     try {
       const cmd = this._drawerCommand(pin);
-      const tmpBin = path.join(app.getPath('temp'), 'drawer_open.bin');
-      const tmpPs1 = path.join(app.getPath('temp'), 'drawer_open.ps1');
+      directory = fs.mkdtempSync(path.join(app.getPath('temp'), 'posnic-drawer-'));
+      tmpBin = path.join(directory, 'drawer_open.bin');
+      tmpPs1 = path.join(directory, 'drawer_open.ps1');
       fs.writeFileSync(tmpBin, cmd);
 
       // Use Windows winspool API via PowerShell to send raw ESC/POS bytes
       // Works for USB, network, and local printers without requiring printer sharing
       const safePrinter = printerName.replace(/'/g, "''");
-      const safeBin = tmpBin.replace(/\\/g, '\\\\');
+      const safeBin = tmpBin.replace(/'/g, "''");
 
       // Marshal struct to IntPtr for StartDocPrinter (correct approach)
       const psContent = `
@@ -1020,10 +1026,11 @@ try {
         if ($docId -gt 0) {
             [RawPrint]::StartPagePrinter($hPrinter) | Out-Null
             $w = 0
-            [RawPrint]::WritePrinter($hPrinter, $ptr, $bytes.Length, [ref]$w) | Out-Null
+            $written = [RawPrint]::WritePrinter($hPrinter, $ptr, $bytes.Length, [ref]$w)
             [RawPrint]::EndPagePrinter($hPrinter) | Out-Null
             [RawPrint]::EndDocPrinter($hPrinter) | Out-Null
             [RawPrint]::ClosePrinter($hPrinter) | Out-Null
+            if (!$written -or $w -ne $bytes.Length) { throw 'Could not send the cash drawer pulse' }
             Write-Output 'OK'
         } else {
             [RawPrint]::ClosePrinter($hPrinter) | Out-Null
@@ -1039,19 +1046,22 @@ try {
 `;
 
       fs.writeFileSync(tmpPs1, psContent, 'utf8');
-      const out = execSync(
-        `powershell -NoProfile -ExecutionPolicy Bypass -File "${tmpPs1}"`,
-        { timeout: 10000 }
-      ).toString().trim();
-
-      if (out.includes('OK')) {
+      const { stdout } = await promisify(execFile)('powershell',
+        ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', tmpPs1],
+        { timeout: 10000, windowsHide: true });
+      if (stdout.trim() === 'OK') {
         console.log(`[CashDrawer] Opened via printer "${printerName}" (pin ${pin === 0 ? 2 : 5})`);
         return { success: true };
       }
       return { success: false, error: 'PowerShell winspool did not confirm success' };
     } catch (err) {
       console.error('[CashDrawer] Via-printer open failed:', err.message);
-      return { success: false, error: err.message };
+      return { success: false, error: 'Could not send the drawer pulse to the printer.' };
+    } finally {
+      for (const file of [tmpBin, tmpPs1]) {
+        if (file) { try { fs.unlinkSync(file); } catch (_) { /* cleanup only */ } }
+      }
+      if (directory) { try { fs.rmdirSync(directory); } catch (_) { /* cleanup only */ } }
     }
   }
 

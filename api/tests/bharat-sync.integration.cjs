@@ -61,6 +61,8 @@ test(
         sb = new SyncState(b),
         sf = new SyncState(foreign);
       const now = new Date();
+      const keyboardShortcuts = { enabled: true, bindings: { newSale: 'Ctrl+S' } };
+      const disabledShortcuts = { enabled: false, bindings: {} };
       // Branch presentation settings use the existing tenant-global branch lane.
       await cloud
         .collection('branches')
@@ -68,6 +70,7 @@ test(
           { _id: branch },
           {
             $set: {
+              keyboard_shortcuts: keyboardShortcuts,
               receipt_designs: {
                 quoteFooter: {
                   source: 'thirukkural',
@@ -85,6 +88,10 @@ test(
           }
         );
       await pullCollection(a, sa, cfg('a'), 'branches');
+      assert.deepEqual(
+        (await a.collection('branches').findOne({ _id: branch })).keyboard_shortcuts,
+        keyboardShortcuts
+      );
       assert.equal(
         (await a.collection('branches').findOne({ _id: branch })).receipt_designs.quoteFooter
           .qrSizeMm,
@@ -101,6 +108,7 @@ test(
           { _id: branch },
           {
             $set: {
+              keyboard_shortcuts: disabledShortcuts,
               'receipt_designs.quoteFooter.qrSizeMm': 26,
               updated_date: new Date(Date.now() + 1000),
             },
@@ -108,6 +116,16 @@ test(
         );
       await pushCollection(a, sa, cfg('a'), 'branches');
       await pullCollection(b, sb, cfg('b'), 'branches');
+      for (const db of [cloud, b]) {
+        assert.deepEqual(
+          (await db.collection('branches').findOne({ _id: branch })).keyboard_shortcuts,
+          disabledShortcuts
+        );
+      }
+      assert.equal(
+        (await cloud.collection('branches').findOne({ _id: otherBranch })).keyboard_shortcuts,
+        undefined
+      );
       assert.equal(
         (await cloud.collection('branches').findOne({ _id: branch })).receipt_designs.quoteFooter
           .qrSizeMm,
@@ -126,6 +144,10 @@ test(
       await sb.setPullSince('branches', null);
       await pullCollection(b, sb, cfg('b'), 'branches');
       assert.equal(await b.collection('branches').countDocuments({ _id: branch }), 1);
+      assert.deepEqual(
+        (await b.collection('branches').findOne({ _id: branch })).keyboard_shortcuts,
+        disabledShortcuts
+      );
 
       const conversion = { unit: 'ft', base_unit: 'm', factor: 0.3048, price: 32 };
       await a

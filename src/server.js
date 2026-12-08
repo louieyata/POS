@@ -107,8 +107,8 @@ module.exports = async function startServer(options = {}) {
   if (electronApp.isPackaged) {
     reportProgress({
       stage: 'api',
-      text: 'Preparing API runtime...',
-      details: 'One-time setup after install or update',
+      text: 'Preparing files for first use…',
+      details: 'This one-time step can take a few minutes.',
       progress: 50
     });
     const { ensureApiRuntime } = require(path.join(process.resourcesPath, 'api-runtime.js'));
@@ -134,8 +134,8 @@ module.exports = async function startServer(options = {}) {
       userDataPath: electronApp.getPath('userData'),
       onProgress: (percent) => reportProgress({
         stage: 'api',
-        text: 'Extracting application runtime...',
-        details: `One-time setup after install or update - ${percent}%`,
+        text: `Unpacking application files… ${percent}%`,
+        details: 'This one-time step runs after an install or an update.',
         progress: 50 + Math.round(percent * 0.08)
       })
     });

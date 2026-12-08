@@ -215,6 +215,14 @@ function answerOverview(intent, overview, period) {
         source: 'Dashboard permissions',
       };
     }
+    if (profit.cost_reliable === false) {
+      return {
+        answer: `Net profit for ${period} is unavailable. Check the sales costs for this period.`,
+        metrics: [],
+        link: '#/dashboard',
+        source: 'Dashboard profit summary',
+      };
+    }
     const value = profit.net_profit ?? profit.profit ?? profit.amount ?? 0;
     return {
       answer: `Net profit for ${period} is ${money(value)}.`,
@@ -286,6 +294,16 @@ function answerOverview(intent, overview, period) {
 }
 
 function answerComparison(current, previous, metric = 'sales') {
+  if (
+    metric === 'profit' &&
+    [current, previous].some((data) => data?.profit?.cost_reliable === false)
+  ) {
+    return {
+      answer: 'Net profit cannot be compared until the sales costs for both periods are reliable.',
+      metrics: [],
+      source: 'Dashboard profit summary',
+    };
+  }
   const amount = (data) =>
     Number(
       metric === 'profit'

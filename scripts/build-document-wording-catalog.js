@@ -22,7 +22,8 @@ for (const locale of core.locales) {
 }
 const output = path.join(root, 'api/src/catalogs/document-wording.json');
 const compiled = JSON.stringify({ schemaVersion: 1, locales }, null, 2) + '\n';
-if (process.argv.includes('--check')) {
-  if (!fs.existsSync(output) || fs.readFileSync(output, 'utf8') !== compiled)
+if (!fs.existsSync(output) || fs.readFileSync(output, 'utf8') !== compiled) {
+  if (process.argv.includes('--check'))
     throw new Error('Run node scripts/build-document-wording-catalog.js');
-} else fs.writeFileSync(output, compiled);
+  fs.writeFileSync(output, compiled);
+}

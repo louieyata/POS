@@ -116,6 +116,7 @@ const branchSchema = new Schema(
     stock_management_log: { type: Boolean, default: false },
     sale_inline_editor: { type: Boolean, default: false },
     sale_redirect_seconds: { type: Number, min: 0, max: 300 },
+    keyboard_shortcuts: { type: Schema.Types.Mixed, default: undefined },
     printall: { type: Boolean, default: false },
     enable_notification_reminders: { type: Boolean, default: false },
     enable_email_reminders: { type: Boolean, default: false },

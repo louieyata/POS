@@ -1475,6 +1475,8 @@ class SettingController extends BaseController {
         return res
           .status(200)
           .json({ type: 'success', message: 'Theme settings retrieved', data: result.data });
+      } else if (result.message === 'No theme settings found') {
+        return res.status(200).json({ type: 'success', message: result.message, data: null });
       } else {
         return res.status(404).json({ type: 'error', message: 'No theme settings found' });
       }

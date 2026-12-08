@@ -98,20 +98,28 @@ test('function keys work when desktop events expose only a key code', async () =
   w.eval(fs.readFileSync(path.join(__dirname, '..', 'frontend/static/script/js/jquery.min.js'), 'utf8'));
   w.eval(fs.readFileSync(path.join(__dirname, '..', 'frontend/static/script/js/plugins/mousetrap.min.js'), 'utf8'));
   w.PosnicPro = { userACL: { sales: { write: true } } };
+  w.$.expr.pseudos.visible = (element) => !element.hidden;
+  const press = (key, options = {}) => {
+    const event = new w.KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...options });
+    Object.defineProperty(event, 'keyCode', { value: key });
+    w.document.body.dispatchEvent(event);
+  };
   let held = 0;
   w.$('#holdSaleButton').on('click', () => { held += 1; });
   w.eval(source);
   w.document.dispatchEvent(new w.Event('DOMContentLoaded', { bubbles: true }));
   await new Promise(resolve => w.setTimeout(resolve, 10));
   try {
-    w.$(w.document).trigger(w.$.Event('keydown', { which: 115, keyCode: 115 }));
+    press(115);
     assert.equal(held, 1);
+    press(115, { repeat: true });
+    assert.equal(held, 1, 'holding the key must not repeat');
     w.PosnicPro.userACL.sales.write = false;
-    w.$(w.document).trigger(w.$.Event('keydown', { which: 115, keyCode: 115 }));
+    press(115);
     assert.equal(held, 1, 'fallback must not bypass permission checks');
     w.PosnicPro.userACL.sales.write = true;
     w.document.body.insertAdjacentHTML('beforeend', '<div class="modal show"></div>');
-    w.$(w.document).trigger(w.$.Event('keydown', { which: 115, keyCode: 115 }));
+    press(115);
     assert.equal(held, 1, 'fallback must not act behind a dialog');
   } finally { w.close(); }
 });
@@ -125,52 +133,75 @@ test('the till actions are function keys, not letters', () => {
   }
 });
 
-test('they are bound outside Mousetrap, which would swallow them', () => {
-  const block = source.slice(source.indexOf('var TILL_KEYS'));
-  assert.ok(!/Mousetrap\.bind/.test(block.slice(0, block.indexOf('$(document).bind("keydown"'))),
-    'till keys must not go through Mousetrap');
+test('custom shortcut presses open Tender, honor unbinds and never submit', async () => {
+  const { JSDOM } = require('jsdom');
+  const dom = new JSDOM(
+    '<div class="salesBalanceAmount"><button class="custom_balance">Pay</button></div>' +
+    '<form id="keyboard_shortcuts_form"><input id="capturing"></form>',
+    { url: 'https://shop.example/dashboard.html#/sales/new', runScripts: 'outside-only' });
+  const w = dom.window;
+  w.$ = w.jQuery = require('jquery')(w);
+  w.$.expr.pseudos.visible = (element) => !element.hidden;
+  let opens = 0;
+  let profile = { enabled: true, bindings: { pay: 'Ctrl+Alt+Shift+P' } };
+  let branchId = '64b000000000000000000001';
+  w.PosnicPro = {
+    local: { get: (key) => key === 'branch_id_set' ? branchId : 'cashier' },
+    userACL: { sales: { write: true } },
+    get: (request, done) => {
+      assert.equal(request.url, 'branches/current/keyboard-shortcuts');
+      assert.ok(request.quietStatuses.includes(404), 'an older API must not show a reload toast');
+      done({ type: 'success', data: { branch_id: branchId, profile } });
+    },
+    sales: { addSale: { cartOrderSubmit: () => assert.fail('a shortcut must never directly submit') } },
+  };
+  w.document.querySelector('.custom_balance').onclick = () => opens++;
+  w.eval(fs.readFileSync(path.join(__dirname, '..', 'frontend/static/script/js/plugins/mousetrap.min.js'), 'utf8'));
+  w.eval(source);
+  await new Promise((resolve) => w.setTimeout(resolve, 20));
+  const press = (key, options = {}, target = w.document.body) => target.dispatchEvent(
+    new w.KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...options }));
+  const modifiers = { ctrlKey: true, altKey: true, shiftKey: true };
+  try {
+    assert.equal(w.PosnicPro.keyboardShortcuts.canManage(), false);
+    assert.equal(w.PosnicPro.keyboardShortcuts.enabled(), true);
+    assert.equal(w.document.querySelector('.custom_balance').getAttribute('aria-keyshortcuts'), 'Control+Alt+Shift+P');
+    press('p');
+    press('P', { ...modifiers, repeat: true });
+    press('P', modifiers, w.document.querySelector('#capturing'));
+    assert.equal(opens, 0);
+    press('P', modifiers);
+    assert.equal(opens, 1);
+    w.PosnicPro.userACL.sales.write = false;
+    press('P', modifiers);
+    assert.equal(opens, 1);
+    w.PosnicPro.userACL.sales.write = true;
+    profile = { enabled: true, bindings: { pay: null } };
+    w.dispatchEvent(new w.Event('online'));
+    press('P', modifiers);
+    press('F9');
+    assert.equal(opens, 1);
+    branchId = '64b000000000000000000002';
+    assert.equal(w.PosnicPro.keyboardShortcuts.enabled(), false);
+    press('F9');
+    assert.equal(opens, 2, 'legacy F9 opens Tender on a branch without a custom profile');
+  } finally { w.close(); }
 });
 
-test('a dialog suppresses them, so one press cannot become two sales', () => {
-  // The payment dialog has its own buttons and its own Enter handling.
-  assert.match(source, /\.modal\.show/);
-});
-
-test('completing and holding a sale still check write permission', () => {
-  const block = source.slice(source.indexOf('var TILL_KEYS'), source.indexOf('labelTillButtons'));
-  for (const key of ['F4', 'F8', 'F9']) {
-    const at = block.indexOf(key + ':');
-    assert.ok(block.slice(at, at + 200).includes("needs: 'write'"),
-      key + ' must require sales write');
+test('server rejects bare keys, reserved shortcuts and collisions', () => {
+  const { validateProfile } = require('../api/src/utils/keyboard-shortcuts');
+  const ids = [...source.matchAll(/^        (\w+): \[/gm)].map((match) => match[1]);
+  const bindings = Object.fromEntries(ids.map((id) => [id, null]));
+  assert.deepEqual(validateProfile({ enabled: false, bindings }), { enabled: false, bindings });
+  for (const key of ['P', 'Shift+P', 'Ctrl+R', 'Ctrl+L', 'Alt+F', 'Ctrl+Meta+P']) {
+    assert.throws(() => validateProfile({ enabled: true, bindings: { ...bindings, pay: key } }));
   }
-});
-
-test('searching does not, because reading is not writing', () => {
-  const block = source.slice(source.indexOf('var TILL_KEYS'), source.indexOf('labelTillButtons'));
-  const at = block.indexOf('F2:');
-  assert.ok(!block.slice(at, at + 200).includes('needs:'),
-    'focusing the search box should not need write access');
-});
-
-test('they only fire on the new sale screen', () => {
-  assert.match(source, /window\.location\.hash\.slice\(1\) !== '\/sales\/new'/);
-});
-
-test('the buttons say which key they are', () => {
-  // A shortcut nobody is told about is a shortcut nobody uses. The label goes
-  // on the button itself rather than in a manual.
-  assert.match(source, /labelTillButtons/);
-  assert.ok(source.includes("'#holdSaleButton', 'F4'"));
-  assert.ok(source.includes("'#save_submit', 'F9'"));
-});
-
-test('completing a sale goes through the one submit path', () => {
-  // There are duplicate hidden submit buttons in the markup; triggering them
-  // by class created two sales from one press, which is why the existing
-  // Ctrl+Enter handler calls the function directly. F9 must do the same.
-  const at = source.indexOf('F9:');
-  assert.ok(source.slice(at, at + 400).includes('cartOrderSubmit'),
-    'F9 must call the submit handler directly, not click a button');
+  const pay = 'Ctrl+Alt+Shift+P';
+  assert.throws(() => validateProfile({ enabled: true, bindings: { ...bindings, pay, park: pay } }), /once/);
+  for (const newSale of ['Ctrl+S', 'Ctrl+Alt+N', 'Ctrl+Alt+Shift+N', 'Ctrl+Shift+F']) {
+    assert.equal(validateProfile({ enabled: true, bindings: { ...bindings, newSale } }).bindings.newSale, newSale);
+  }
+  assert.equal(validateProfile({ enabled: true, bindings: { ...bindings, pay } }).bindings.pay, pay);
 });
 
 /*
@@ -210,4 +241,83 @@ test('the keys the shell claims are not also claimed by the page', () => {
   const clash = shellKeys.filter((k) => pageKeys.includes(k));
   assert.deepStrictEqual(clash, [],
     'these keys are claimed by both the menu and the page: ' + clash.join(', '));
+});
+
+test('shortcut editor explains an older API and enables editing after retry', async (t) => {
+  const { JSDOM } = require('jsdom');
+  const markup = fs.readFileSync(path.join(__dirname, '../frontend/modules/settings_write.html'), 'utf8');
+  const pane = markup.slice(markup.indexOf('<section class="tab-pane fade" id="v-pills-keyboard"'));
+  const dom = new JSDOM(pane.slice(0, pane.indexOf('</section>') + 10), {
+    url: 'https://shop.example/dashboard.html#/settings/keyboard', runScripts: 'outside-only',
+  });
+  const w = dom.window;
+  t.after(() => w.close());
+  w.$ = w.jQuery = require('jquery')(w);
+  w.eval(fs.readFileSync(path.join(__dirname, '../frontend/static/script/js/plugins/mousetrap.min.js'), 'utf8'));
+  const branchId = '64b000000000000000000001';
+  let available = false;
+  let saved;
+  w.PosnicPro = {
+    local: { get: (key) => key === 'branch_id_set' ? branchId : 'admin' },
+    aclLoaded: () => true,
+    checkAccess: () => true,
+    get: (_request, done, fail) => available
+      ? done({ type: 'success', data: { branch_id: branchId, profile: { enabled: false, bindings: {} } } })
+      : fail({ status: 404 }),
+    put: (request, done) => {
+      const { branch_id, ...profile } = JSON.parse(request.data);
+      saved = profile;
+      done({ type: 'success', data: { branch_id, profile } });
+    },
+  };
+  w.eval(source);
+  await new Promise((resolve) => w.setTimeout(resolve, 20));
+  w.PosnicPro.keyboardShortcuts.openSettings();
+  const checkbox = w.document.getElementById('keyboard_shortcuts_enabled');
+  const retry = w.document.getElementById('keyboard_shortcuts_retry');
+  assert.equal(checkbox.matches(':disabled'), true);
+  assert.match(w.document.getElementById('keyboard_shortcuts_status').textContent, /server needs an update/);
+  assert.equal(retry.hidden, false);
+  available = true;
+  retry.click();
+  assert.equal(retry.hidden, true);
+  assert.equal(checkbox.matches(':disabled'), false);
+  const press = (input, key, options = {}) => input.dispatchEvent(
+    new w.KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...options }));
+  const modifiers = { ctrlKey: true, altKey: true, shiftKey: true };
+  const fields = [...w.document.querySelectorAll('[data-shortcut-action]')];
+  assert.equal(fields.length, 18);
+  for (const input of fields) {
+    const preset = input.value;
+    w.document.querySelector('[data-unbind-shortcut="' + input.id + '"]').click();
+    assert.equal(w.document.activeElement, input);
+    assert.equal(input.value, '');
+    press(input, preset.slice(-1), { ctrlKey: true, altKey: preset.includes('Alt+') });
+    assert.equal(input.value, preset);
+  }
+  const newSale = w.document.getElementById('shortcut_newSale');
+  w.document.querySelector('[data-unbind-shortcut="shortcut_newSale"]').click();
+  press(newSale, 'A', { ctrlKey: true, altKey: true });
+  assert.equal(newSale.value, '');
+  assert.match(w.document.getElementById('shortcut_newSale_feedback').textContent, /already assigned to Sales history/);
+  press(newSale, 'n', { ctrlKey: true });
+  assert.match(w.document.getElementById('shortcut_newSale_feedback').textContent, /reserved/);
+  press(newSale, '!', { ...modifiers, code: 'Digit1' });
+  assert.equal(newSale.value, 'Ctrl+Alt+Shift+1');
+  press(newSale, 's', { ctrlKey: true });
+  assert.equal(newSale.value, 'Ctrl+S');
+  checkbox.click();
+  w.document.getElementById('keyboard_shortcuts_form').dispatchEvent(
+    new w.Event('submit', { bubbles: true, cancelable: true }));
+  assert.equal(saved.enabled, true);
+  assert.equal(saved.bindings.newSale, 'Ctrl+S');
+  assert.deepEqual(require('../api/src/utils/keyboard-shortcuts').validateProfile(saved), saved);
+  let destination;
+  w.hasher = { setHash: (route) => { destination = route; } };
+  w.PosnicPro.userACL = { sales: { write: true } };
+  const ctrlS = new w.KeyboardEvent('keydown', { key: 's', ctrlKey: true, bubbles: true, cancelable: true });
+  w.document.body.dispatchEvent(ctrlS);
+  assert.equal(destination, 'sales/new');
+  assert.equal(ctrlS.defaultPrevented, true, 'the browser Save Page action is suppressed for this binding');
+  assert.equal(w.PosnicPro.keyboardShortcuts.enabled(), true);
 });

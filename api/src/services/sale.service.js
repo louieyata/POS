@@ -15,7 +15,11 @@ const salesChannels = require('../utils/sales-channels');
 const { NotFoundError, BadRequestError } = require('../utils/appError');
 const { toNumberExpression } = require('../helpers/sales.helper');
 const { notifyKotReady } = require('../helpers/kot-notify');
-const { reportSaleTotal } = require('../helpers/reportable-sales');
+const {
+  reportSaleTotal,
+  reportProfitSalesGroup,
+  reportProfitCostReliable,
+} = require('../helpers/reportable-sales');
 
 // Helper to get model instance or class
 const getModel = (SaleModel) => SaleModel || Sale;
@@ -3202,32 +3206,11 @@ const getSalesSummaryReportsData = async ({ match, branchObjectIds }, { SaleMode
       { $match: match },
       {
         $group: {
-          _id: null,
-          sales_include_tax: {
-            $sum: {
-              $toDouble: {
-                $ifNull: ['$sales_total', { $ifNull: ['$total', 0] }],
-              },
-            },
-          },
-          total_tax: {
-            $sum: {
-              $toDouble: {
-                $ifNull: ['$tax', { $ifNull: ['$sales_tax', 0] }],
-              },
-            },
-          },
+          ...reportProfitSalesGroup(null),
           total_discount: {
             $sum: {
               $toDouble: {
                 $ifNull: ['$discount', { $ifNull: ['$sales_discount', 0] }],
-              },
-            },
-          },
-          total_cogs: {
-            $sum: {
-              $toDouble: {
-                $ifNull: ['$total_companyprice', { $ifNull: ['$sales_total_company_price', 0] }],
               },
             },
           },
@@ -3252,13 +3235,7 @@ const getSalesSummaryReportsData = async ({ match, branchObjectIds }, { SaleMode
       {
         $group: {
           _id: '$dine_type',
-          total_sales: {
-            $sum: {
-              $toDouble: {
-                $ifNull: ['$sales_total', { $ifNull: ['$total', 0] }],
-              },
-            },
-          },
+          total_sales: { $sum: reportSaleTotal() },
           sale_count: { $sum: 1 },
         },
       },
@@ -3267,32 +3244,10 @@ const getSalesSummaryReportsData = async ({ match, branchObjectIds }, { SaleMode
     { SaleModel: Model }
   );
 
-  const summary =
-    salesAgg.length > 0
-      ? salesAgg[0]
-      : {
-          sales_include_tax: 0,
-          total_tax: 0,
-          total_discount: 0,
-          total_cogs: 0,
-          refunds: 0,
-          sale_count: 0,
-        };
-
-  const sales_include_tax = summary.sales_include_tax || 0;
-  const total_tax = summary.total_tax || 0;
-  const sales_exclude_tax = sales_include_tax - total_tax;
-  const discounts = summary.total_discount || 0;
-  const refunds = summary.refunds || 0;
-
-  // Net Sales = Sales (Exclude Tax) − Discounts − Refunds
-  const net_sales = sales_exclude_tax - discounts - refunds;
-
-  // COGS is already aggregated as Σ(Qty Sold × Cost Price) into total_companyprice
-  const cogs = summary.total_cogs || 0;
-
-  // Profit (Gross Profit) = Net Sales − COGS
-  const gross_profit = net_sales - cogs;
+  const summary = salesAgg[0] || {};
+  const { revenue = 0, tax = 0, cogs = 0, missingCost = 0 } = summary;
+  const netSales = revenue - tax;
+  const reliable = reportProfitCostReliable(summary);
 
   const order_type_summary = orderTypeAgg.map((item) => ({
     dine_type: item._id || 'Unknown',
@@ -3301,14 +3256,16 @@ const getSalesSummaryReportsData = async ({ match, branchObjectIds }, { SaleMode
   }));
 
   return {
-    sales_include_tax: round2(sales_include_tax),
-    sales_exclude_tax: round2(sales_exclude_tax),
-    net_sales: round2(net_sales),
-    net_sales_tax: round2(total_tax),
-    discounts: round2(discounts),
-    gross_profit: round2(gross_profit),
-    refunds: round2(refunds),
+    sales_include_tax: round2(revenue),
+    sales_exclude_tax: round2(netSales),
+    net_sales: round2(netSales),
+    net_sales_tax: round2(tax),
+    discounts: round2(summary.total_discount || 0),
+    gross_profit: reliable ? round2(netSales - cogs) : null,
+    refunds: round2(summary.refunds || 0),
     cogs: round2(cogs),
+    cost_missing_sales: missingCost,
+    cost_reliable: reliable,
     order_type_summary,
   };
 };

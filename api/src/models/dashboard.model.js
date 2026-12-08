@@ -1,7 +1,15 @@
-const { reportableSales, reportSaleTotal, reportSaleTax } = require('../helpers/reportable-sales');
+const {
+  reportableSales,
+  reportSaleTotal,
+  reportSaleTax,
+  reportProfitSalesGroup,
+  reportSaleMissingCost,
+  reportProfitCostReliable,
+} = require('../helpers/reportable-sales');
 const BaseModel = require('./base.model');
 const { ObjectId } = require('mongodb');
 const path = require('path');
+const moment = require('moment-timezone');
 
 const quotesFile = path.join(__dirname, '..', '..', 'json', 'quotes.json');
 
@@ -627,7 +635,7 @@ class DashboardModel extends BaseModel {
    * alongside as cash out, and a cash-flow line (sales - purchases - expenses)
    * too, because the two answer different questions and an owner wants both.
    */
-  async getProfitSummaryModel(data) {
+  async getProfitSummaryModel(data, { trend = false, canViewSales = false } = {}) {
     try {
       const from = new Date(BaseModel.startingDate(data.starting_date, this.timeZone) || 0);
       const to = new Date(BaseModel.endingDate(data.ending_date, this.timeZone) || Date.now());
@@ -649,17 +657,34 @@ class DashboardModel extends BaseModel {
       const expenseMatch = this.getContextMatch({ ...inRange });
 
       const salesCol = await this.getCollection('sales');
-      const [revenue, cogs, returns, purchases, expenses] = await Promise.all([
-        this.sumCollectionField('sales', salesMatch, 'items_total'),
-        this.sumCollectionField('sales', salesMatch, 'total_companyprice'),
-        this.sumCollectionField('sales', salesMatch, 'items_return_total'),
+      const [[sales], purchases, expenses] = await Promise.all([
+        salesCol
+          .aggregate([
+            { $match: salesMatch },
+            {
+              $group: {
+                ...reportProfitSalesGroup(null),
+                returns: { $sum: '$items_return_total' },
+                salesCount: { $sum: 1 },
+              },
+            },
+          ])
+          .toArray(),
         this.sumCollectionField('receivings', purchaseMatch, 'items_total'),
         this.sumCollectionField('expenses', expenseMatch, 'amount'),
       ]);
-      const salesCount = await salesCol.countDocuments(salesMatch);
 
+      const {
+        revenue = 0,
+        tax = 0,
+        cogs = 0,
+        returns = 0,
+        salesCount = 0,
+        missingCost = 0,
+      } = sales || {};
       const round = (v) => Math.round((Number(v) || 0) * 100) / 100;
-      const grossProfit = revenue - cogs;
+      const netSales = revenue - tax;
+      const grossProfit = netSales - cogs;
 
       /*
        * Whether Cash Book expenses count against net profit is a shop
@@ -682,56 +707,62 @@ class DashboardModel extends BaseModel {
       }
       const netProfit = grossProfit - (includeCashbook ? expenses : 0);
 
-      /*
-       * How much of this rests on real cost data.
-       *
-       * Profit only means something when the goods' cost was recorded on the
-       * sale. A sale that has value but no company price is not a zero-cost
-       * sale - its cost is simply unknown, and counting it as pure margin (or,
-       * when the recorded cost is wrong, as a loss) turns a data gap into a
-       * confident-looking number the owner may act on. So sales without a
-       * recorded cost are counted rather than assumed, and cogs > revenue -
-       * selling below cost across a whole period, which a real shop does not do
-       * - is treated as a sign the cost prices are missing or wrong. The client
-       * uses these to say "profit is an estimate, set your cost prices" instead
-       * of presenting a hard loss.
-       */
-      const missingCost = await salesCol.countDocuments(
-        this.getContextMatch({
-          ...inRange,
-          ...reportableSales(),
-          items_total: { $gt: 0 },
-          $or: [
-            { total_companyprice: { $exists: false } },
-            { total_companyprice: null },
-            { total_companyprice: 0 },
-          ],
-        })
-      );
       const costCoverage = salesCount
         ? round(((salesCount - missingCost) / salesCount) * 100)
         : 100;
-      const costReliable = missingCost === 0 && cogs <= revenue;
+      const costReliable = reportProfitCostReliable(sales || {});
+      const costIssues =
+        canViewSales && missingCost > 0
+          ? await salesCol
+              .find(
+                { ...salesMatch, $expr: reportSaleMissingCost() },
+                {
+                  projection: { _id: 1, sales_id: 1 },
+                }
+              )
+              .sort({ date: -1, _id: -1 })
+              .limit(10)
+              .toArray()
+          : [];
+      const profitTrend = trend
+        ? await this.getProfitTrend(
+            data.filter,
+            salesMatch,
+            expenseMatch,
+            includeCashbook,
+            round
+          ).catch((error) => {
+            console.error('Error in getProfitTrend:', error);
+            return null;
+          })
+        : undefined;
 
       return {
         status: true,
         data: {
           filter: data.filter || 'month',
           revenue: round(revenue),
+          sales_tax: round(tax),
+          net_sales: round(netSales),
           cogs: round(cogs),
-          gross_profit: round(grossProfit),
+          gross_profit: costReliable ? round(grossProfit) : null,
           returns: round(returns),
           expenses: round(expenses),
-          net_profit: round(netProfit),
+          net_profit: costReliable ? round(netProfit) : null,
           purchases: round(purchases),
           cash_flow: round(revenue - purchases - expenses),
-          margin_percent: revenue ? round((netProfit / revenue) * 100) : 0,
+          margin_percent: costReliable
+            ? netSales
+              ? round((netProfit / netSales) * 100)
+              : 0
+            : null,
           sales_count: salesCount || 0,
           pl_includes_cashbook: includeCashbook,
           // Trust signals for the client (see the block above).
           cost_missing_sales: missingCost,
           cost_coverage: costCoverage,
           cost_reliable: costReliable,
+          ...(trend && { trend: profitTrend, cost_issues: costIssues }),
         },
         message: 'profit summary',
       };
@@ -739,6 +770,64 @@ class DashboardModel extends BaseModel {
       console.error('Error in getProfitSummaryModel:', error);
       return { status: false, data: null, message: error.message };
     }
+  }
+
+  async getProfitTrend(filter, salesMatch, expenseMatch, includeCashbook, round) {
+    const period = String(filter).toLowerCase();
+    const unit = period === 'year' ? 'month' : ['week', 'month'].includes(period) ? 'day' : 'hour';
+    const formats = {
+      hour: ['%Y-%m-%d %H', 'YYYY-MM-DD HH', 'HH:mm'],
+      day: ['%Y-%m-%d', 'YYYY-MM-DD', 'MMM D'],
+      month: ['%Y-%m', 'YYYY-MM', 'MMM'],
+    };
+    const [mongoFormat, keyFormat, labelFormat] = formats[unit];
+    const bucket = {
+      $dateToString: { date: '$date', format: mongoFormat, timezone: this.timeZone },
+    };
+    const [sales, expenses] = await Promise.all([
+      this.getCollection('sales'),
+      this.getCollection('expenses'),
+    ]);
+    const [saleRows, expenseRows] = await Promise.all([
+      sales
+        .aggregate([{ $match: salesMatch }, { $group: reportProfitSalesGroup(bucket) }])
+        .toArray(),
+      expenses
+        .aggregate([
+          { $match: expenseMatch },
+          { $group: { _id: bucket, total: { $sum: '$amount' } } },
+        ])
+        .toArray(),
+    ]);
+    if (!saleRows.length && !expenseRows.length) return [];
+
+    const salesByBucket = new Map(saleRows.map((row) => [row._id, row]));
+    const expensesByBucket = new Map(expenseRows.map((row) => [row._id, row.total]));
+    const points = [];
+    const start = moment.tz(salesMatch.date.$gte, this.timeZone).startOf(unit);
+    const end = moment.tz(salesMatch.date.$lte, this.timeZone);
+    const visited = new Set();
+    for (const time = start; time.isSameOrBefore(end); time.add(1, unit)) {
+      const key = time.format(keyFormat);
+      if (visited.has(key)) continue;
+      visited.add(key);
+      const sale = salesByBucket.get(key) || {};
+      const { revenue = 0, tax = 0, cogs = 0, missingCost } = sale;
+      const netSales = revenue - tax;
+      const gross = netSales - cogs;
+      const reliable = reportProfitCostReliable(sale);
+      const expense = expensesByBucket.get(key) || 0;
+      points.push({
+        label: time.format(labelFormat),
+        sales: round(revenue),
+        net_sales: round(netSales),
+        cogs: missingCost ? null : round(cogs),
+        gross: reliable ? round(gross) : null,
+        expenses: round(expense),
+        net: reliable ? round(gross - (includeCashbook ? expense : 0)) : null,
+      });
+    }
+    return points;
   }
 
   /*
@@ -793,7 +882,9 @@ class DashboardModel extends BaseModel {
       this.getDashboardPaymentModeDataModel(data),
       this.getDashboardBestSellingProductsModel(data),
       this.getLowStockSummary(data),
-      financials ? this.getProfitSummaryModel(data) : Promise.resolve(null),
+      financials
+        ? this.getProfitSummaryModel(data, { trend: true, canViewSales: options.canViewSales })
+        : Promise.resolve(null),
     ]);
 
     const totals = (totalsR && totalsR.data) || {};
@@ -818,19 +909,12 @@ class DashboardModel extends BaseModel {
      * The six headline totals a manager flicks between periods to read: sales,
      * purchases, expenses, tax collected, cash and UPI taken. Financial layer
      * only - a salesperson never sees the shop's money totals. Purchases and
-     * expenses are reused from the profit summary already computed above; tax is
-     * summed here; cash and UPI are split out of the payment mix by mode name.
+     * expenses and tax use the profit summary above; cash and UPI use the
+     * payment mix.
      */
     let kpis = null;
     if (financials) {
       const profit = (profitR && profitR.data) || {};
-      const from = new Date(BaseModel.startingDate(data.starting_date, this.timeZone) || 0);
-      const to = new Date(BaseModel.endingDate(data.ending_date, this.timeZone) || Date.now());
-      const salesMatch = this.getContextMatch({
-        date: { $gte: from, $lte: to },
-        ...reportableSales(),
-      });
-      const tax = await this.sumCollectionField('sales', salesMatch, 'tax_amount');
       let cash = 0;
       let upi = 0;
       let card = 0;
@@ -844,10 +928,10 @@ class DashboardModel extends BaseModel {
         else if (/^(?:(?:credit|debit)[ _-]*)?cards?$/.test(m.trim())) card += amt;
       });
       kpis = {
-        total_sales: round(salesAmounts.reduce((a, b) => a + b, 0)),
+        total_sales: profit.revenue ?? round(salesAmounts.reduce((a, b) => a + b, 0)),
         total_purchase: round(profit.purchases || 0),
         total_expenses: round(profit.expenses || 0),
-        total_tax: round(tax),
+        total_tax: profit.sales_tax ?? null,
         total_cash: round(cash),
         total_upi: round(upi),
         total_card: round(card),

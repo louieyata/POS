@@ -173,7 +173,12 @@
         <div class="breadcrumbbar crumbbar_padding">
             <div class="row align-items-center row_filter">
                 <div class="col-lg-5">
-                    <h4 class="page-title"><lang class="lang_item_bulk">Bulk Item Add</lang></h4>
+                    <h4 class="page-title">
+                        <a href="#/items" class="btn btn-primary-rgba mr-2">
+                            <i class="feather icon-arrow-left mr-1"></i><lang class="lang_back_title">Back</lang>
+                        </a>
+                        <lang class="lang_item_bulk">Bulk Item Add</lang>
+                    </h4>
                 </div>
                 <div class="col-lg-7 text-right">
                     <button type="button" class="btn btn-primary-rgba" id="bulk_columns_toggle"
@@ -203,6 +208,7 @@
                     </p>
 
                     <div id="bulk_status"></div>
+                    <div id="bulk_category_menu" class="bulk-category-menu" aria-label="Categories" hidden></div>
 
                     <div class="table-responsive">
                         <table class="table table-bordered" id="bulk_table">
@@ -221,6 +227,9 @@
                             <tbody id="bulk_rows"></tbody>
                         </table>
                     </div>
+                    <button type="button" class="btn btn-primary-rgba" id="bulk_add_row">
+                        <i class="feather icon-plus mr-1" aria-hidden="true"></i><lang class="lang_bulk_add_row">Add row</lang>
+                    </button>
                 </div>
             </div>
         </div>

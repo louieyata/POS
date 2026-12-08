@@ -16,7 +16,7 @@ function setup(status = 'Unpaid', payments = { Upi: 250 }) {
   win.PosnicPro = { local: { get: () => 'Rs.' }, configPaymentType: [{ payment_value: 'Upi' }], alert: (_type, message) => { win.lastError = message; }, sales: {
     extraDiscount: { sale_new_tot: 262.5 }, EditRecentSaleParams: { sales_total: 262.5, payment_status: status, multi_payment: payments }, paymentOnlyMode: true
   } };
-  for (const name of ['sub', 'paymentMethodEnabled', 'showPaymentMode', 'showMultiPaymentMode', 'getPaymentObject', 'payableCap', 'initPaymentValidation', 'openTenderModel']) {
+  for (const name of ['sub', 'paymentMethodEnabled', 'showPaymentMode', 'showMultiPaymentMode', 'getPaymentObject', 'payableCap', 'initPaymentValidation', 'focusTenderPayment', 'openTenderModel']) {
     const start = source.indexOf('    ' + name + ': function');
     const end = source.indexOf('\n    },', start);
     assert.ok(start >= 0 && end > start);
@@ -422,10 +422,26 @@ test('successful-sale reset clears charges before the next customer is billed', 
   sales.charges=[{name:'Previous service',amount:20,taxed:true,tax_amount:.05}];
   sales._chargeTaxShown=true;
   sales.customerViewDisplay=()=>{};
-  sales.saleDoneTimer = { start() {} };
+  let countdowns = 0;
+  let notification;
+  win.PosnicPro.alert = (type, message) => {
+    assert.equal(type, 'success');
+    notification = message;
+    return { reset() { notification = undefined; } };
+  };
+  sales.saleDoneTimer = { start() { countdowns++; assert.match($('#sale_saved_details').text(), /#123.*5\.00/); }, stop() {} };
+  $('body').append('<div id="newsalespage"><span id="sale_saved_details" tabindex="-1"></span></div>');
   sales.chargesTotal=()=>sales.charges.reduce((n,c)=>n+c.amount,0);
   sales.chargesTax=()=>sales.charges.reduce((n,c)=>n+c.tax_amount,0);
+  sales.setDefaults('Sale saved · #123 · Return balance 5.00');
+  assert.equal(countdowns, 1);
+  assert.match(notification, /#123.*5\.00/);
+  assert.notEqual($('#newsalespage').css('display'), 'none');
   sales.setDefaults();
+  assert.equal(countdowns, 1, 'a reset or clear must not show a new confirmation');
+  assert.equal(notification, undefined);
+  assert.equal($('#sale_saved_details').text(), '');
+  assert.equal($('#newsalespage').css('display'), 'none');
   assert.equal(sales.charges.length,0);
   assert.equal($('#sale_charges_list').text(),'');
   assert.equal($('#sale_charge_entry').length,0);
@@ -455,4 +471,23 @@ test('disabled Cash and UPI are absent from single and split tender choices', ()
   assert.equal($('#upi_input').length,0);
   assert.equal($('#card_input').length,1);
   dom.window.close();
+});
+
+test('Tender focuses cash on open, uses the split amount when needed, and respects a dialog', (t) => {
+  const { dom, $, sales } = setup();
+  t.after(() => dom.window.close());
+  $.expr.pseudos.visible = (element) => !element.hidden;
+  $('body').append('<input id="tendered_amount"><button class="tender-close-button">Cancel</button>');
+  $('#payment_id').append('<input id="split-payment">');
+  sales.focusTenderPayment(false);
+  assert.equal(dom.window.document.activeElement.id, 'tendered_amount');
+  sales.focusTenderPayment(true);
+  assert.equal(dom.window.document.activeElement.id, 'split-payment');
+  $('#tendered_amount').prop('disabled', true);
+  sales.focusTenderPayment(false);
+  assert.equal(dom.window.document.activeElement.id, 'split-payment');
+  $('body').append('<div class="modal show"><input id="confirm"></div>');
+  $('#confirm').trigger('focus');
+  sales.focusTenderPayment(false);
+  assert.equal(dom.window.document.activeElement.id, 'confirm');
 });

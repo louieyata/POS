@@ -10,6 +10,7 @@ jest.mock('../../../src/controllers/branches.controller', () => {
     getBranchList: make,
     getBranchDetails: make,
     getSignature: make,
+    keyboardShortcuts: make,
     saveSignature: make,
     getDataChanges: make,
     exportBranches: make,
@@ -48,6 +49,8 @@ describe('branches.routes', () => {
       expect.arrayContaining([
         'get /',
         'get /options',
+        'get /current/keyboard-shortcuts',
+        'put /current/keyboard-shortcuts',
         'get /getBranchList',
         'get /getBranchDetails',
         'get /:id/signature',

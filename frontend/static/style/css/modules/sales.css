@@ -51,6 +51,16 @@ select{
     background-color: #e5e9fb;
     opacity: 0.9;
 }
+[data-theme="softdark"] #sales_new_items_table tr.table-highlight-row {
+    background-color: transparent;
+    opacity: 1;
+}
+[data-theme="softdark"] #sales_new_items_table tr.table-highlight-row > td {
+    background-color: #28394c;
+}
+[data-theme="softdark"] #sales_new_items_table tr.table-highlight-row > td:first-child {
+    box-shadow: inset 3px 0 #8fc7ff;
+}
 .checkboxFive{
     width:25px;
     margin:1px 100px;
@@ -414,7 +424,6 @@ select{
     overflow-y:auto;
     overflow-x:hidden;
     width:100%;
-    z-index:10000;
 }
 #discountSignText{
     border-bottom:1px dashed blue;

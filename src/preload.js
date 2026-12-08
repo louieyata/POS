@@ -60,6 +60,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
   // /api/install/* without one, and it is generated per installation rather
   // than shipped in the source.
   install: {
+    isMainShopWindow: process.isMainFrame && process.argv.includes('--posnic-main-shop-window'),
     currentShop: () => ipcRenderer.invoke('shops:current'),
     manageShops: () => ipcRenderer.invoke('shops:manage'),
     shops: () => ipcRenderer.invoke('shops:list'),

@@ -48,7 +48,27 @@ test('it captures both error channels and reports once', () => {
   assert.match(script, /addEventListener\('error'/);
   assert.match(script, /addEventListener\('unhandledrejection'/);
   assert.match(script, /if \(reported\) \{ return; \}/);
-  assert.match(script, /api\/client-errors/);
+  assert.match(script, /sendPosnicClientError\(/);
+});
+
+test('the boot reporter gets the current session token before posting', async () => {
+  const start = html.indexOf('function sendPosnicClientError(');
+  const end = html.indexOf('</script>', start);
+  const calls = [];
+  const fetch = async (url, options) => {
+    calls.push({ url, options });
+    return { ok: true, headers: { get: name => name === 'X-CSRF-TOKEN' ? 'test-token' : null } };
+  };
+  const reporter = new Function('fetch', 'hasPosnicLoginContext',
+    html.slice(start, end) + '\nreturn sendPosnicClientError;');
+  reporter(fetch, () => false)('{}');
+  assert.equal(calls.length, 0);
+  reporter(fetch, () => true)('{}');
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(calls[0].options.method, 'HEAD');
+  assert.equal(calls[1].options.method, 'POST');
+  assert.equal(calls[1].url, calls[0].url);
+  assert.equal(calls[1].options.headers['X-XSRF-TOKEN'], 'test-token');
 });
 
 test('booted means ANY sidebar painted - the layout carries one per section', () => {

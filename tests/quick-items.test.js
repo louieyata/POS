@@ -29,6 +29,7 @@ function boot() {
 
   const sent = [];
   const alerts = [];
+  const categories = [{ id: CATEGORY_ID, name: 'Grocery' }];
   const PosnicPro = {
     local: { get: () => null },
     alert: (type, message) => alerts.push(type + ': ' + message),
@@ -40,7 +41,7 @@ function boot() {
     get: (params, ok) => {
       const url = String(params.url);
       if (url.includes('categories')) {
-        return ok({ suggestions: [{ id: CATEGORY_ID, name: 'Grocery' }] });
+        return ok({ suggestions: categories.slice() });
       }
       if (url.includes('getUnitAjaxList')) {
         return ok({ suggestions: [{ unit_id: 'u1', unit_name: 'Kilogram', unit_value: 'kg' }] });
@@ -56,7 +57,7 @@ function boot() {
   new dom.window.Function('PosnicPro', '$', 'window', 'document',
     fs.readFileSync(MODULE, 'utf8'))(PosnicPro, $, dom.window, dom.window.document);
 
-  return { dom, $, PosnicPro, sent, alerts };
+  return { dom, $, PosnicPro, sent, alerts, categories };
 }
 
 function paste($, dom, $cell, text) {
@@ -120,6 +121,17 @@ test('the grid grows a row as the last one is filled', () => {
   assert.strictEqual($('#bulk_rows tr').length, before + 1);
 });
 
+test('Add row appends an empty row and focuses its item name', () => {
+  const { dom, $, PosnicPro } = boot();
+  PosnicPro.bulkitems.showDataTablePage();
+  $('#bulk_rows [data-col="name"]').first().val('Tea');
+  const before = $('#bulk_rows tr').length;
+  $('#bulk_add_row').trigger('click');
+  assert.equal($('#bulk_rows tr').length, before + 1);
+  assert.equal($('#bulk_rows [data-col="name"]').first().val(), 'Tea');
+  assert.equal(dom.window.document.activeElement, $('#bulk_rows tr:last [data-col="name"]')[0]);
+});
+
 test('a block pasted from a spreadsheet lands in the right cells', () => {
   // Excel puts tabs between cells and newlines between rows on the clipboard.
   const { $, dom, PosnicPro } = boot();
@@ -138,9 +150,7 @@ test('a block pasted from a spreadsheet lands in the right cells', () => {
   assert.strictEqual(row(1, 'barcode'), '', 'an empty pasted cell must stay empty');
 });
 
-test('the grid shows name and price only until asked for more', () => {
-  // CSV import already handles a list that exists as a file, with every field.
-  // This page is for typing, where the two things you type are name and price.
+test('the grid opens all columns and allows collapsing them', () => {
   const { $, PosnicPro } = boot();
   PosnicPro.bulkitems.showDataTablePage();
 
@@ -151,14 +161,16 @@ test('the grid shows name and price only until asked for more', () => {
   const $row = $('#bulk_rows tr').first();
   assert.strictEqual(shown($row.find('[data-col="name"]')), true);
   assert.strictEqual(shown($row.find('[data-col="selling_price"]')), true);
-  assert.strictEqual(shown($row.find('[data-col="barcode"]')), false);
+  assert.strictEqual(shown($row.find('[data-col="barcode"]')), true);
+  assert.equal($('#bulkitems a').first().attr('href'), '#/items');
 
   PosnicPro.bulkitems.toggleColumns();
-  assert.strictEqual(shown($row.find('[data-col="barcode"]')), true);
+  assert.strictEqual(shown($row.find('[data-col="barcode"]')), false);
 
-  // Rows added after the toggle must match the columns already on screen.
   PosnicPro.bulkitems.addRows(1);
-  assert.strictEqual(shown($('#bulk_rows tr').last().find('[data-col="barcode"]')), true);
+  assert.strictEqual(shown($('#bulk_rows tr').last().find('[data-col="barcode"]')), false);
+  PosnicPro.bulkitems.showDataTablePage();
+  assert.strictEqual(shown($row.find('[data-col="barcode"]')), true);
 });
 
 test('a paste wider than the visible grid opens the rest of it', () => {
@@ -166,6 +178,7 @@ test('a paste wider than the visible grid opens the rest of it', () => {
   // got to check.
   const { $, dom, PosnicPro } = boot();
   PosnicPro.bulkitems.showDataTablePage();
+  PosnicPro.bulkitems.toggleColumns();
   assert.strictEqual(PosnicPro.bulkitems.extraShown, false);
 
   paste($, dom, $('#bulk_rows tr').first().find('[data-col="name"]'),
@@ -180,6 +193,7 @@ test('a paste wider than the visible grid opens the rest of it', () => {
 test('a name-and-price paste leaves the extra columns closed', () => {
   const { $, dom, PosnicPro } = boot();
   PosnicPro.bulkitems.showDataTablePage();
+  PosnicPro.bulkitems.toggleColumns();
 
   paste($, dom, $('#bulk_rows tr').first().find('[data-col="name"]'),
     'Rice 5kg\t480\nSugar 1kg\t45');
@@ -223,6 +237,48 @@ test('saving the grid posts every named row once', () => {
   assert.strictEqual(
     $('#bulk_rows tr').eq(0).find('[data-col="name"]').prop('readonly'), true,
     'saved rows should be locked');
+});
+
+test('Bulk Add ranks category prefixes before other matches as the operator types', () => {
+  const { $, PosnicPro, categories } = boot();
+  categories.push({ id: 'measuring', name: 'Cutting & Measuring' }, { id: 'medicine', name: 'Medicine' });
+  PosnicPro.bulkitems.showDataTablePage();
+  const input = $('#bulk_rows [data-col="category"]').first();
+  const options = () => $('.bulk-category-option').map((_i, option) => option.textContent).get();
+  $('#bulk_rows .bulk-category-toggle').first().trigger('click');
+  assert.deepEqual(options(), ['Grocery', 'Cutting & Measuring', 'Medicine']);
+  input.val('M').trigger('input');
+  assert.deepEqual(options(), ['Medicine', 'Cutting & Measuring']);
+  input.val('me').trigger('input');
+  assert.deepEqual(options(), ['Medicine', 'Cutting & Measuring']);
+});
+
+test('Bulk Add discovers categories added in the same session and resolves pasted names at save', () => {
+  const { $, PosnicPro, sent, categories } = boot();
+  PosnicPro.bulkitems.showDataTablePage();
+  categories.push({ id: '65f000000000000000000002', name: 'Tea & Coffee' });
+  PosnicPro.bulkitems.showDataTablePage();
+  const toggle = $('#bulk_rows .bulk-category-toggle').first();
+  toggle.trigger('click');
+  const menu = $('.bulk-category-menu');
+  assert.deepEqual(menu.find('.bulk-category-option').map((_i, option) => option.textContent).get(), ['Grocery', 'Tea & Coffee']);
+  assert.equal(menu.prop('hidden'), false);
+  assert.equal(toggle.attr('aria-expanded'), 'true');
+  const input = $('#bulk_rows [data-col="category"]').first();
+  assert.equal(input[0].ownerDocument.activeElement, input[0]);
+  input.val('coffee').trigger('input');
+  assert.equal(menu.find('.bulk-category-option').length, 1);
+  menu.find('.bulk-category-option').trigger('click');
+  assert.equal(input.val(), 'Tea & Coffee');
+  assert.equal(toggle.attr('aria-expanded'), 'false');
+
+  categories.push({ id: '65f000000000000000000003', name: 'Biscuits' });
+  const row = $('#bulk_rows tr').first();
+  row.find('[data-col="name"]').val('Butter biscuit');
+  row.find('[data-col="category"]').val('biscuits');
+  PosnicPro.bulkitems.saveAll();
+  assert.equal(sent[0].category_id, categories[2].id);
+  assert.equal(sent[0].category_name, 'Biscuits');
 });
 
 test('a category the shop does not have is reported, not saved as a label', () => {

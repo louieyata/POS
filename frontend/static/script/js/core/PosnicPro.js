@@ -439,7 +439,7 @@ PosnicPro = {
         /* Most of what lands here is the server's own sentence, printed as it
            arrived. say() answers it in this language when it knows it, and
            hands back the same English when it does not. */
-        $.toast({
+        return $.toast({
             heading: heading,
             text: PosnicPro.i18n.say(text),
             position: position,
@@ -2811,6 +2811,7 @@ PosnicPro = {
         PosnicPro.searchEnabled = PosnicPro.aclLoaded() && !cashier;
         $('#posnic-header-search, .mobile-search-item').prop('hidden', !PosnicPro.searchEnabled);
         if (!PosnicPro.searchEnabled) PosnicPro.palette?.close();
+        PosnicPro.keyboardShortcuts?.updateAccess();
         $('[data-module]').each(function () {
             PosnicPro.ACLApply(this);
         });
@@ -3131,20 +3132,8 @@ PosnicPro = {
         $('#li_quotes').toggle(on('quotes_enable'));
         $('#li_invoices').toggle(on('invoices_enable'));
         $('#manage_li_credit').toggle(on('module_credit_enable'));
-        /*
-         * Customer Dues on the dashboard follows the same switch.
-         *
-         * A shop that never sells on account cannot have dues, so the panel
-         * could only ever say "No customer owes money right now" - which reads
-         * as a feature that is broken rather than one the shop does not use.
-         *
-         * Best Selling takes the whole row when it goes, rather than sitting at
-         * two thirds width beside a gap.
-         */
         var creditOn = on('module_credit_enable');
         if (!creditOn) $('.sale-customer-account').empty().hide();
-        $('#dashboard_dues_col').toggle(creditOn);
-        $('#dashboard_best_col').toggleClass('col-md-8', creditOn).toggleClass('col-md-12', !creditOn);
         $('#manage_li_marketingmodule').toggle(on('module_marketing_enable'));
         $('#manage_li_messagingmodule').toggle(on('module_messaging_enable'));
         /* Each channel's entry follows its own feature switch. module_channels_enable
@@ -6010,6 +5999,10 @@ PosnicPro.demoSamples = {
     /** Shown only while there is something to say. Never throws. */
     load: function (done) {
         var self = PosnicPro.demoSamples;
+        if (!PosnicPro.aclLoaded() || typeof hasPosnicLoginContext !== 'function' || !hasPosnicLoginContext()) {
+            if (done) { done(null); }
+            return;
+        }
         if (self._asked) { if (done) { done(self._status); } return; }
         self._asked = true;
         PosnicPro.get({ url: 'items/demo/status', data: '' }, function (response) {
@@ -6017,6 +6010,7 @@ PosnicPro.demoSamples = {
             if (done) { done(self._status); }
             self.paint();
         }, function () {
+            self._asked = false;
             /* No answer means no claim: a shop is never told it has samples
                on the strength of a request that failed. */
             self._status = { on: false, total: 0, counts: {} };
@@ -6372,11 +6366,12 @@ $('.custom_report_search_input').on('keyup', function (event) {
  * that space: draggable, readable, and carrying the brand rather than "Posnic"
  * regardless of who the shop is.
  *
- * Only runs inside the desktop app. A shop opened in a browser has a real
- * title bar already and must not get a second one.
+ * Only the main desktop shop window uses this title bar. Secondary windows
+ * use native window controls.
  */
 (function desktopTitlebar() {
-    if (navigator.userAgent.indexOf('Electron') === -1) return;
+    var shopAPI = window.electronAPI && window.electronAPI.install;
+    if (!shopAPI || !shopAPI.isMainShopWindow) return;
     document.documentElement.classList.add('is-electron');
 
     $(function () {
@@ -6395,8 +6390,7 @@ $('.custom_report_search_input').on('keyup', function (event) {
          */
         var label = document.createElement('span');
         bar.appendChild(label);
-        var shopAPI = window.electronAPI && window.electronAPI.install;
-        if (shopAPI && shopAPI.currentShop) {
+        if (shopAPI.currentShop) {
             shopAPI.currentShop().then(function (shop) {
                 if (!shop.multiple) return;
                 var name = document.createElement('strong');

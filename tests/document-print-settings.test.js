@@ -323,3 +323,53 @@ test('an unreadable preferences file is not replaced with defaults on printer sa
   assert.equal(h['printer:save-document-settings']({}, initial()).success, false);
   assert.equal(fs.readFileSync(file, 'utf8'), '{interrupted');
 });
+
+test('Print sample works with legacy branch settings and uses the unsaved printer mode', async (t) => {
+  const p = page(t);
+  p.w.eval(read('api/src/helpers/receipt-design.js'));
+  p.w.eval(read('frontend/static/script/js/core/receipt-designer.js'));
+  p.w.eval(read('api/src/helpers/sale-payment-summary.js'));
+  let resolvePrint;
+  const submitted = new Promise(resolve => { resolvePrint = resolve; });
+  p.w.electronAPI.printer.print = async (html, options) => {
+    resolvePrint({ html, options });
+    return { success: true };
+  };
+  await p.settings.mount({ branch_name: 'Legacy Shop' });
+  const row = p.$('[data-profile="sales"]');
+  row.find('[data-setting="mode"]').val('fast');
+  row.find('[data-print-test]').trigger('click');
+  const result = await Promise.race([submitted, new Promise((_, reject) => {
+    setImmediate(() => reject(new Error(p.$('[data-print-status]').text())));
+  })]);
+  assert.match(result.html, /Sample item/);
+  assert.equal(result.options.printerName, 'Counter');
+  assert.equal(result.options.pageSize, '80mm');
+  assert.ok(result.options.fastReceiptLines.length > 0);
+});
+
+test('checkout uses the drawer test command once after receipt submission when opted in', async (t) => {
+  const p = page(t), actions = [];
+  p.w.eval(read('api/src/helpers/receipt-design.js'));
+  p.w.eval(read('frontend/static/script/js/core/receipt-designer.js'));
+  p.w.PosnicPro.afterPrint = () => {};
+  p.w.PosnicPro.alert = (_type, message) => assert.fail(message);
+  p.w.PosnicPro.syncPrinterPreferences = () => assert.fail('Named print targets need no preference refresh');
+  p.w.electronAPI.printer.print = async () => { actions.push('print'); return { success: true }; };
+  let config = { printerName: '', pin: 1 };
+  p.w.electronAPI.cashDrawer = {
+    loadConfig: async () => config,
+    openViaPrinter: async (printer, pin) => { actions.push([printer, pin]); return { success: true }; },
+  };
+  const engine = p.w.PosnicPro.receiptDesigner;
+  const sale = { branch_name: 'Shop', items_total: 12 };
+  await engine.printSale(sale, undefined, false, { openDrawer: true });
+  await new Promise(setImmediate);
+  assert.deepEqual(actions, ['print']);
+  config = { ...config, autoOpenOnSale: true };
+  await engine.printSale(sale, undefined, false, { openDrawer: true });
+  await new Promise(setImmediate);
+  assert.deepEqual(actions, ['print', 'print', ['Counter', 1]]);
+  await engine.printSale(sale);
+  assert.deepEqual(actions, ['print', 'print', ['Counter', 1], 'print']);
+});

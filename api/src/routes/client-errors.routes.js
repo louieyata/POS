@@ -94,6 +94,8 @@ router.get('/recent', (req, res) => {
   res.type('text/plain').send(ring.length ? ring.join('\n') : '(nothing reported yet)');
 });
 
+router.head('/', (_req, res) => res.status(204).end());
+
 router.post('/', (req, res) => {
   try {
     const now = Date.now();

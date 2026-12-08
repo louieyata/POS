@@ -35,6 +35,14 @@ const bound = {
 };
 
 router.use(protect);
+router.get(
+  '/current/keyboard-shortcuts',
+  branchesController.keyboardShortcuts.bind(branchesController)
+);
+router.put(
+  '/current/keyboard-shortcuts',
+  branchesController.keyboardShortcuts.bind(branchesController)
+);
 router.get('/:id/signature', branchesController.getSignature.bind(branchesController));
 router.put('/:id/signature', branchesController.saveSignature.bind(branchesController));
 

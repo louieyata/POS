@@ -1,10 +1,6 @@
 /*
- * No charts. Anywhere. Owner order, 2026-08-26: "delete all chart related
- * code" - after the iPhone tab-kill saga (amCharts relayout-per-resize,
- * OWNER_QUEUE rows 193-200) the decision moved from "no charts on mobile"
- * to none at all. The libraries, the PosnicPro.chart namespace, the lazy
- * chunks and the vendor shelf are gone; this pins the door shut so a
- * future feature cannot quietly wheel one back in.
+ * Dashboard charts use a single local Chart.js bundle. Keep the former
+ * chart stacks and shared chart namespace out of the frontend.
  */
 
 const test = require('node:test');
@@ -28,7 +24,7 @@ function walk(dir, out) {
   return out;
 }
 
-test('no chart library is referenced anywhere in frontend source', () => {
+test('former chart libraries are absent from frontend source', () => {
   const needles = /am4core|am4charts|am4themes|ApexCharts|c3\.generate|new Chartist|Morris\.|\$\.plot\(/;
   const hits = [];
   for (const f of walk(FRONTEND, [])) {
@@ -38,10 +34,10 @@ test('no chart library is referenced anywhere in frontend source', () => {
     }
   }
   assert.deepStrictEqual(hits, [],
-    'chart library reference found - the owner ordered every chart removed: ' + hits.join(', '));
+    'former chart library reference found: ' + hits.join(', '));
 });
 
-test('the chart vendor directories stay deleted', () => {
+test('the former chart vendor directories stay deleted', () => {
   const banned = [
     'static/script/js/plugins/amcharts',
     'static/script/js/plugins/apexcharts',

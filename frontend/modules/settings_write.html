@@ -971,11 +971,17 @@
 <div class="config-embedded-page" id="expenses">
     <!-- Start Containerbar -->
     <div id="containerbar">
+        <div class="cashbook-heading d-flex flex-wrap align-items-center justify-content-between mb-2">
+            <h4 class="page-title break_title mb-0"><lang class="lang_expense_title">Cash Book</lang></h4>
+            <a data-module="expense" data-access="write" href="#/expenses/new"
+               data-search-aliases="Add Expense|New Entry|Record Expense"
+               onclick="PosnicPro.expenses.addExpensesButton();" class="btn btn-primary add_new_tooltip">
+                <i class="feather icon-plus mr-2" aria-hidden="true"></i>
+                <lang class="lang_new_expense">New Expense</lang>
+            </a>
+        </div>
         <div class="breadcrumbbar crumbbar_padding">
             <div class="row align-items-center row_filter">
-                <div class="col-lg-2 col-xl-2">
-                    <h4 class="page-title break_title"><lang class="lang_expense_title">Cash Book</lang></h4>
-                </div>  
                 <div class="col-md-8 col-lg-8 show-button-action"></div>                  
                 <div class="col-lg-3 col-xl-2 hide-button-action tb_filter" style="display:none;">
                     <div id="view_expenses_daterange" class="form-control pull-right daterange-timepicker-all daterange-style date-align">
@@ -1016,10 +1022,6 @@
                         <button type="button" class="btn btn-round btn-primary-rgba click-action-button adjuce_left" data-toggle="tooltip" title="Filter" data-t-title="lang_filter">
                             <i class="feather icon-filter" aria-hidden="true"></i>
                         </button>
-                        <a data-module="expense" data-access="write" href='#/expenses/new' onClick="PosnicPro.expenses.addExpensesButton();" class="btn btn-primary-rgba dash_sale_count add_new_tooltip" data-toggle="tooltip" title="New Entry" data-t-title="lang_new_entry">
-                            <i class="feather icon-plus mr-2"></i>
-                            <lang class="lang_addvariant_title">New</lang>
-                        </a>                       
                     </div>
                 </div>                        
             </div> 
@@ -1111,12 +1113,9 @@
                                     -->
                                     <i class="feather icon-inbox" style="font-size:56px; opacity:.25;"></i>
                                     <p style="margin:14px 0 4px; font-size:16px; font-weight:600;"><lang class="lang_no_expenses_yet">No expenses yet</lang></p>
-                                    <p class="text-muted" style="margin:0 0 18px; font-size:13px;">
-                                        <lang class="lang_add_your_first_expense_with_the_new_button">Add your first expense with the New button above.</lang>
-                                    </p>
                                     <a data-module="expense" data-access="write" href="javascript:void(0)"
                                        class="sale_color" style="font-size:13px;" onclick="PosnicPro.importTableFile('expenses');">
-                                        <lang class="lang_or_import_expenses_from_a_csv_file">or import expenses from a CSV file</lang>
+                                        <lang class="lang_import">Import</lang>
                                     </a>
                                 </div>
                                 <div class="expense_norecord col-sm-6 col-md-12 col-lg-12" style="display:none;">
@@ -4617,6 +4616,29 @@
                         
 
                         <!-- General Tab Start -->
+                        <section class="tab-pane fade" id="v-pills-keyboard" role="tabpanel"
+                            aria-labelledby="manage_sec_keyboard">
+                            <div class="card">
+                                <div class="card-body">
+                                    <h4><lang class="lang_keyboard_shortcuts">Keyboard Shortcuts</lang></h4>
+                                    <p>These shortcuts apply to this branch. Select a field and press your key combination.</p>
+                                    <p id="keyboard_shortcuts_status" role="status"></p>
+                                    <button type="button" class="btn btn-outline-secondary mb-3" id="keyboard_shortcuts_retry" hidden>Retry loading shortcuts</button>
+                                    <form id="keyboard_shortcuts_form" aria-describedby="keyboard_shortcuts_status">
+                                        <fieldset disabled>
+                                            <div class="form-check mb-3">
+                                                <input class="form-check-input" type="checkbox" id="keyboard_shortcuts_enabled"
+                                                    data-search-aliases="enable hotkeys|custom key bindings">
+                                                <label class="form-check-label" for="keyboard_shortcuts_enabled">Enable custom shortcuts</label>
+                                            </div>
+                                            <div id="keyboard_shortcuts_bindings"></div>
+                                            <button type="submit" class="btn btn-primary"><lang class="lang_save_title">Save</lang></button>
+                                            <button type="button" id="keyboard_shortcuts_reset" class="btn btn-outline-secondary">Restore preset</button>
+                                        </fieldset>
+                                    </form>
+                                </div>
+                            </div>
+                        </section>
                         <div class="tab-pane fade show active" id="v-pills-general" role="tabpanel"
                             aria-labelledby="v-pills-general-tab">
                                                         <form class="form-validate" method="post" name="tax_discount_add" id="tax_discount_add">
@@ -4651,7 +4673,7 @@
                                                     <legend class="h6"><lang class="lang_after_payment">After payment</lang></legend>
                                                     <label for="sale_redirect_seconds"><lang class="lang_sale_redirect_seconds">Return to New Sale after (seconds)</lang></label>
                                                     <input class="form-control" style="max-width:180px" type="number" id="sale_redirect_seconds" name="sale_redirect_seconds" min="0" max="300" step="1" required aria-describedby="sale_redirect_help">
-                                                    <small id="sale_redirect_help" class="form-text text-muted"><lang class="lang_sale_redirect_help">0 = immediately. Applies after a successful sale. Receipt printing continues. Click the completion panel to pause a countdown.</lang></small>
+                                                    <small id="sale_redirect_help" class="form-text text-muted"><lang class="lang_sale_redirect_help">The sale confirmation stays visible for at least 2 seconds before auto-return. Receipt printing continues. Click the confirmation to pause the countdown.</lang></small>
                                                 </fieldset>
 <fieldset class="border rounded p-3 mb-4">
                                                     <legend class="h6"><lang class="lang_sales_item_search">Sales item search</lang></legend>

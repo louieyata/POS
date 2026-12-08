@@ -83,4 +83,83 @@ function reportSaleTax() {
   };
 }
 
-module.exports = { reportableSales, reportSaleTotal, reportSaleTax, remainingSaleTotal };
+// The bill's tax is the remaining tax after a return. Older records may
+// have only a legacy tax field or the item's allocated tax.
+function reportProfitTax() {
+  return {
+    $convert: {
+      input: { $ifNull: ['$tax', '$sales_tax', reportSaleTax()] },
+      to: 'double',
+      onError: 0,
+      onNull: 0,
+    },
+  };
+}
+
+function reportSaleCost() {
+  const cost = { $ifNull: ['$total_companyprice', '$sales_total_company_price'] };
+  return {
+    $convert: {
+      input: { $cond: [{ $isArray: cost }, { $arrayElemAt: [cost, 0] }, cost] },
+      to: 'double',
+      onError: 0,
+      onNull: 0,
+    },
+  };
+}
+
+function reportSaleMissingCost() {
+  const number = (input, fallback = 0) => ({
+    $convert: { input, to: 'double', onError: fallback, onNull: fallback },
+  });
+  return {
+    $or: [
+      { $and: [{ $gt: [reportSaleTotal(), 0] }, { $lte: [reportSaleCost(), 0] }] },
+      {
+        $anyElementTrue: [
+          {
+            $map: {
+              input: { $cond: [{ $isArray: '$items' }, '$items', []] },
+              as: 'line',
+              in: {
+                $and: [
+                  { $gt: [number({ $ifNull: ['$$line.item_quantity', '$$line.quantity'] }, 1), 0] },
+                  {
+                    $lte: [
+                      number({ $ifNull: ['$$line.company_price_total', '$$line.company_price'] }),
+                      0,
+                    ],
+                  },
+                ],
+              },
+            },
+          },
+        ],
+      },
+    ],
+  };
+}
+
+function reportProfitSalesGroup(id) {
+  return {
+    _id: id,
+    revenue: { $sum: reportSaleTotal() },
+    tax: { $sum: reportProfitTax() },
+    cogs: { $sum: reportSaleCost() },
+    missingCost: { $sum: { $cond: [reportSaleMissingCost(), 1, 0] } },
+  };
+}
+
+function reportProfitCostReliable({ missingCost = 0 }) {
+  return missingCost === 0;
+}
+
+module.exports = {
+  reportableSales,
+  reportSaleTotal,
+  reportSaleTax,
+  remainingSaleTotal,
+  reportProfitSalesGroup,
+  reportSaleMissingCost,
+  reportProfitCostReliable,
+};

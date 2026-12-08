@@ -258,86 +258,143 @@ describe('DashboardModel — sumCollectionField()', () => {
 describe('DashboardModel — getProfitSummaryModel()', () => {
   const range = { starting_date: '2026-01-01', ending_date: '2026-01-31', filter: 'month' };
 
-  test('computes gross/net profit, margin and cash flow from the period totals', async () => {
-    // revenue, COGS, returns, purchases, expenses - keyed by collection.field.
-    const sums = {
-      'sales.items_total': 1000,
-      'sales.total_companyprice': 600,
-      'sales.items_return_total': 50,
-      'receivings.items_total': 400,
-      'expenses.amount': 150,
-    };
+  test('deducts tax before calculating gross/net profit and preserves the cash flow basis', async () => {
     jest
       .spyOn(dm, 'sumCollectionField')
-      .mockImplementation((coll, _m, field) => Promise.resolve(sums[`${coll}.${field}`] || 0));
-    // Two countDocuments calls: total sales, then sales with no recorded cost.
+      .mockImplementation(async (coll) => (coll === 'receivings' ? 400 : 150));
     jest.spyOn(dm, 'getCollection').mockResolvedValue({
-      countDocuments: jest.fn().mockResolvedValueOnce(12).mockResolvedValueOnce(0),
+      aggregate: jest
+        .fn()
+        .mockReturnValue({
+          toArray: async () => [
+            { revenue: 1100, tax: 100, cogs: 600, returns: 50, salesCount: 12, missingCost: 0 },
+          ],
+        }),
     });
 
     const r = await dm.getProfitSummaryModel(range);
 
-    expect(r.status).toBe(true);
-    expect(r.data.revenue).toBe(1000);
-    expect(r.data.cogs).toBe(600);
-    expect(r.data.gross_profit).toBe(400); // revenue - COGS
-    expect(r.data.expenses).toBe(150);
-    expect(r.data.net_profit).toBe(250); // gross - expenses
-    expect(r.data.purchases).toBe(400);
-    expect(r.data.cash_flow).toBe(450); // revenue - purchases - expenses
-    expect(r.data.margin_percent).toBe(25); // 250/1000
-    expect(r.data.sales_count).toBe(12);
-    // Every sale had a recorded cost and cost <= revenue: fully trustworthy.
-    expect(r.data.cost_missing_sales).toBe(0);
-    expect(r.data.cost_coverage).toBe(100);
-    expect(r.data.cost_reliable).toBe(true);
+    expect(r).toMatchObject({
+      status: true,
+      data: {
+        revenue: 1100,
+        sales_tax: 100,
+        net_sales: 1000,
+        cogs: 600,
+        gross_profit: 400,
+        expenses: 150,
+        net_profit: 250,
+        purchases: 400,
+        cash_flow: 550,
+        margin_percent: 25,
+        sales_count: 12,
+        cost_missing_sales: 0,
+        cost_coverage: 100,
+        cost_reliable: true,
+      },
+    });
   });
 
   test('margin is 0 with no revenue, and never divides by zero', async () => {
     jest.spyOn(dm, 'sumCollectionField').mockResolvedValue(0);
-    jest
-      .spyOn(dm, 'getCollection')
-      .mockResolvedValue({ countDocuments: jest.fn().mockResolvedValue(0) });
+    jest.spyOn(dm, 'getCollection').mockResolvedValue({
+      aggregate: jest.fn().mockReturnValue({ toArray: async () => [] }),
+    });
     const r = await dm.getProfitSummaryModel(range);
     expect(r.data.margin_percent).toBe(0);
     expect(r.data.net_profit).toBe(0);
   });
 
-  test('marks profit unreliable when some sales have no recorded cost', async () => {
-    const sums = {
-      'sales.items_total': 1000,
-      'sales.total_companyprice': 300,
-      'receivings.items_total': 0,
-      'expenses.amount': 0,
+  test('profit trend uses the scoped date range and leaves missing costs as gaps', async () => {
+    dm.timeZone = 'Asia/Manila';
+    const salesMatch = {
+      branch_id: 'branch',
+      date: { $gte: new Date('2026-01-01T00:00Z'), $lte: new Date('2026-01-01T03:00Z') },
     };
-    jest
-      .spyOn(dm, 'sumCollectionField')
-      .mockImplementation((coll, _m, field) => Promise.resolve(sums[`${coll}.${field}`] || 0));
-    jest.spyOn(dm, 'getCollection').mockResolvedValue({
-      countDocuments: jest.fn().mockResolvedValueOnce(10).mockResolvedValueOnce(4), // 4 of 10 have no cost
+    const expenseMatch = { ...salesMatch };
+    const sales = jest.fn().mockReturnValue({
+      toArray: async () => [
+        { _id: '2026-01-01 08', revenue: 100, tax: 10, cogs: 50, missingCost: 0 },
+        { _id: '2026-01-01 10', revenue: 20, cogs: 0, missingCost: 1 },
+      ],
     });
-    const r = await dm.getProfitSummaryModel(range);
-    expect(r.data.cost_missing_sales).toBe(4);
-    expect(r.data.cost_coverage).toBe(60);
-    expect(r.data.cost_reliable).toBe(false);
+    const expenses = jest
+      .fn()
+      .mockReturnValue({ toArray: async () => [{ _id: '2026-01-01 08', total: 10 }] });
+    jest.spyOn(dm, 'getCollection').mockImplementation(async (name) => ({
+      aggregate: name === 'sales' ? sales : expenses,
+    }));
+
+    const points = await dm.getProfitTrend('day', salesMatch, expenseMatch, true, Math.round);
+
+    expect(sales.mock.calls[0][0][0]).toEqual({ $match: salesMatch });
+    expect(expenses.mock.calls[0][0][0]).toEqual({ $match: expenseMatch });
+    expect(points).toEqual([
+      { label: '08:00', sales: 100, net_sales: 90, cogs: 50, gross: 40, expenses: 10, net: 30 },
+      { label: '09:00', sales: 0, net_sales: 0, cogs: 0, gross: 0, expenses: 0, net: 0 },
+      { label: '10:00', sales: 20, net_sales: 20, cogs: null, gross: null, expenses: 0, net: null },
+      { label: '11:00', sales: 0, net_sales: 0, cogs: 0, gross: 0, expenses: 0, net: 0 },
+    ]);
+    const withoutCashbook = await dm.getProfitTrend(
+      'day',
+      salesMatch,
+      expenseMatch,
+      false,
+      Math.round
+    );
+    expect(withoutCashbook[0].net).toBe(40);
+    expect(withoutCashbook[0].expenses).toBe(10);
   });
 
-  test('marks profit unreliable when recorded cost exceeds sales', async () => {
-    const sums = {
-      'sales.items_total': 5000,
-      'sales.total_companyprice': 6000, // cost above sales - implausible, likely bad data
-      'receivings.items_total': 0,
-      'expenses.amount': 0,
-    };
-    jest
-      .spyOn(dm, 'sumCollectionField')
-      .mockImplementation((coll, _m, field) => Promise.resolve(sums[`${coll}.${field}`] || 0));
+  test('withholds incomplete profit and only resolves sale links for users who can read sales', async () => {
+    const doc = { _id: '5f0000000000000000000001', sales_id: 'S-1' };
+    const find = jest.fn().mockReturnValue({
+      sort: () => ({ limit: () => ({ toArray: async () => [doc] }) }),
+    });
+    jest.spyOn(dm, 'sumCollectionField').mockResolvedValue(0);
     jest.spyOn(dm, 'getCollection').mockResolvedValue({
-      countDocuments: jest.fn().mockResolvedValueOnce(8).mockResolvedValueOnce(0), // none missing, but cost > sales
+      find,
+      aggregate: jest
+        .fn()
+        .mockReturnValue({
+          toArray: async () => [
+            { revenue: 1000, tax: 100, cogs: 300, salesCount: 10, missingCost: 4 },
+          ],
+        }),
+    });
+    jest.spyOn(dm, 'getProfitTrend').mockResolvedValue([]);
+
+    const restricted = await dm.getProfitSummaryModel(range, { trend: true });
+    expect(restricted.data).toMatchObject({
+      cost_missing_sales: 4,
+      cost_coverage: 60,
+      cost_reliable: false,
+      gross_profit: null,
+      net_profit: null,
+      cost_issues: [],
+    });
+    expect(find).not.toHaveBeenCalled();
+
+    const permitted = await dm.getProfitSummaryModel(range, { trend: true, canViewSales: true });
+    expect(permitted.data.cost_issues).toEqual([doc]);
+    expect(find.mock.calls[0][0]).toMatchObject({
+      $expr: expect.any(Object),
+      date: expect.any(Object),
+    });
+  });
+
+  test('shows a loss when recorded cost exceeds sales and costs are complete', async () => {
+    jest.spyOn(dm, 'sumCollectionField').mockResolvedValue(0);
+    jest.spyOn(dm, 'getCollection').mockResolvedValue({
+      aggregate: jest
+        .fn()
+        .mockReturnValue({ toArray: async () => [{ revenue: 5000, cogs: 6000, missingCost: 0 }] }),
     });
     const r = await dm.getProfitSummaryModel(range);
     expect(r.data.cost_missing_sales).toBe(0);
-    expect(r.data.cost_reliable).toBe(false);
+    expect(r.data.cost_reliable).toBe(true);
+    expect(r.data.gross_profit).toBe(-1000);
+    expect(r.data.net_profit).toBe(-1000);
   });
 });
 
@@ -840,10 +897,8 @@ describe('DashboardModel — getOverviewModel()', () => {
     jest.spyOn(dm, 'getLowStockSummary').mockResolvedValue({ count: 3, items: [] });
     jest.spyOn(dm, 'getProfitSummaryModel').mockResolvedValue({
       status: true,
-      data: { net_profit: 250, purchases: 400, expenses: 150 },
+      data: { net_profit: 250, purchases: 400, expenses: 150, sales_tax: 50 },
     });
-    // The only real sumCollectionField call left is the KPI tax total.
-    jest.spyOn(dm, 'sumCollectionField').mockResolvedValue(50);
 
     const r = await dm.getOverviewModel(range, { financials: true });
     expect(r.status).toBe(true);
@@ -852,8 +907,13 @@ describe('DashboardModel — getOverviewModel()', () => {
     expect(r.data.paymentMix[0]).toEqual({ mode: 'Cash', pct: 70, amount: 700 });
     expect(r.data.topItems).toHaveLength(1);
     expect(r.data.lowStock.count).toBe(3);
-    expect(r.data.profit).toEqual({ net_profit: 250, purchases: 400, expenses: 150 });
-    // The six KPI tiles: sales/purchase/expenses reused, tax summed, cash/UPI
+    expect(r.data.profit).toEqual({
+      net_profit: 250,
+      purchases: 400,
+      expenses: 150,
+      sales_tax: 50,
+    });
+    // The six KPI tiles: sales/purchase/expenses and tax reused, cash/UPI
     // split from the payment mix (Card counts as neither cash nor UPI).
     expect(r.data.kpis).toMatchObject({
       total_sales: 300,

@@ -2029,7 +2029,7 @@ PosnicPro.sales = {
         }
         PosnicPro.sales.customerViewDisplay();
     },
-    openTenderModel: function (methodsReady, focusTender) {
+    openTenderModel: function (methodsReady) {
         if (!PosnicPro.sales.paymentOnlyMode && PosnicPro.sales.saleProcess !== 'KOT' && PosnicPro.saleExtensions?.dispatch('checkout')) return;
 
         // Load methods from this till's API each time. Startup may still be
@@ -2047,7 +2047,7 @@ PosnicPro.sales = {
                 if (!response || response.type !== 'success' || !Array.isArray(response.data)) { failMethods(); return; }
                 PosnicPro.configPaymentType = response.data.map(function (row) { return { payment_value: row.payment_value, enabled: row.enabled !== false }; });
                 if (window.location.hash !== paymentRoute || PosnicPro.sales.editSaleId !== paymentSale) return;
-                PosnicPro.sales.openTenderModel(true, focusTender);
+                PosnicPro.sales.openTenderModel(true);
             }, failMethods);
             return;
         }
@@ -2195,6 +2195,8 @@ PosnicPro.sales = {
             $('.cancel-save-hide-show').show();
         }
         $('#newsalespage').hide();
+        PosnicPro.sales.completionToast?.reset();
+        PosnicPro.sales.completionToast = null;
         PosnicPro.sales.saleDoneTimer.stop();
         $('#tendered_subtotal').text($('#sales_new_subtotal').text());
         $('#tendered_discount').text($('#discount_sale_amount').text());
@@ -2513,7 +2515,20 @@ PosnicPro.sales = {
             $('.tables-list-hide-show').show();
             $('#infobar-settings-sidebar-tender-details').show();
             if (PosnicPro.askposnic) PosnicPro.askposnic.checkoutPaymentReady();
-            if (focusTender) $('#tendered_amount').focus();
+            PosnicPro.sales.focusTenderPayment(enableMulti || isKotPaymentOnlyFlow);
+        }
+    },
+    focusTenderPayment: function (choosePaymentMethod) {
+        var tender = $('#tendered_amount:visible:enabled:not([readonly])');
+        var paymentControls = $('#payment_id');
+        paymentControls.find('label.btn-payment-mode').each(function () {
+            if ($(this).find('input:visible:enabled').length === 0) this.tabIndex = 0;
+        });
+        var paymentControl = paymentControls.find('input:visible:enabled').first();
+        if (!paymentControl.length) paymentControl = paymentControls.find('label[tabindex="0"]:visible, button:visible:enabled, a:visible').first();
+        if (!$('.modal.show:visible, .swal2-modal:visible').length) {
+            (tender.length && !choosePaymentMethod
+                ? tender : paymentControl.length ? paymentControl : $('.tender-close-button:visible')).first().focus();
         }
     },
     paymentMethodEnabled: function (name) {
@@ -4319,6 +4334,7 @@ PosnicPro.sales.addSale = {
         var partial_check = (partial_check_value === 'true' || partial_check_value === 'Partial') ? 'true' : 'false';
         var partial = $('#Partial_amount').val();
         let payments = PosnicPro.sales.getPaymentObject();
+        var cashTendered = $('#unpaid_payment_toggle').is(':checked') && Number(payments.Cash) > 0;
         
         // Final validation: Check if multipayment total exceeds Pay amount
         if (PosnicPro.local.get('enable_multi_payment') === 'enable') {
@@ -4560,7 +4576,12 @@ PosnicPro.sales.addSale = {
                 PosnicPro.alert('error', error.message);
                 return;
             }
+            var saveStatus = $('#sale_save_status');
+            var changeDue = $('#tendered_amount').is(':visible') && $('#tendered_payment_method').text().trim() ===
+                PosnicPro.i18n.t('lang_cash_title', 'Cash') ? $('#tendered_balance').text().trim() : '';
+            saveStatus.text(PosnicPro.i18n.t('lang_saving', 'Saving…'));
             PosnicPro.post(params, function (response) {
+                saveStatus.empty();
                 // ✅ Clear submission flag
     PosnicPro.sales.submissionInProgress = false;
                 if (response.type === 'success') {
@@ -4627,8 +4648,12 @@ PosnicPro.sales.addSale = {
                     var askPrint = PosnicPro.askposnic && PosnicPro.askposnic.checkout && PosnicPro.askposnic.checkout.print === true;
                     if (PosnicPro.askposnic) PosnicPro.askposnic.checkout = null;
                     $('#ask_checkout_payment').remove();
-                    if (PosnicPro.sales.saleProcess !== 'KOT' && (PosnicPro.sales.parkedMenu.printEnabled(response.data.print) || askPrint)) {
-                        PosnicPro.sales.view.printSale(response.data.sales_id, 'sale');
+                    if (PosnicPro.sales.saleProcess !== 'KOT' && !response.data.duplicate) {
+                        if (PosnicPro.sales.parkedMenu.printEnabled(response.data.print) || askPrint) {
+                            PosnicPro.sales.view.printSale(response.data.sales_id, 'sale', false, null, { openDrawer: cashTendered });
+                        } else if (cashTendered && PosnicPro.receiptDesigner) {
+                            void PosnicPro.receiptDesigner.openSaleDrawer();
+                        }
                     }
                     if (isKotNewSale && PosnicPro.kotPrint) PosnicPro.kotPrint.afterSave(response.data.sales_id);
                     if (response.data.mail === true && $('#sales_new_customer_email').val() !== "") {
@@ -4645,12 +4670,15 @@ PosnicPro.sales.addSale = {
                     $('#Partial_amount').val('');
                     loader.find(".loadingSpinner:first").remove();
 
-                        PosnicPro.sales.setDefaults();
+                    var confirmation = [PosnicPro.i18n.t('lang_sale_saved', 'Sale saved')];
+                    if (response.data.sale_number) confirmation.push('#' + response.data.sale_number);
+                    if (changeDue) confirmation.push(PosnicPro.i18n.t('lang_return_balance', 'Return balance') + ' ' + changeDue);
+                    PosnicPro.sales.setDefaults(confirmation.join(' · '));
                     PosnicPro.sales.customerViewDisplay();
                     PosnicPro.stocklogs.viewLowStockDashboard();
                     PosnicPro.sales.recentMenu.recentSalesTabDetails();
                     $('#customer_current_balance').val(response.data.customer_balance);
-                    PosnicPro.alert(response.type, response.message);
+                    if (PosnicPro.sales.saleProcess === 'KOT') PosnicPro.alert(response.type, response.message);
                     if (PosnicPro.sales.saleProcess === 'KOT' &&
                         !(PosnicPro.kotorder && PosnicPro.kotorder.editSaleId)) {
                         // Refresh KOT data to show updated table list
@@ -4669,6 +4697,7 @@ PosnicPro.sales.addSale = {
                     PosnicPro.alert(response.type, response.message);
                 }
             }, function (xhr) {
+                saveStatus.empty();
                 loader.find(".loadingSpinner").remove();
                 if (PosnicPro.businessApproval && PosnicPro.businessApproval.failed(xhr)) return;
                 // ✅ Clear submission flag and re-enable button on error
@@ -7615,7 +7644,7 @@ PosnicPro.sales.setSaleDefaults = function () {
     }
 };
 
-PosnicPro.sales.setDefaults = function () {
+PosnicPro.sales.setDefaults = function (confirmation) {
 
     // Successful checkout calls this directly, without clear.cartItems.
     // A new customer's bill must not inherit the previous sale's charges.
@@ -7701,9 +7730,18 @@ PosnicPro.sales.setDefaults = function () {
     var imgHeight = $(window).height() - 500;
     $('.sales-cart-image').height(imgHeight);
     db.customerDisplay.where("clear").equals("yes").delete();
-    $('.salesBalanceAmount,#newsalespage').show();
+    $('.salesBalanceAmount').show();
     $('#sales_save_button,#tenderpage,.cancel-save-hide-show').hide();
-    PosnicPro.sales.saleDoneTimer.start();
+    PosnicPro.sales.saleDoneTimer.stop();
+    $('#newsalespage').toggle(Boolean(confirmation));
+    $('#sale_saved_details').text(confirmation || '');
+    PosnicPro.sales.completionToast?.reset();
+    PosnicPro.sales.completionToast = null;
+    if (confirmation) {
+        PosnicPro.sales.completionToast = PosnicPro.alert('success', $('<span>').text(confirmation).html(), false);
+        $('#sale_saved_details').trigger('focus');
+        PosnicPro.sales.saleDoneTimer.start();
+    }
 };
 
 // Wrapper used by routes/settings to fully clear the current sale,
@@ -7826,6 +7864,11 @@ PosnicPro.sales.renderTilePages = function (container, tiles, remote) {
         pager.toggleClass('d-none', remote ? remote.offset === 0 && remote.nextOffset === null : tiles.length <= size);
         var shelf = container.closest('#sales_new_productList,#sales_new_categoryList');
         shelf.each(PosnicPro.sales.fitShelf).scrollTop(0);
+        var productPane = grid.closest('#items_view_hide')[0];
+        if (productPane && productPane.scrollTop > 0) {
+            var gridTop = grid[0].getBoundingClientRect().top - productPane.getBoundingClientRect().top;
+            productPane.scrollTop += Math.min(0, gridTop);
+        }
         PosnicPro.sales.itemsMenu.clickEffect();
     }
     previous.on('click', function () { if (remote) { previous.add(next).each(function () { $(this).data('was-disabled', this.disabled).prop('disabled', true); }); remote.load(Math.max(0, remote.offset - size)); return; } if (page > 0) { page--; draw(); } });
@@ -11384,7 +11427,7 @@ if (!PosnicPro.sales._sharedBarcodeEnterBound) {
                 !$('.salesBalanceAmount .custom_balance').is(':visible') ||
                 !$('#sales_new_items_tbody tr[id^="touch_row_"]').length ||
                 $('.modal.show:visible, .swal2-modal:visible').length) { return; }
-            PosnicPro.sales.openTenderModel(false, true);
+            PosnicPro.sales.openTenderModel();
             return;
         }
         if (!/^\d{7,}$/.test(code)) { return; }
@@ -13997,6 +14040,12 @@ PosnicPro.sales.renderTenderReceiptPreview = function () {
     PosnicPro.tenderReceipt.show();
 };
 
+$(document).on('keydown', '#payment_id label.btn-payment-mode[tabindex="0"]', function (event) {
+    if (event.target !== this || (event.key !== 'Enter' && event.key !== ' ')) return;
+    event.preventDefault();
+    if (!event.originalEvent?.repeat) this.click();
+});
+
 PosnicPro.sales.saleDoneTimer = {
     _timer: null,
     _card: function () { return $('#newsalespage .sale-done-card'); },
@@ -14009,15 +14058,8 @@ PosnicPro.sales.saleDoneTimer = {
         if (!$card.length) { return; }
         var seconds = PosnicPro.saleRedirectSeconds();
 
-        /*
-         * Somebody who asked for reduced motion gets no ring, and the ring is
-         * the only warning this card gives. Closing anyway would make it
-         * vanish with no notice at all - the exact surprise the ring exists to
-         * prevent - so for them the card simply waits to be dismissed.
-         */
-        if (seconds > 0 && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-            return;
-        }
+        // The reduced-motion stylesheet hides the animation. The configured
+        // return still runs after the confirmation has been visible.
 
         /* One sale, one countdown. Without this a second sale completing
            while the first card was open would leave two timers running and
@@ -14101,6 +14143,10 @@ $(document).on('focusin keydown', '#newsalespage', function (e) {
  * click is left alone - it IS that path.
  */
 $(document).on('click', '.infobar-tender-close', function () {
+    if ($(this).closest('#infobar-settings-sidebar-tender-details').length) {
+        PosnicPro.sales.completionToast?.reset();
+        PosnicPro.sales.completionToast = null;
+    }
     if (!$('#newsalespage').is(':visible')) { return; }
     if ($(this).hasClass('sale-done-primary')) { return; }
     PosnicPro.sales.saleDoneTimer.stop();
@@ -14123,6 +14169,11 @@ $(document).on('click', '#newsalespage .sale-done-primary', function () {
             document.activeElement !== input) return;
         input.focus();
     }, 0);
+});
+
+$(window).on('hashchange', function () {
+    PosnicPro.sales.completionToast?.reset();
+    PosnicPro.sales.completionToast = null;
 });
 
 $(document).on('click', '#sales_list_rows tr.sales-row', function (event) {
@@ -14190,38 +14241,46 @@ $(document).on('focusin click', '#sales_new input[name="addSalesLineItemQty"], #
 });
 
 
-// Measure the actual rows so wrapped item names count as one line item.
+// Size the register below the page header so the cart can scroll above checkout.
 $(function () {
-    var cart = document.querySelector('#sales_table .sale-cart-scroll');
-    if (!cart) return;
+    var sale = document.getElementById('sales_new');
+    if (!sale) return;
 
-    var table = cart.querySelector('table');
-    function sizeCart() {
-        var rows = table.tBodies[0].rows;
-        var limit = window.location.hash === '#/sales/new' &&
-            table.id === 'sales_new_items_table' && rows.length &&
-            rows[0].id !== 'sales_new_tablerow_content_area';
-        cart.classList.toggle('is-limited', Boolean(limit));
-        if (limit) {
-            var last = rows[Math.min(rows.length, 5) - 1];
-            var height = last.getBoundingClientRect().bottom - table.getBoundingClientRect().top;
-            var horizontalScrollbar = cart.offsetHeight - cart.clientHeight;
-            cart.style.setProperty('--sale-cart-five-rows', Math.ceil(height + horizontalScrollbar) + 'px');
-        }
-        if (limit && cart.scrollHeight > cart.clientHeight) {
+    var workspace = sale.querySelector('.sale-register-workspace');
+    var cart = workspace.querySelector('.sale-cart-scroll');
+
+    function sizeRegister() {
+        var active = /^#\/sales\/new(?:\?|$)/.test(window.location.hash) &&
+            !sale.classList.contains('touch-extension') &&
+            !document.body.classList.contains('customer-display') &&
+            workspace.getClientRects().length > 0;
+        workspace.classList.toggle('is-viewport-sized', active);
+        if (active) {
+            var top = workspace.getBoundingClientRect().top + window.scrollY;
+            var height = Math.max(0, Math.floor(document.documentElement.clientHeight - top - 12));
+            workspace.style.setProperty('--sale-register-height', height + 'px');
             cart.tabIndex = 0;
         } else {
             cart.removeAttribute('tabindex');
         }
     }
 
-    new MutationObserver(sizeCart).observe(table, {
-        childList: true, subtree: true, attributes: true, attributeFilter: ['id']
+    new MutationObserver(sizeRegister).observe(sale, {
+        attributes: true, attributeFilter: ['class', 'style']
     });
-    if (window.ResizeObserver) new ResizeObserver(sizeCart).observe(table);
-    window.addEventListener('hashchange', sizeCart);
-    window.addEventListener('resize', sizeCart);
-    sizeCart();
+    if (window.ResizeObserver) {
+        var observer = new ResizeObserver(sizeRegister);
+        document.querySelectorAll('#sales_new .sale-header, #billing_outlet_context, ' +
+            '#weight_machine_container, #demo_data_bar, .rightbar > .topbar').forEach(function (element) {
+            observer.observe(element);
+        });
+    }
+    window.addEventListener('hashchange', sizeRegister);
+    window.addEventListener('resize', sizeRegister);
+    sale.addEventListener('animationend', function (event) {
+        if (event.target === sale) sizeRegister();
+    });
+    sizeRegister();
 });
 
 // Read-only invalidation; never remove or alter existing basket lines.

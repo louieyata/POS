@@ -113,6 +113,7 @@ PosnicPro.request = function (params, callback, failure = null) {
             method: method,
             timeout: params.timeout,
             dataType: 'json',
+            cache: params.cache,
             headers: headers,
             xhrFields: {
                 withCredentials: true

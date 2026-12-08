@@ -244,42 +244,42 @@ test('a server-confirmed cashier attempting to open Dashboard is sent to an auth
   }
 });
 
-test('New Sale cart height stops at the fifth row even with wrapped item names', () => {
+test('New Sale reserves the viewport below the header regardless of cart row count', () => {
   const { JSDOM } = require('jsdom');
-  const dom = new JSDOM('<div id="sales_table"><div class="sale-cart-scroll"><table id="sales_new_items_table"><tbody></tbody></table></div></div>', {
+  const dom = new JSDOM('<div id="sales_new"><div class="sale-register-workspace"><div class="sale-cart-scroll"><table><tbody></tbody></table></div></div></div>', {
     url: 'http://localhost/public/dashboard.html#/sales/new', runScripts: 'outside-only',
   });
   try {
     const win = dom.window;
-    const cart = win.document.querySelector('.sale-cart-scroll');
-    const table = cart.querySelector('table');
-    const body = table.tBodies[0];
-    const dimensions = { offsetHeight: 310, clientHeight: 300, scrollHeight: 400 };
-    for (const key of Object.keys(dimensions)) {
-      Object.defineProperty(cart, key, { get: () => dimensions[key] });
-    }
-    table.getBoundingClientRect = () => ({ top: 100 });
+    const workspace = win.document.querySelector('.sale-register-workspace');
+    const cart = workspace.querySelector('.sale-cart-scroll');
+    const body = cart.querySelector('tbody');
+    let top = 160;
+    let viewportHeight = 900;
+    workspace.getClientRects = () => [{}];
+    workspace.getBoundingClientRect = () => ({ top });
+    Object.defineProperty(win.document.documentElement, 'clientHeight', { get: () => viewportHeight });
     win.$ = (ready) => ready();
-    const start = sales.indexOf('// Measure the actual rows');
+    const start = sales.indexOf('// Size the register below');
     win.eval(sales.slice(start, sales.indexOf('// Read-only invalidation', start)));
     const refresh = () => win.dispatchEvent(new win.Event('resize'));
-    for (const bottom of [159, 209, 286, 337, 398, 469]) {
-      body.insertRow().getBoundingClientRect = () => ({ bottom });
-    }
-    refresh();
-    assert.equal(cart.style.getPropertyValue('--sale-cart-five-rows'), '308px');
+
+    assert.equal(workspace.style.getPropertyValue('--sale-register-height'), '728px');
     assert.equal(cart.tabIndex, 0);
 
-    body.deleteRow(5);
-    body.deleteRow(4);
-    dimensions.scrollHeight = 300;
+    for (let line = 0; line < 12; line++) body.insertRow();
     refresh();
-    assert.equal(cart.style.getPropertyValue('--sale-cart-five-rows'), '247px');
-    assert.equal(cart.hasAttribute('tabindex'), false);
+    assert.equal(workspace.style.getPropertyValue('--sale-register-height'), '728px');
+
+    top = 200;
+    viewportHeight = 600;
+    refresh();
+    assert.equal(workspace.style.getPropertyValue('--sale-register-height'), '388px');
 
     win.history.replaceState(null, '', '#/sales/bill/edit');
     refresh();
-    assert.equal(cart.classList.contains('is-limited'), false);
+    assert.equal(workspace.classList.contains('is-viewport-sized'), false);
+    assert.equal(cart.hasAttribute('tabindex'), false);
   } finally {
     dom.window.close();
   }

@@ -55,8 +55,8 @@
             <!-- Header: shop name + the period this whole screen answers for -->
             <div class="row">
                 <div class="col-lg-12">
-                    <div class="card m-b-30">
-                        <div class="row card-body">
+                    <div class="card mb-3">
+                        <div class="row card-body py-3">
                             <div class="col-xs-12 col-sm-6 col-lg-1 mb-1 shop_img">
                                 <img src="static/images/default/store.png" id="store_image" onerror="this.onerror=null;this.src='static/images/default/store.png';" class="img-fluid rounded text-center" style="width: 63px; margin: 0 auto;" alt="shop" loading="lazy" decoding="async">
                             </div>
@@ -83,140 +83,170 @@
                 </div>
             </div>
 
-            <!-- Greeting + quick links in one compact bar. The greeting is worked
-                 out on the client from the time of day (no request); the links are
-                 one click to the pages people use most, each carrying the same ACL
-                 as its menu item so a user only sees the ones they can open. -->
-            <div class="row">
-                <div class="col-lg-12">
-                    <div class="card bg-primary-rgba m-b-30">
-                        <div class="card-body" style="padding:14px 18px;">
-                            <div class="d-flex flex-wrap align-items-center justify-content-between" style="gap:10px;">
-                                <h5 class="text-primary mb-0" id="dashboard_greeting"><lang class="lang_welcome">Welcome</lang></h5>
-                                <div class="d-flex flex-wrap" style="gap:8px;">
-                                    <a href="#/sales/new" data-module="sales" data-access="write" class="btn btn-primary btn-sm"><i class="feather icon-plus-circle mr-1"></i><lang class="lang_addnewsale_title">New Sale</lang></a>
-                                    <a href="#/sales" data-module="sales" data-access="read||write||delete" class="btn btn-light btn-sm"><i class="feather icon-shopping-bag mr-1"></i><lang class="lang_salehistory_title">Sales History</lang></a>
-                                    <a href="#/quickreport" data-module="report" data-access="read" class="btn btn-light btn-sm"><i class="feather icon-bar-chart-2 mr-1"></i><lang class="lang_daily_report">Daily Report</lang></a>
-                                    <a href="#/items" data-module="item" data-access="read" class="btn btn-light btn-sm"><i class="feather icon-package mr-1"></i><lang class="lang_itemdetail_title">Items</lang></a>
-                                    <a href="#/items/new" data-module="item" data-access="write" class="btn btn-light btn-sm"><i class="feather icon-plus mr-1"></i><lang class="lang_additem_title">Add Item</lang></a>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- The six numbers a manager reads, for the chosen period. Financial
-                 layer: a salesperson never sees the shop's money totals. -->
             <div class="row" data-module="dashboard" data-access="financials">
-                <div class="col-lg-12">
-                    <div class="card m-b-30">
-                        <div class="card-body">
-                            <div class="d-flex justify-content-between align-items-center mb-3">
-                                <h5 class="mb-0 text-secondary"><i class="feather icon-bar-chart-2 mr-1"></i> <lang class="lang_totals">Totals</lang> <span class="text-muted" style="font-size:12px;" id="kpi_period_label"></span></h5>
+                <div class="col-6 col-lg-3 d-flex">
+                    <div class="card mb-3 w-100 dashboard-metric-tile">
+                        <div class="card-body p-3 dashboard-metric-card">
+                            <span class="dashboard-metric-icon dashboard-metric-icon-sales" aria-hidden="true">
+                                <i class="feather icon-shopping-cart"></i>
+                            </span>
+                            <div class="dashboard-metric-content">
+                                <div class="text-muted"><lang class="lang_sales_include_tax">Sales (Include Tax)</lang></div>
+                                <div class="h4 mb-0 text-break" data-dashboard-metric="sales">—</div>
                             </div>
-                            <div class="row text-center">
-                                <div class="col-6 col-md-4 col-lg mb-2"><div class="text-muted" style="font-size:12.5px;"><lang class="lang_noreturnds">Total Sales</lang></div><h4 class="mb-0" id="kpi_sales"><lang class="lang_text_2">&mdash;</lang></h4></div>
-                                <div class="col-6 col-md-4 col-lg mb-2"><div class="text-muted" style="font-size:12.5px;"><lang class="lang_total_purchase">Total Purchase</lang></div><h4 class="mb-0" id="kpi_purchase"><lang class="lang_text_2">&mdash;</lang></h4></div>
-                                <div class="col-6 col-md-4 col-lg mb-2"><div class="text-muted" style="font-size:12.5px;"><lang class="lang_total_expenses">Total Expenses</lang></div><h4 class="mb-0" id="kpi_expenses"><lang class="lang_text_2">&mdash;</lang></h4></div>
-                                <div class="col-6 col-md-4 col-lg mb-2"><div class="text-muted" style="font-size:12.5px;"><lang class="lang_total_tax">Total Tax</lang></div><h4 class="mb-0" id="kpi_tax"><lang class="lang_text_2">&mdash;</lang></h4></div>
-                                <div class="col-6 col-md-4 col-lg mb-2"><div class="text-muted" style="font-size:12.5px;"><lang class="lang_total_upi">Total UPI</lang></div><h4 class="mb-0" id="kpi_upi"><lang class="lang_text_2">&mdash;</lang></h4></div>
-                                <div class="col-6 col-md-4 col-lg mb-2"><div class="text-muted" style="font-size:12.5px;"><lang class="lang_total_cash">Total Cash</lang></div><h4 class="mb-0" id="kpi_cash"><lang class="lang_text_2">&mdash;</lang></h4></div>
-                                <div class="col-6 col-md-4 col-lg mb-2"><div class="text-muted" style="font-size:12.5px;"><lang class="lang_card">Card</lang></div><h4 class="mb-0" id="kpi_card"><lang class="lang_text_2">&mdash;</lang></h4></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-6 col-lg-3 d-flex">
+                    <div class="card mb-3 w-100 dashboard-metric-tile">
+                        <div class="card-body p-3 dashboard-metric-card">
+                            <span class="dashboard-metric-icon dashboard-metric-icon-net" aria-hidden="true">
+                                <i class="feather icon-trending-up"></i>
+                            </span>
+                            <div class="dashboard-metric-content">
+                                <div class="text-muted"><lang class="lang_net_profit">Net profit</lang></div>
+                                <div class="h4 mb-0 text-break" data-dashboard-metric="net">—</div>
+                            <button id="profit_cashflow_note" type="button" class="btn btn-link p-0 text-left"
+                                    onclick="PosnicPro.dashboard.openProfitBreakdown();" hidden>
+                                <lang class="lang_dashboard_review_sale_costs">Check sale costs</lang>
+                            </button>
                             </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-6 col-lg-3 d-flex">
+                    <div class="card mb-3 w-100 dashboard-metric-tile">
+                        <div class="card-body p-3 dashboard-metric-card">
+                            <span class="dashboard-metric-icon dashboard-metric-icon-expenses" aria-hidden="true">
+                                <i class="feather icon-credit-card"></i>
+                            </span>
+                            <div class="dashboard-metric-content">
+                                <div class="text-muted"><lang class="lang_dashboard_cashbook_expenses">Cash Book expenses</lang></div>
+                                <div class="h4 mb-0 text-break" data-dashboard-metric="expenses">—</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-6 col-lg-3 d-flex">
+                    <div class="card mb-3 w-100 dashboard-metric-tile">
+                        <div class="card-body p-3 dashboard-metric-card">
+                            <span class="dashboard-metric-icon dashboard-metric-icon-transactions" aria-hidden="true">
+                                <i class="feather icon-file-text"></i>
+                            </span>
+                            <div class="dashboard-metric-content">
+                                <div class="text-muted"><lang class="lang_dashboard_transactions">Transactions</lang></div>
+                                <div class="h4 mb-0 text-break" data-dashboard-metric="transactions">—</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-12 mb-3" id="dashboard_sales_reconciliation" hidden>
+                    <span><lang class="lang_net_sales">Net Sales</lang> <strong data-dashboard-metric="net_sales">—</strong></span>
+                    <span class="text-muted ml-3"><lang class="lang_net_sales_tax">Net Sales Tax</lang> <strong data-dashboard-metric="sales_tax">—</strong></span>
+                </div>
+                <div class="col-lg-6 d-flex">
+                    <div class="card mb-3 w-100">
+                        <div class="card-body p-3">
+                            <h5><lang class="lang_dashboard_sales_trend">Sales over time</lang></h5>
+                            <p id="dashboard_sales_empty" class="text-muted" hidden></p>
+                            <div style="position:relative;height:200px;overflow:hidden;">
+                                <canvas id="dashboard_sales_trend" role="img" hidden></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-lg-6 d-flex">
+                    <div class="card mb-3 w-100">
+                        <div class="card-body p-3">
+                            <h5><lang class="lang_dashboard_net_trend">Net profit over time</lang></h5>
+                            <p id="dashboard_net_empty" class="text-muted" hidden></p>
+                            <div style="position:relative;height:200px;overflow:hidden;">
+                                <canvas id="dashboard_net_trend" role="img" hidden></canvas>
+                            </div>
+                            <small id="dashboard_net_gap_note" class="text-muted" hidden></small>
                         </div>
                     </div>
                 </div>
             </div>
 
-            <!-- Profit summary - financial layer, hidden from non-management users -->
-            <div class="row" data-module="dashboard" data-access="financials">
-                <div class="col-lg-12">
-                    <div class="card m-b-30">
-                        <div class="card-body">
-                            <div class="d-flex justify-content-between align-items-center mb-2">
-                                <h5 class="mb-0 text-secondary"><i class="feather icon-trending-up mr-1"></i> <lang class="lang_profit">Profit</lang> <span class="text-muted" style="font-size:12px;" id="profit_period_label"></span></h5>
-                                <span class="text-muted" id="profit_sales_count" style="font-size:12px;"></span>
-                            </div>
-                            <div class="row text-center align-items-center" style="font-size:13.5px;">
-                                <div class="col-6 col-md mb-2"><div class="text-muted"><lang class="lang_rgrp_sales">Sales</lang></div><div class="f-w-6" id="profit_revenue">-</div></div>
-                                <div class="col-6 col-md mb-2"><div class="text-muted"><lang class="lang_cost_of_goods">Cost of goods</lang></div><div class="f-w-6" id="profit_cogs">-</div></div>
-                                <div class="col-6 col-md mb-2"><div class="text-muted"><lang class="lang_gross_profit">Gross profit</lang></div><div class="f-w-6 text-success" id="profit_gross">-</div></div>
-                                <div class="col-6 col-md mb-2"><div class="text-muted"><lang class="lang_expensecut_title">Expenses</lang></div><div class="f-w-6 text-danger" id="profit_expenses">-</div></div>
-                                <div class="col-12 col-md mb-2" style="border-left:1px solid #eef0f3;">
-                                    <div class="text-muted"><lang class="lang_net_profit">Net profit</lang></div>
-                                    <div style="font-size:22px; font-weight:700;" id="profit_net" class="text-success">-</div>
-                                    <div class="text-muted" style="font-size:12px;" id="profit_margin"></div>
-                                </div>
-                            </div>
-                            <div class="text-muted" style="font-size:11.5px; margin-top:6px;">
-                                <lang class="lang_net_profit_sales_cost_of_goods_sold_expens">Net profit = sales &minus; cost of goods sold &minus; expenses, using the cost recorded on each sale.</lang>
-                                <span id="profit_cashflow_note"></span>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Everyone: what's selling, and who owes money. When there are no
-                 dues, JS (syncDuesHeight) sizes the empty card to match Best
-                 Sellers so the page fits one screen; with dues it grows. -->
             <div class="row">
-                <div class="col-md-8" id="dashboard_best_col">
+                <div class="col-md-12" id="dashboard_best_col">
                     <div class="card m-b-30">
-                        <div class="card-header">
-                            <div class="row align-items-center">
-                                <div class="col-9">
-                                    <h5 class="card-title mb-0"><lang class="lang_best_sale">Best Selling Products</lang></h5>
-                                </div>
-                            </div>
+                        <div class="card-header d-flex flex-wrap align-items-center justify-content-between" style="gap:8px;">
+                            <h5 class="card-title mb-0"><lang class="lang_best_sale">Best Selling Products</lang></h5>
+                            <label for="dashboard_best_metric" class="sr-only"><lang class="lang_dashboard_best_metric">Compare by</lang></label>
+                            <select id="dashboard_best_metric" class="form-control form-control-sm w-auto"
+                                    onchange="PosnicPro.dashboard.renderBestSellers();" disabled>
+                                <option value="qty" class="lang_units_sold">Units sold</option>
+                                <option value="amount" class="lang_dashboard_sales_amount">Sales amount</option>
+                            </select>
                         </div>
-                        <div class="card-body">
-                            <div class="table-responsive">
-                                <table id="tblBestSellingProducts" class="table table-borderless">
-                                    <thead class="BestSellingitem">
-                                        <tr>
-                                            <th style="width: 5%">#</th>
-                                            <th style="width: 65%"><lang class="lang_name_title">Name</lang></th>
-                                            <th style="width: 10%"><lang class="lang_quantity_title">Qty</lang></th>
-                                            <th style="width: 20%"><lang class="lang_amount_title">Amount</lang></th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        <tr>
-                                            <td colspan="4">
-                                                <div class='text-center text-dark'>
-                                                    <div class="table_cart_content"></div>
-                                                </div>
-                                            </td>
-                                        </tr>
-                                    </tbody>
-                                </table>
+                        <div class="card-body p-3">
+                            <p id="dashboard_best_empty" class="text-center text-muted mb-0" hidden></p>
+                            <div class="row">
+                                <div class="col-xl-6">
+                                    <div style="position:relative;height:210px;overflow:hidden;">
+                                        <canvas id="dashboard_best_chart" role="img" hidden></canvas>
+                                    </div>
+                                </div>
+                                <section class="col-xl-6 mt-3 mt-xl-0" id="dashboard_best_share" aria-labelledby="dashboard_best_share_title" hidden>
+                                    <h6 id="dashboard_best_share_title"><lang class="lang_dashboard_unit_share">Share of units sold</lang></h6>
+                                    <p class="small text-muted mb-2"><lang class="lang_dashboard_unit_share_scope">Of the products shown</lang></p>
+                                    <div class="d-flex rounded overflow-hidden mb-2" id="dashboard_best_share_bar" style="height:12px;" aria-hidden="true"></div>
+                                    <ul class="list-unstyled mb-0" id="dashboard_best_share_legend"></ul>
+                                </section>
                             </div>
                         </div>
                     </div>
                 </div>
-                <!-- Shown only when Customer credit is switched on. A shop that
-                     never sells on account cannot have dues, so the panel could
-                     only ever tell it that nobody owes anything - which reads as
-                     a feature that is broken rather than one it does not use. -->
-                <div class="col-md-4" id="dashboard_dues_col">
-                    <div class="card m-b-30 recent_card" style="overflow: hidden; min-height:auto;">
-                        <div class="card-header">
-                            <div class="row align-items-center">
-                                <div class="col-9">
-                                    <h5 class="card-title mb-0"><lang class="lang_pending_payment">Customer Dues (money owed to you)</lang></h5>
-                                </div>
+            </div>
+
+            <div class="row" data-module="dashboard" data-access="financials">
+                <div class="col-12">
+                    <details class="card m-b-30" ontoggle="if (this.open) PosnicPro.dashboard.renderProfit();">
+                        <summary class="card-header" id="dashboard_profit_summary"><lang class="lang_dashboard_profit_explanation">How profit is calculated</lang></summary>
+                        <div class="card-body p-3">
+                            <dl class="row mb-2">
+                                <dt class="col-8"><lang class="lang_sales_exclude_tax">Sales (Exclude Tax)</lang></dt><dd class="col-4 text-right" data-dashboard-metric="net_sales">—</dd>
+                                <dt class="col-8"><lang class="lang_dashboard_recorded_cost">Recorded cost of goods sold</lang></dt><dd class="col-4 text-right" data-dashboard-metric="cogs">—</dd>
+                                <dt class="col-8"><lang class="lang_gross_profit">Gross profit</lang></dt><dd class="col-4 text-right" data-dashboard-metric="gross">—</dd>
+                                <dt class="col-8"><lang class="lang_dashboard_cashbook_expenses">Cash Book expenses</lang></dt><dd class="col-4 text-right" data-dashboard-metric="expenses">—</dd>
+                                <dt class="col-8"><lang class="lang_net_profit">Net profit</lang></dt><dd class="col-4 text-right" data-dashboard-metric="net">—</dd>
+                            </dl>
+                            <p id="dashboard_profit_expense_exclusion" class="text-muted small" hidden>
+                                <lang class="lang_dashboard_expenses_excluded">The profit setting excludes Cash Book expenses.</lang>
+                            </p>
+                            <p id="dashboard_profit_cost_warning" class="text-muted small" hidden></p>
+                            <ul id="dashboard_profit_cost_issues" class="small mb-2" hidden></ul>
+                            <a href="#/salereport" data-module="report" data-access="read"
+                               data-search-aliases="Sales Summary|Review sales and profit" class="d-inline-block mb-3">
+                                <lang class="lang_salereport">Sales Reports</lang>
+                            </a>
+                            <p id="dashboard_profit_empty" class="text-muted" hidden></p>
+                            <div style="position:relative;height:260px;overflow:hidden;">
+                                <canvas id="dashboard_profit_chart" role="img" hidden></canvas>
                             </div>
                         </div>
-                        <div class="card-body recentBody" style="min-height:auto;">
-                            <div class="ecom-notification-box">
-                                <ul class="list-unstyled" id="lstRecentActivities">
-                                    <li class="text-muted" style="padding:12px 4px;"><lang class="lang_no_customer_owes_money_right_now">No customer owes money right now.</lang></li>
-                                </ul>
-                            </div>
-                        </div>
-                    </div>
+                    </details>
+                </div>
+                <div class="col-md-6">
+                    <details class="card m-b-30">
+                        <summary class="card-header"><lang class="lang_dashboard_payment_breakdown">Payment Breakdown</lang></summary>
+                        <dl class="card-body row mb-0">
+                            <dt class="col-6"><lang class="lang_total_cash">Total Cash</lang></dt><dd class="col-6 text-right" data-dashboard-metric="cash">—</dd>
+                            <dt class="col-6"><lang class="lang_card">Card</lang></dt><dd class="col-6 text-right" data-dashboard-metric="card">—</dd>
+                            <dt class="col-6"><lang class="lang_total_upi">Total UPI</lang></dt><dd class="col-6 text-right" data-dashboard-metric="upi">—</dd>
+                        </dl>
+                    </details>
+                </div>
+                <div class="col-md-6">
+                    <details class="card m-b-30">
+                        <summary class="card-header"><lang class="lang_dashboard_period_details">Period Details</lang></summary>
+                        <dl class="card-body row mb-0">
+                            <dt class="col-6"><lang class="lang_total_purchase">Total Purchase</lang></dt><dd class="col-6 text-right" data-dashboard-metric="purchase">—</dd>
+                            <dt class="col-6"><lang class="lang_total_tax">Total Tax</lang></dt><dd class="col-6 text-right" data-dashboard-metric="tax">—</dd>
+                        </dl>
+                    </details>
                 </div>
             </div>
           </div>

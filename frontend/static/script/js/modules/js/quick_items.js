@@ -174,16 +174,18 @@
         },
 
         loadOptions: function () {
+            loadCategories(function (categories) {
+                var select = $('#qa_category'), previous = select.val();
+                select.empty().append($('<option>').val('').text(PosnicPro.i18n.t('lang_no_category', 'No category')));
+                categories.forEach(function (category) {
+                    select.append($('<option>').val(category.id).text(category.name).data('name', category.name));
+                });
+                select.val(previous || '');
+                if (select.val() === null) select.val('');
+            }, function () { $('#qa_category').empty(); });
+
             if (PosnicPro.quickitems.optionsLoaded) return;
             PosnicPro.quickitems.optionsLoaded = true;
-
-            PosnicPro.get({ url: 'categories/getCategoryAjaxList', data: 'query=' }, function (r) {
-                var html = '<option value="" data-t="lang_no_category">No category</option>';
-                $.each((r && r.suggestions) || [], function (i, c) {
-                    html += '<option value="' + c.id + '" data-name="' + c.name + '">' + c.name + '</option>';
-                });
-                $('#qa_category').html(html);
-            }, function () { /* a missing list must not stop the page working */ });
 
             PosnicPro.get({ url: 'setting/getUnitAjaxList', data: 'query=' }, function (r) {
                 var html = '<option value="">qty</option>';
@@ -289,49 +291,63 @@
 
     var COLUMNS = ['name', 'selling_price', 'company_price', 'quantity', 'barcode', 'category'];
 
-    /*
-     * Categories the shop already has, so a typed name can become a real one.
-     *
-     * The server stores category_name as given and category_id only when it is
-     * a valid id, so posting a bare name would produce items labelled with a
-     * category that nothing else in the app knows about - they would not show
-     * under it, or filter by it. Matching the name against the real list keeps
-     * the pair consistent, and an unmatched name is reported rather than
-     * quietly saved as a label.
-     */
-    var categoryIndex = null;
-
-    function loadCategoryIndex() {
-        PosnicPro.get({ url: 'categories/getCategoryAjaxList', data: 'query=' }, function (r) {
-            categoryIndex = {};
-            $.each((r && r.suggestions) || [], function (i, c) {
-                categoryIndex[String(c.name).trim().toLowerCase()] = { id: c.id, name: c.name };
-            });
-        }, function () {
-            // Leave it null: unknown is different from "the shop has none", and
-            // only the first would be wrong to report as a bad category.
-            categoryIndex = null;
-        });
+    function loadCategories(onSuccess, onFailure) {
+        var branch = PosnicPro.local.get('branch_id_set');
+        PosnicPro.get({ url: 'categories/getCategoryAjaxList', data: { query: '' }, cache: false }, function (result) {
+            if (branch === PosnicPro.local.get('branch_id_set') && result && Array.isArray(result.suggestions)) onSuccess(result.suggestions);
+            else onFailure();
+        }, onFailure);
     }
 
-    function resolveCategory(typed) {
-        if (!typed) return { id: '', name: '' };
-        if (!categoryIndex) return { id: '', name: typed };
-        var hit = categoryIndex[String(typed).trim().toLowerCase()];
-        return hit ? { id: hit.id, name: hit.name } : { id: '', name: typed, unknown: true };
+    var categorySuggestions = [];
+    var categoryField;
+    var categoryNotice = '';
+    var categoryQuery = '';
+
+    function closeCategoryPicker() {
+        if (!categoryField) return;
+        categoryField.closest('.bulk-category-field').find('button').attr('aria-expanded', 'false');
+        var menu = $('#bulk_category_menu')[0];
+        if (menu.hidePopover) menu.hidePopover();
+        else menu.hidden = true;
+        categoryField = null;
+    }
+
+    function renderCategoryPicker() {
+        if (!categoryField) return;
+        var menu = $('#bulk_category_menu').empty();
+        var startsWithQuery = [];
+        var containsQuery = [];
+        categorySuggestions.forEach(function (category) {
+            var match = category.searchName.indexOf(categoryQuery);
+            if (match < 0) return;
+            var option = $('<button type="button" class="bulk-category-option">').text(category.name)[0];
+            (match === 0 ? startsWithQuery : containsQuery).push(option);
+        });
+        menu.append(startsWithQuery, containsQuery);
+        if (!menu.children().length) menu.append($('<div role="status">').text(categoryNotice));
+
+        var anchor = categoryField.closest('.bulk-category-field')[0].getBoundingClientRect();
+        var width = Math.max(0, Math.min(384, window.innerWidth - 16));
+        menu.css({ width: width, left: Math.max(8, Math.min(anchor.left, window.innerWidth - width - 8)) });
+        var popup = menu[0];
+        if (popup.showPopover) {
+            if (!popup.matches(':popover-open')) popup.showPopover();
+        } else popup.hidden = false;
+        var height = popup.getBoundingClientRect().height;
+        var top = anchor.bottom + height <= window.innerHeight - 8 ? anchor.bottom : anchor.top - height;
+        menu.css('top', Math.max(8, top)).scrollTop(0);
+    }
+
+    function openCategoryPicker(input, query) {
+        if (categoryField && categoryField[0] !== input) closeCategoryPicker();
+        categoryField = $(input);
+        categoryQuery = query.trim().toLowerCase();
+        categoryField.closest('.bulk-category-field').find('button').attr('aria-expanded', 'true');
+        renderCategoryPicker();
     }
 
     PosnicPro.bulkitems = {
-        /*
-         * Name and price only, until asked otherwise.
-         *
-         * A shop that already has its list as a file has CSV import, which
-         * takes every field an item can carry. What this page is for is the
-         * other case - typing a lot of items - and there the two things you
-         * actually type are the name and what it sells for. Six columns of
-         * mostly-empty boxes made it look like the form it was meant to
-         * replace.
-         */
         extraShown: false,
 
         toggleColumns: function () {
@@ -352,7 +368,20 @@
             $('#v-pills-inventory-tab,#view_items_page').addClass('active');
             $('#v-pills-inventory').addClass('show active');
 
-            if (categoryIndex === null) loadCategoryIndex();
+            if (!PosnicPro.bulkitems.extraShown) PosnicPro.bulkitems.toggleColumns();
+            categorySuggestions = [];
+            categoryNotice = PosnicPro.i18n.t('lang_loading', 'Loading…');
+            closeCategoryPicker();
+            loadCategories(function (categories) {
+                categorySuggestions = categories.map(function (category) {
+                    return { name: category.name, searchName: category.name.toLowerCase() };
+                });
+                categoryNotice = PosnicPro.i18n.t('lang_no_results', 'No results');
+                renderCategoryPicker();
+            }, function () {
+                categoryNotice = PosnicPro.i18n.t('lang_bulk_category_picker_failed', 'Could not load categories.');
+                renderCategoryPicker();
+            });
             if (!$('#bulk_rows tr').length) PosnicPro.bulkitems.addRows(8);
             $('#bulk_rows tr:first input:first').focus();
         },
@@ -379,8 +408,12 @@
                     + ' class="form-control form-control-sm bulk-cell" data-col="quantity"></td>'
                     + '<td class="bulk-extra"' + hidden + '><input type="text"'
                     + ' class="form-control form-control-sm bulk-cell" data-col="barcode" maxlength="100"></td>'
-                    + '<td class="bulk-extra"' + hidden + '><input type="text"'
-                    + ' class="form-control form-control-sm bulk-cell" data-col="category" maxlength="100"></td>'
+                    + '<td class="bulk-extra"' + hidden + '><div class="input-group bulk-category-field">'
+                    + '<input type="text" class="form-control form-control-sm bulk-cell" data-col="category"'
+                    + ' maxlength="100" aria-label="Category" data-t-aria-label="lang_newcategory_title">'
+                    + '<div class="input-group-append"><button type="button" class="btn btn-sm btn-outline-secondary bulk-category-toggle"'
+                    + ' aria-label="Choose category" aria-expanded="false" data-t-aria-label="lang_choose_category">'
+                    + '<i class="feather icon-chevron-down" aria-hidden="true"></i></button></div></div></td>'
                     + '<td class="bulk-status text-muted" style="font-size:12px;"></td>'
                     + '</tr>';
             }
@@ -392,6 +425,54 @@
         bind: function () {
             if (PosnicPro.bulkitems.bound) return;
             PosnicPro.bulkitems.bound = true;
+
+            $('#bulk_add_row').on('click', function () {
+                PosnicPro.bulkitems.addRows(1);
+                $('#bulk_rows tr:last [data-col="name"]').focus();
+            });
+            var menu = $('#bulk_category_menu').appendTo(document.body);
+            if (menu[0].showPopover) menu.attr('popover', 'manual').prop('hidden', false);
+            $('#bulk_rows').on('input', '[data-col="category"]:not([readonly])', function () {
+                openCategoryPicker(this, this.value);
+            }).on('keydown', '[data-col="category"]:not([readonly]), .bulk-category-toggle', function (event) {
+                if (event.key !== 'ArrowDown') return;
+                var input = $(this).closest('.bulk-category-field').find('[data-col="category"]')[0];
+                if (!categoryField || categoryField[0] !== input) openCategoryPicker(input, input.value);
+                menu.find('button').first().focus();
+                event.preventDefault();
+            }).on('click', '.bulk-category-toggle', function () {
+                var input = $(this).closest('.bulk-category-field').find('[data-col="category"]')[0];
+                if (input.readOnly) return;
+                if (categoryField && categoryField[0] === input) closeCategoryPicker();
+                else {
+                    openCategoryPicker(input, '');
+                    input.focus({ preventScroll: true });
+                }
+            });
+            menu.on('click', 'button', function () {
+                var field = categoryField;
+                closeCategoryPicker();
+                field.val(this.textContent).focus();
+                if (!field.closest('tr').next().length) PosnicPro.bulkitems.addRows(1);
+            }).on('keydown', 'button', function (event) {
+                if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
+                var next = event.key === 'ArrowDown' ? $(this).next('button') : $(this).prev('button');
+                next.focus();
+                event.preventDefault();
+            });
+            $(document).on('click.bulkCategory focusin.bulkCategory', function (event) {
+                if (categoryField && !$(event.target).closest('.bulk-category-field, #bulk_category_menu').length) {
+                    closeCategoryPicker();
+                }
+            }).on('keydown.bulkCategory', function (event) {
+                if (!categoryField || event.key !== 'Escape') return;
+                var field = categoryField;
+                closeCategoryPicker();
+                field.focus();
+                event.preventDefault();
+            });
+            $(window).on('hashchange.bulkCategory resize.bulkCategory scroll.bulkCategory', closeCategoryPicker);
+            $('#bulk_table').closest('.table-responsive').on('scroll', closeCategoryPicker);
 
             /*
              * The grid grows as it fills, so nobody has to decide up front how
@@ -501,8 +582,15 @@
             $('#bulk_save').prop('disabled', true);
             PosnicPro.bulkitems.status('info', 'Saving ' + pending.length + ' items...');
 
-            var done = 0, saved = 0, failed = 0;
+            var branch = PosnicPro.local.get('branch_id_set');
+            var categoryIndex = new Map();
+            var saved = 0, failed = 0;
             function next(i) {
+                if (branch !== PosnicPro.local.get('branch_id_set')) {
+                    $('#bulk_save').prop('disabled', false);
+                    PosnicPro.bulkitems.status('error', PosnicPro.i18n.t('lang_bulk_branch_changed', 'The branch changed during Bulk Add. Review the grid before saving again.'));
+                    return;
+                }
                 if (i >= pending.length) {
                     $('#bulk_save').prop('disabled', false);
                     PosnicPro.bulkitems.status(failed ? 'error' : 'success',
@@ -512,8 +600,9 @@
                 var row = pending[i];
                 row.$tr.find('.bulk-status').text('saving...').css('color', '#6c757d');
 
-                var category = resolveCategory(row.fields.category);
-                if (category.unknown) {
+                var categoryName = row.fields.category;
+                var category = categoryIndex.get(categoryName.toLowerCase());
+                if (categoryName && !category) {
                     failed++;
                     row.$tr.find('.bulk-status')
                         .text('no category "' + row.fields.category + '"')
@@ -528,15 +617,15 @@
                     company_price: parseFloat(row.fields.company_price) || 0,
                     quantity: parseFloat(row.fields.quantity) || 0,
                     barcode: row.fields.barcode || '',
-                    category_id: category.id,
-                    category_name: category.name,
+                    category_id: category ? category.id : '',
+                    category_name: category ? category.name : '',
                     inventory: true
                 }, function (result) {
-                    done++;
                     if (result.ok) {
                         saved++;
                         row.$tr.data('saved', true);
                         row.$tr.find('.bulk-cell').prop('readonly', true).css('background', '#f6f6f6');
+                        row.$tr.find('.bulk-category-toggle').prop('disabled', true);
                         row.$tr.find('.bulk-status').text('saved').css('color', '#155724');
                     } else {
                         failed++;
@@ -547,7 +636,19 @@
                     next(i + 1);
                 });
             }
-            next(0);
+            if (!pending.some(function (row) { return row.fields.category; })) {
+                next(0);
+                return;
+            }
+            loadCategories(function (categories) {
+                categories.forEach(function (category) {
+                    categoryIndex.set(category.name.trim().toLowerCase(), category);
+                });
+                next(0);
+            }, function () {
+                $('#bulk_save').prop('disabled', false);
+                PosnicPro.bulkitems.status('error', PosnicPro.i18n.t('lang_bulk_category_load_failed', 'Could not load categories. Try Save all again.'));
+            });
         },
 
         clear: function () {

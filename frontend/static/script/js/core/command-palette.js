@@ -307,6 +307,7 @@
     return groups[module] || 'Settings';
   }
   function allowedLink(link) {
+    if (link.hasAttribute('data-admin-shortcuts') && !PosnicPro.keyboardShortcuts?.canManage()) return false;
     const permission = link.dataset.access;
     if (permission && !permission.split('||').some((p) => aclCan(link.dataset.module, p))) return false;
     for (let node = link; node && !node.matches('.tab-pane,.dropdown-menu'); node = node.parentElement) {
@@ -866,7 +867,9 @@
     if (e.target.closest('#posnic-header-search, #posnic-mobile-search')) open();
   });
   document.addEventListener('keydown', (e) => {
-    if (PosnicPro.searchEnabled && (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+    if (!e.target.closest?.('#keyboard_shortcuts_form, #posnic-lock') &&
+        !PosnicPro.keyboardShortcuts?.enabled() && PosnicPro.searchEnabled &&
+        (e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'k') {
       e.preventDefault();
       if (!e.repeat) PosnicPro.palette.toggle();
     }

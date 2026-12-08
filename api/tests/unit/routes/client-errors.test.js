@@ -11,11 +11,12 @@
 const router = require('../../../src/routes/client-errors.routes');
 
 /*
- * No supertest in this repo, and none needed: the router's one handler is
- * reached directly with hand-built req/res doubles. What matters here is the
+ * The POST handler is reached directly with hand-built req/res doubles.
+ * What matters here is the
  * handler's own behaviour - budget, truncation, 204 - not express plumbing.
  */
-const handler = router.stack.find((l) => l.route && l.route.path === '/').route.stack[0].handle;
+const handler = router.stack.find((l) => l.route?.path === '/' && l.route.methods.post).route
+  .stack[0].handle;
 
 function call(body, ip) {
   let status = null;

@@ -30,6 +30,7 @@ test('header search resolves action wording, settings and role changes through t
       receiving: { write: true },
       branch: { write: true },
       report: { read: true },
+      expense: { read: true, write: true },
     },
     i18n: { t: (_, s) => s },
     get: (params, done) => {
@@ -77,6 +78,15 @@ test('header search resolves action wording, settings and role changes through t
     matches(q)[0].click();
     assert.equal(routes.at(-1), route);
   }
+  const addExpense = d.querySelector('#expenses .cashbook-heading a[href="#/expenses/new"]');
+  assert.equal(addExpense.dataset.access, 'write');
+  assert.match(addExpense.textContent, /New Expense/);
+  assert.ok(matches('add expense').some((row) => /expense/i.test(row.textContent)));
+  d.getElementById('cmdk-input').dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Enter' }));
+  assert.equal(routes.at(-1), 'expenses/new');
+  w.PosnicPro.userACL.expense.write = false;
+  assert.ok(!matches('add expense').some((row) => /Add Expense|New Expense/i.test(row.textContent)));
+  w.PosnicPro.palette.close();
   for (const phrase of ['view sales','show sale','list the sales','sales view','open sales history']) {
     const rows = matches(phrase);
     assert.equal(rows.length,1,phrase);
@@ -90,6 +100,21 @@ test('header search resolves action wording, settings and role changes through t
     assert.ok(rows[0].textContent.includes(label),phrase);
     w.PosnicPro.palette.close();
   }
+  let isAdmin = false;
+  w.PosnicPro.keyboardShortcuts = { canManage: () => isAdmin };
+  const menu = d.getElementById('keyboard_shortcuts_menu');
+  assert.ok(!matches('hotkeys').some((row) => /Keyboard Shortcuts/i.test(row.textContent)));
+  w.PosnicPro.palette.close();
+  isAdmin = true;
+  menu.hidden = false;
+  assert.match(matches('hotkeys')[0].textContent, /Keyboard Shortcuts/i);
+  d.getElementById('cmdk-input').dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Enter' }));
+  assert.equal(routes.at(-1), 'settings/keyboard');
+  assert.ok(matches('enable custom shortcuts').some((row) => /Enable custom shortcuts/i.test(row.textContent)));
+  w.PosnicPro.palette.close();
+  isAdmin = false;
+  assert.ok(!matches('enable custom shortcuts').some((row) => /Enable custom shortcuts/i.test(row.textContent)));
+  w.PosnicPro.palette.close();
   assert.ok(matches('measurement id').some((r) => /Measurement id/i.test(r.textContent)));
   w.PosnicPro.palette.close();
   w.PosnicPro.userACL.sales.read = true;

@@ -90,6 +90,17 @@ PosnicPro.settings = {
         }
         var $pill = $('#v-pills-' + key + '-tab');
         if (!$pill.length) { $pill = $('#v-pills-' + key); }
+        if (key === 'keyboard') {
+            $pill = $('#manage_sec_keyboard');
+            if (!PosnicPro.aclLoaded()) {
+                PosnicPro.settings.pendingProtectedSection = { key: key, hash: window.location.hash };
+                return;
+            }
+            if (!PosnicPro.keyboardShortcuts?.canManage()) {
+                hasher.replaceHash('settings/general');
+                return;
+            }
+        }
         if (!$pill.length) { key = 'general'; $pill = $('#v-pills-general-tab'); }
         if (key === 'general' || key === 'demodata') {
             if (!PosnicPro.aclLoaded()) {
@@ -113,7 +124,7 @@ PosnicPro.settings = {
         // Manage sidebar replaced it), which made every pill "invisible"
         // and silently refused every section switch. Module gating sets
         // INLINE display:none on individual pills; that is the real gate.
-        if ($pill.length && $pill.css('display') !== 'none') { $pill[0].click(); }
+        if (key !== 'keyboard' && $pill.length && $pill.css('display') !== 'none') { $pill[0].click(); }
         /*
          * The click ASKS Bootstrap to switch panes; this ENFORCES it.
          *
@@ -138,6 +149,7 @@ PosnicPro.settings = {
         $('.manage-settings-entry').removeClass('active');
         $('#manage_sec_' + key).addClass('active');
         if (key === 'general') { PosnicPro.settings.restoreCoreTab(); }
+        if (key === 'keyboard') { PosnicPro.keyboardShortcuts.openSettings(); }
         if (openWording) {
             $('#core-wording-tab').tab('show');
         }
@@ -8396,21 +8408,26 @@ PosnicPro.settings.syncDemoDataAfterSave = function (nowOnArg) {
 
 PosnicPro.settings.installIntroSamples = function (options) {
     PosnicPro.settings.demoProgress.open(options.title, options);
-    PosnicPro.post({ url: 'items/demo', data: JSON.stringify({}) }, function (response) {
-        PosnicPro.settings.demoProgress.close(response.message, response.type === 'success');
-    }, function (xhr) {
-        var resp = {};
-        try { resp = JSON.parse(xhr.responseText); } catch (e) { /* plain */ }
-        /*
-         * "Already here" is the ordinary case - the switch only hides, so the
-         * rows are usually still there. Closing quietly is right: the shop
-         * asked to see the samples and they are about to, which is the answer
-         * they wanted.
-         */
-        var msg = resp.message || '';
-        var harmless = /already/i.test(msg);
-        PosnicPro.settings.demoProgress.close(harmless ? null : (msg || 'Could not add the sample data'), harmless);
-    });
+    PosnicPro.get({ url: 'items/demo/status', data: {} }, function (response) {
+        if (Number(response && response.data && response.data.counts && response.data.counts.items) > 0) {
+            PosnicPro.settings.demoProgress.close(null, true);
+            return;
+        }
+        installSamples();
+    }, installSamples);
+
+    function installSamples() {
+        PosnicPro.post({ url: 'items/demo', data: JSON.stringify({}) }, function (response) {
+            PosnicPro.settings.demoProgress.close(response.message, response.type === 'success');
+        }, function (xhr) {
+            var resp = {};
+            try { resp = JSON.parse(xhr.responseText); } catch (e) { /* plain */ }
+            // Another till can install samples after the status check.
+            var msg = resp.message || '';
+            var harmless = /already/i.test(msg);
+            PosnicPro.settings.demoProgress.close(harmless ? null : (msg || 'Could not add the sample data'), harmless);
+        });
+    }
 };
 
 /* The kiosk pane pays for its own artwork, on first open only - see the

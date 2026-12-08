@@ -24,7 +24,7 @@ jest.mock('../../../src/models/branch.model', () => {
     getBranchDetails: jest.fn(),
     getBranchRegisterList: jest.fn(),
     exportBranchOrder: jest.fn(),
-    model: { findById: jest.fn(), findOne: jest.fn() },
+    model: { findById: jest.fn(), findOne: jest.fn(), updateOne: jest.fn() },
   };
   return {
     BranchModel: jest.fn(() => instance),
@@ -1454,5 +1454,84 @@ describe('shared branch signature', () => {
     await ctrl.saveSignature(req, res);
     expect(res.status).toHaveBeenCalledWith(403);
     expect(mockSaveGroup).not.toHaveBeenCalled();
+  });
+});
+
+describe('branch keyboard shortcuts', () => {
+  const branchId = '64b000000000000000000001';
+  const otherBranch = '64b000000000000000000002';
+  const licenseId = '64b000000000000000000003';
+  const cashier = { role: 'cashier', branch_access: [{ branch_id: branchId }] };
+  const request = (method, user, body, selected = branchId) =>
+    mockReq({ method, user, body, tenantContext: { branchId: selected, licenseId } });
+
+  test('assigned cashiers receive the disabled default for older branch records', async () => {
+    bm.model.findOne.mockReturnValue({
+      select: jest.fn().mockReturnValue({ lean: jest.fn().mockResolvedValue({}) }),
+    });
+    const res = mockRes();
+    await ctrl.keyboardShortcuts(request('GET', cashier), res);
+    expect(bm.model.findOne.mock.calls[0][0]._id.toString()).toBe(branchId);
+    expect(bm.model.findOne.mock.calls[0][0].license.toString()).toBe(licenseId);
+    expect(res.json.mock.calls[0][0].data).toEqual({
+      branch_id: branchId,
+      profile: { enabled: false, bindings: {} },
+    });
+  });
+
+  test('cashiers cannot read another branch or change their own profile', async () => {
+    const wrongBranch = mockRes();
+    await ctrl.keyboardShortcuts(request('GET', cashier, undefined, otherBranch), wrongBranch);
+    expect(wrongBranch.status).toHaveBeenCalledWith(403);
+    const write = mockRes();
+    await ctrl.keyboardShortcuts(request('PUT', cashier, { branch_id: branchId }), write);
+    expect(write.status).toHaveBeenCalledWith(403);
+    expect(bm.model.updateOne).not.toHaveBeenCalled();
+  });
+
+  test('a branch change rejects an admin save before touching the new branch', async () => {
+    const res = mockRes();
+    await ctrl.keyboardShortcuts(
+      request('PUT', { role: 'admin' }, { branch_id: otherBranch }),
+      res
+    );
+    expect(res.status).toHaveBeenCalledWith(409);
+    expect(bm.model.updateOne).not.toHaveBeenCalled();
+  });
+
+  test('an admin saves a timestamped profile, including explicit unbinds', async () => {
+    const ids = [
+      'paymentNote',
+      'saleNote',
+      'discount',
+      'park',
+      'quote',
+      'invoice',
+      'clear',
+      'pay',
+      'itemSearch',
+      'customerSearch',
+      'parked',
+      'newSale',
+      'salesHistory',
+      'customers',
+      'items',
+      'purchases',
+      'reports',
+      'universalSearch',
+    ];
+    const profile = { enabled: true, bindings: Object.fromEntries(ids.map((id) => [id, null])) };
+    profile.bindings.pay = 'Ctrl+Alt+Shift+P';
+    bm.model.updateOne.mockResolvedValue({ matchedCount: 1 });
+    const res = mockRes();
+    await ctrl.keyboardShortcuts(
+      request('PUT', { role: 'admin' }, { branch_id: branchId, ...profile }),
+      res
+    );
+    expect(bm.model.updateOne).toHaveBeenCalledWith(
+      expect.objectContaining({ _id: expect.anything(), license: expect.anything() }),
+      { $set: { keyboard_shortcuts: profile, updated_date: expect.any(Date) } }
+    );
+    expect(res.json.mock.calls[0][0].data).toEqual({ branch_id: branchId, profile });
   });
 });

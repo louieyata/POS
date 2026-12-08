@@ -157,7 +157,10 @@ class DashboardController extends BaseController {
           ending_date: filteredDateRange.end_date,
           filter,
         },
-        { financials: this.canSeeFinancials(req.user) }
+        {
+          financials: this.canSeeFinancials(req.user),
+          canViewSales: this.checkPermission('sales', 'read', req.user),
+        }
       );
 
       if (result?.status) {

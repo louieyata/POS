@@ -103,6 +103,7 @@
             "static/script/js/modules/js/units.js",
             "static/script/js/modules/js/customers.js",
             "static/script/js/plugins/toolbar/jquery.toolbar.js",
+            "static/script/js/vendor/chart.umd.min.js",
             "static/script/js/modules/js/dashboard.js",
             "static/script/js/modules/js/ask_posnic.js",
             "static/script/js/modules/js/roles.js",

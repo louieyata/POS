@@ -10,6 +10,21 @@
             }
             requirePosnicLogin();
             window.addEventListener('pageshow', requirePosnicLogin);
+
+            function sendPosnicClientError(payload) {
+                if (!hasPosnicLoginContext()) return;
+                var endpoint = '../api/client-errors';
+                fetch(endpoint, { method: 'HEAD', cache: 'no-store' }).then(function (response) {
+                    var token = response.headers.get('X-CSRF-TOKEN');
+                    if (!response.ok || !token || !hasPosnicLoginContext()) return;
+                    return fetch(endpoint, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json', 'X-XSRF-TOKEN': token },
+                        body: payload,
+                        keepalive: true
+                    });
+                }).catch(function () {});
+            }
         </script>
         <!--
             The shop's theme, before the first paint.
@@ -255,7 +270,7 @@
                     function beaconMsg(msg) {
                         try {
                             var pl = JSON.stringify({ message: '[boot-flight] ' + msg, at: 'boot-flight' });
-                            if (navigator.sendBeacon) { navigator.sendBeacon('client-errors', new Blob([pl], { type: 'application/json' })); }
+                            sendPosnicClientError(pl);
                         } catch (eb) { }
                     }
                     /*
@@ -356,7 +371,7 @@
                                 sessionStorage.setItem('posnic_safemode_said', '1');
                                 try {
                                     var payloadS = JSON.stringify({ message: '[boot-flight] SAFE-MODE active: worker unregistered, caches + indexeddb wiped on this phone boot', at: 'boot-flight' });
-                                    if (navigator.sendBeacon) { navigator.sendBeacon('client-errors', new Blob([payloadS], { type: 'application/json' })); }
+                                    sendPosnicClientError(payloadS);
                                 } catch (e7) { }
                             }
                         }
@@ -401,17 +416,10 @@
                         /* IMMEDIATELY - a session dying faster than any delay
                            would lose the previous session's report forever
                            (it did: four opens beaconed resource noise, zero
-                           flight records arrived). sendBeacon is fire-and-
-                           forget; it cannot slow the boot it rides on. */
+                           flight records arrived). Reporting runs asynchronously. */
                         try {
                             var payload = JSON.stringify({ message: line, at: 'boot-flight' });
-                            if (navigator.sendBeacon) { navigator.sendBeacon('client-errors', new Blob([payload], { type: 'application/json' })); }
-                            else {
-                                var x = new XMLHttpRequest();
-                                x.open('POST', 'client-errors', true);
-                                x.setRequestHeader('Content-Type', 'application/json');
-                                x.send(payload);
-                            }
+                            sendPosnicClientError(payload);
                         } catch (e) { }
                     }
                 } catch (e) { /* the recorder must never be a failure itself */ }
@@ -500,10 +508,7 @@
                     if (reported) { return; }
                     reported = true;
                     try {
-                        var xhr = new XMLHttpRequest();
-                        xhr.open('POST', 'api/client-errors', true);
-                        xhr.setRequestHeader('Content-Type', 'application/json');
-                        xhr.send(JSON.stringify({
+                        sendPosnicClientError(JSON.stringify({
                             message: String((err && err.message) || err || 'unknown').slice(0, 300),
                             stack: String((err && err.stack) || '').slice(0, 1200),
                             at: String(at || location.href).slice(0, 200),

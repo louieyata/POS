@@ -204,8 +204,9 @@
         var label = function (value) {
             return PosnicPro.receiptDesignLabel ? PosnicPro.receiptDesignLabel(value, text) : value;
         };
-        var designs = data.receipt_designs;
+        if (!data.receipt_designs?.layouts) data = Object.assign({}, data, { receipt_designs: defaults(data) });
         format = formatFor(data, format);
+        var designs = data.receipt_designs;
         var layout = contract.layoutFor(designs, format);
         var sheet = !!contract.formats[format].height;
         var currency = (typeof data.currency_type === 'string' ? data.currency_type : '') || PosnicPro.local.get('currencySign') || '';
@@ -452,6 +453,40 @@
         var lines = text.split(/\r?\n/).map(function (line) { return line.replace(/\s+/g, ' ').trim().replace(/ \|$/, ''); }).filter(Boolean);
         return lines.length ? lines : null;
     }
+    async function receiptPrinter(target) {
+        if (target && target.name && target.name !== 'default') return target.name;
+        if (PosnicPro.syncPrinterPreferences) await PosnicPro.syncPrinterPreferences();
+        var configured = !target && PosnicPro.resolveReceiptPrinter();
+        if (configured && configured !== 'default') return configured;
+        var fallback = await window.electronAPI.printer.getDefault();
+        var name = fallback && typeof fallback === 'object' ? fallback.name : fallback;
+        if (!name || (PosnicPro._kitchenPrinters || []).indexOf(String(name).trim().toLowerCase()) !== -1) {
+            throw new Error('Choose a receipt printer in Hardware Manager.');
+        }
+        return name;
+    }
+
+    async function openSaleDrawer(target) {
+        var drawer = window.electronAPI && window.electronAPI.cashDrawer;
+        if (!drawer) return;
+        try {
+            var config = await drawer.loadConfig();
+            if (!config || config.autoOpenOnSale !== true) return;
+            var printer = config.printerName;
+            if (!printer || printer === 'default') {
+                if (!target && PosnicPro.printSettings) {
+                    await PosnicPro.printSettings.ready();
+                    target = PosnicPro.printSettings.get('sales')[0];
+                }
+                printer = await receiptPrinter(target);
+            }
+            var result = await drawer.openViaPrinter(printer, Number(config.pin) === 1 ? 1 : 0);
+            if (!result || !result.success) throw new Error(result && result.error);
+        } catch (error) {
+            PosnicPro.alert('warning', PosnicPro.i18n.t('lang_drawer_could_not_open', 'Could not open the cash drawer.') + (error.message ? ' ' + error.message : ''));
+        }
+    }
+
     function printDocument(html, format, options) {
         options = options || {};
         var doc = '<!doctype html><html><head><meta charset="utf-8"><title>' + esc(label('Receipt')) + '</title></head><body>' + html + '</body></html>';
@@ -461,20 +496,7 @@
             PosnicPro.alert('error', error.message || label('Print failed'));
         };
         if (printer && printer.print) {
-            return Promise.resolve(PosnicPro.syncPrinterPreferences ? PosnicPro.syncPrinterPreferences() : null)
-                .catch(function () {})
-                .then(function () {
-                    var chosen = options.target ? options.target.name : PosnicPro.resolveReceiptPrinter();
-                    if (chosen === 'default') chosen = '';
-                    if (chosen) return chosen;
-                    return Promise.resolve(printer.getDefault()).then(function (fallback) {
-                        var name = fallback && typeof fallback === 'object' ? fallback.name : fallback;
-                        if (!name || (PosnicPro._kitchenPrinters || []).indexOf(String(name).trim().toLowerCase()) !== -1) {
-                            throw new Error('Choose a receipt printer in Hardware Manager.');
-                        }
-                        return name;
-                    });
-                }).then(function (name) { return printer.print(doc, { printerName: name,
+            return receiptPrinter(options.target).then(function (name) { return printer.print(doc, { printerName: name,
                 pageSize: ['58', '80', '112'].indexOf(format) !== -1 ? format + 'mm' : format,
                 copies: options.target ? options.target.copies : 1,
                 receiptLog: options.receiptLog || null,
@@ -513,7 +535,7 @@
         diagnostic({ stage: 'sale-print-start', format: requested || 'configured' });
         try {
             if (PosnicPro.printSettings) await PosnicPro.printSettings.ready();
-            if (!data.receipt_designs) data = Object.assign({}, data, { receipt_designs: defaults(data) });
+            if (!data.receipt_designs?.layouts) data = Object.assign({}, data, { receipt_designs: defaults(data) });
             var targets = window.electronAPI && PosnicPro.printSettings ? PosnicPro.printSettings.get('sales') : [null];
             if (window.electronAPI && PosnicPro.printSettings && ['a4', 'a5', 'letter'].indexOf(requested) !== -1) {
                 // An A4 override must not silently send a sheet to the counter roll.
@@ -532,10 +554,11 @@
                 // A format explicitly selected for this print takes precedence.
                 await print(render(data, chosen, kitchenBill), chosen, { target: target, batch: true, sample: true, receiptLog: { saleId: data.sales_id, total: data.items_total, title: kitchenBill ? label('Bill') : label('Receipt'), source: 'Till' } });
             }
+            if (options.openDrawer) void openSaleDrawer(targets[0]);
             if (!options.preserveWorkspace) PosnicPro.afterPrint();
             return { success: true };
         } catch (error) { diagnostic({ stage: 'sale-print-failed', success: false, message: error.message }); if (options.propagateFailure) throw error; PosnicPro.alert('error', error.message || label('Print failed')); }
         finally { activeSale = false; finish(); }
     }
-    PosnicPro.receiptDesigner = { contract: contract, defaults: defaults, standardLayout: standardLayout, render: render, css: css, print: print, printSale: printSale, block: block, fastLines: fastLines, label: label, copy: copy, formatFor: formatFor };
+    PosnicPro.receiptDesigner = { contract: contract, defaults: defaults, standardLayout: standardLayout, render: render, css: css, print: print, printSale: printSale, block: block, openSaleDrawer: openSaleDrawer, fastLines: fastLines, label: label, copy: copy, formatFor: formatFor };
 }());
