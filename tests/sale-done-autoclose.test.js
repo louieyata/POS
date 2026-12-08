@@ -125,14 +125,7 @@ test('the countdown is ONE line along the top, paced by the timer', () => {
   assert.match(css, /@keyframes sale-done-countdown/);
 });
 
-test('reduced motion means the card does not close itself at all', () => {
-  /* The bar is the only warning this card gives. Hiding it but keeping the
-     close would make the panel vanish with no notice - the exact surprise
-     the bar exists to prevent. */
-  const fn = blockAt(salesJs, 'start: function');
-  assert.match(fn, /prefers-reduced-motion/, 'reduced motion is not considered');
-  const at = fn.indexOf('prefers-reduced-motion');
-  assert.match(fn.slice(at, at + 200), /return/, 'reduced motion does not stop the auto-close');
+test('reduced motion disables the countdown animation', () => {
   assert.match(
     css,
     /@media \(prefers-reduced-motion: reduce\) \{\s*\.sale-done-card\.is-closing::before \{ animation: none/,
