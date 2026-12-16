@@ -44,12 +44,15 @@ const { execFileSync } = require('child_process');
 
 const ROOT = path.join(__dirname, '..');
 const DIST = path.join(ROOT, 'dist');
+const { owner, repo } = require('../package.json').build.publish;
 
 function run(cmd, args, opts = {}) {
+  const env = cmd === 'gh' ? { ...process.env, GH_REPO: `${owner}/${repo}` } : process.env;
   return execFileSync(cmd, args, {
     encoding: 'utf8',
     windowsHide: true,
     cwd: ROOT,
+    env,
     ...opts,
   });
 }

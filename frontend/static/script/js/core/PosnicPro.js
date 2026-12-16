@@ -1999,6 +1999,10 @@ PosnicPro = {
         return rows;
     },
     importTableFile: function (importform) {
+        if ($('#import_modal .files').prop('disabled')) {
+            $('#import_modal').modal('show');
+            return;
+        }
         PosnicPro.importAction = importform;
         $('#import_modal').modal('show');
         $('#errorTable').hide();
@@ -2805,6 +2809,14 @@ PosnicPro = {
         // Legacy cashier accounts use the Normal type and lack dashboard access.
         return type === 'cashier' || Boolean(type === 'normal' && dashboard && dashboard.read === false);
     },
+    syncCustomerDisplay: function () {
+        var display = window.electronAPI?.customerDisplay;
+        if (!display) return;
+        var allowed = PosnicPro.aclLoaded() && PosnicPro.checkAccess('plan', 'read');
+        $('#customer_display_settings_menu').prop('hidden', !(allowed && PosnicPro.checkAccess('branch', 'write')));
+        var unlocked = !PosnicPro.lockScreen?.isOpen() && !document.documentElement.classList.contains('lock-pending');
+        display.ready(allowed && unlocked).catch(function (error) { console.warn('Customer Display:', error.message); });
+    },
     ACLApplyForAll: function () {
         var cashier = PosnicPro.isCashier();
         document.documentElement.classList.toggle('cashier-layout', cashier);
@@ -2812,6 +2824,7 @@ PosnicPro = {
         $('#posnic-header-search, .mobile-search-item').prop('hidden', !PosnicPro.searchEnabled);
         if (!PosnicPro.searchEnabled) PosnicPro.palette?.close();
         PosnicPro.keyboardShortcuts?.updateAccess();
+        PosnicPro.syncCustomerDisplay();
         $('[data-module]').each(function () {
             PosnicPro.ACLApply(this);
         });
@@ -5499,7 +5512,7 @@ $(document).ready(function () {
 
 /*Import Csv File Into Table By Type of Table Request*/
 $(".files").on('change', function (e) {
-    if (!this.files || !this.files.length) return;
+    if (this.disabled || !this.files || !this.files.length) return;
     var fileSize = this.files[0].size;
     if (fileSize < '337920') {
         var validExtensions = ['csv'];
@@ -5512,15 +5525,32 @@ $(".files").on('change', function (e) {
         } else {
             var result = [];
             if (e.target.files !== undefined) {
+                var input = this;
+                var action = PosnicPro.importAction;
+                var progress = $('#progressBar');
+                var finish = function () {
+                    progress.hide();
+                    input.disabled = false;
+                    input.value = '';
+                };
+                input.disabled = true;
+                $('.hide-import-table, #errorTable').hide();
+                $('#errorMessages').empty();
+                progress.show();
+
                 var reader = new FileReader();
+                reader.onerror = reader.onabort = function () {
+                    finish();
+                    PosnicPro.alert('error', PosnicPro.i18n.t('lang_request_failed', 'Request failed'));
+                };
                 reader.onload = function (e) {
                     var csv = e.target.result;
                     var lines;
                     try { lines = PosnicPro.parseImportCsv(csv); }
-                    catch (error) { PosnicPro.alert('error', error.message); return false; }
-                    if (!lines.length) { PosnicPro.alert('error', PosnicPro.i18n.t('lang_empty_csv_file', 'Empty CSV file')); return false; }
+                    catch (error) { finish(); PosnicPro.alert('error', error.message); return; }
+                    if (!lines.length) { finish(); PosnicPro.alert('error', PosnicPro.i18n.t('lang_empty_csv_file', 'Empty CSV file')); return; }
                     var headers = lines[0];
-                    var TableHead = PosnicPro.importTableHeader(PosnicPro.importAction);
+                    var TableHead = PosnicPro.importTableHeader(action);
 
                     // Normalize expected headers once (trim + lowercase) so that
                     // CSV files with minor casing / whitespace differences or BOM
@@ -5531,13 +5561,14 @@ $(".files").on('change', function (e) {
                     // Smart aliases, so a migrating shop's headers ("Product Name",
                     // "MRP", "Rate", "SKU"...) land on the right field instead of
                     // being dropped.
-                    var importAliasMap = PosnicPro.importHeaderAlias(PosnicPro.importAction);
+                    var importAliasMap = PosnicPro.importHeaderAlias(action);
                     var mappedHeaders = headers.map(function (header) {
                         var lookup = String(header).trim().toLowerCase();
                         var index = normalizedTableHead.indexOf(lookup);
                         return index !== -1 ? TableHead[index] : (importAliasMap[lookup] || null);
                     }).filter(Boolean);
                     if (new Set(mappedHeaders).size !== mappedHeaders.length) {
+                        finish();
                         PosnicPro.alert('error', PosnicPro.i18n.t('lang_two_csv_columns_map_to_the_same_field_keep', 'Two CSV columns map to the same field. Keep only one column for each field.'));
                         return false;
                     }
@@ -5584,12 +5615,11 @@ $(".files").on('change', function (e) {
                         return Object.keys(row).length !== 0;
                     });
                     var params = {
-                        url: '' + PosnicPro.importAction + '/' + PosnicPro.importAction + 'Import',
+                        url: '' + action + '/' + action + 'Import',
                         data: JSON.stringify({ result: resultData })
                     };
-                    $('#errorMessages').empty();
-                    $('#errorTable').hide();
                     PosnicPro.post(params, function (response) {
+                        finish();
                         var importText = function (value) {
                             return String(value == null ? '' : value).replace(/[&<>"']/g, function (ch) {
                                 return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch];
@@ -5599,7 +5629,7 @@ $(".files").on('change', function (e) {
                             var responseData = response.data;
                             $('.import-table tbody').children("tr").remove();
                             $('.hide-import-table').show();
-                            if (PosnicPro.importAction === 'customers') {
+                            if (action === 'customers') {
                                 var row = response.data;
                                 PosnicPro.appendImportDataTableBody('customers');
                                 var message = response.message;
@@ -5614,7 +5644,7 @@ $(".files").on('change', function (e) {
                                         $('.import-table').children('tbody').append(trow);
                                     }
                                 }
-                            } else if (PosnicPro.importAction === 'suppliers') {
+                            } else if (action === 'suppliers') {
                                 var row = response.data;
                                 PosnicPro.appendImportDataTableBody('suppliers');
                                 var message = response.message;
@@ -5629,7 +5659,7 @@ $(".files").on('change', function (e) {
                                         $('.import-table').children('tbody').append(trow);
                                     }
                                 }
-                            } else if (PosnicPro.importAction === 'categories') {
+                            } else if (action === 'categories') {
                                 var row = response.data;
                                 PosnicPro.appendImportDataTableBody('categories');
                                 var message = response.message;
@@ -5644,7 +5674,7 @@ $(".files").on('change', function (e) {
                                         $('.import-table').children('tbody').append(trow);
                                     }
                                 }
-                            } else if (PosnicPro.importAction === 'customercategory') {
+                            } else if (action === 'customercategory') {
                                 var row = response.data;
                                 PosnicPro.appendImportDataTableBody('customercategory');
                                 PosnicPro.customercategory.loadSelectCustomereCategory();
@@ -5660,7 +5690,7 @@ $(".files").on('change', function (e) {
                                         $('.import-table').children('tbody').append(trow);
                                     }
                                 }
-                            } else if (PosnicPro.importAction === 'items') {
+                            } else if (action === 'items') {
                                 var row = response.data;
                                 PosnicPro.appendImportDataTableBody('items');
                                 PosnicPro.items.loadSelectCategory();
@@ -5694,26 +5724,16 @@ $(".files").on('change', function (e) {
                                     }
                                 }
                             }
-                            $('#progressBar').show();
-                            var elem = document.getElementById("loadingBar");
-                            var width = 1;
-                            var id = setInterval(frame, 10);
-                            function frame() {
-                                if (width >= 100) {
-                                    clearInterval(id);
-                                    $('#progressBar').hide();
-                                } else {
-                                    width++;
-                                    elem.style.width = width + '%';
-                                }
-                            }
-                            let actionUrl = (PosnicPro.importAction === 'customercategory') ? PosnicPro.importAction.toLowerCase() : PosnicPro.importAction;
-                            PosnicPro[actionUrl][actionUrl + "Table"](actionUrl);
+                            PosnicPro[action][action + "Table"](action);
                         }
                         PosnicPro.showItemImportErrors(response);
                         PosnicPro.alert(response.type, response.message);
                     }, function (xhr) {
-                        var response = jQuery.parseJSON(xhr.responseText);
+                        finish();
+                        var response = xhr.responseJSON || {
+                            type: 'error',
+                            message: PosnicPro.i18n.t('lang_request_failed', 'Request failed')
+                        };
                         PosnicPro.showItemImportErrors(response);
                         PosnicPro.alert(response.type, response.message);
                     });

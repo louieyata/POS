@@ -43,7 +43,7 @@ test('the card is checked before anything irreversible', () => {
 
 test('a dirty tree and a wrong branch both refuse', () => {
   assert.match(src, /status.*--porcelain/, 'a dirty tree would ship uncommitted code');
-  assert.match(src, /!== 'main'/, 'a release could ship from a feature branch');
+  assert.match(src, /branch !== defaultBranch/, 'a release could ship from a feature branch');
 });
 
 test('publishing happens only after every platform is verified in the draft', () => {

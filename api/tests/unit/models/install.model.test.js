@@ -336,11 +336,38 @@ describe('InstallModel — installInsertDocument() success flow', () => {
     expect(supplierDoc.name).toBe('General Supplier');
   });
 
-  test('inserts default unit named "Quantity" with value "qty"', async () => {
+  test('seeds starter stock units and links the default item to Quantity', async () => {
     await im.installInsertDocument(validData());
-    const [unitDoc] = cols.unit.insertOne.mock.calls[0];
-    expect(unitDoc.name).toBe('Quantity');
-    expect(unitDoc.value).toBe('qty');
+    const units = cols.unit.updateOne.mock.calls;
+    const [quantityId, quantity] = units.find(([, update]) => update.$setOnInsert.value === 'qty');
+    expect(quantity.$setOnInsert.name).toBe('Quantity');
+    expect(units.map(([, update]) => update.$setOnInsert.value)).toEqual(
+      expect.arrayContaining([
+        'box',
+        'pack',
+        'pcs',
+        'ream',
+        'pair',
+        'set',
+        'doz',
+        'btl',
+        'can',
+        'bag',
+        'roll',
+        'case',
+        'g',
+        'kg',
+        'ml',
+        'l',
+        'm',
+        'cm',
+      ])
+    );
+    expect(im.insertDefaultCategoryAndItem).toHaveBeenCalledWith(
+      expect.objectContaining({
+        unitId: quantityId._id,
+      })
+    );
   });
 
   test('updates user with branch_access array after branch creation', async () => {

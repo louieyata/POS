@@ -84,6 +84,10 @@
     customer_address: 'Customer address',
     customer_tax_number: 'Customer tax number',
     total_quantity: 'Total quantity',
+    cash_tendered: 'Cash tendered',
+    cash_change: 'Change',
+    staff: 'Staff',
+    authorized_by: 'Approved by',
     brand_url: 'Brand website',
     sale_note: 'Sale note',
     table: 'Table',
@@ -166,6 +170,8 @@
       showBranding: value.showBranding !== false,
       layouts: {},
     };
+    if (value.cashRowsInitialized === true) out.cashRowsInitialized = true;
+    if (value.staffRowsInitialized === true) out.staffRowsInitialized = true;
     if (value.brandingText != null) {
       if (typeof value.brandingText !== 'string' || value.brandingText.length > 200)
         throw new Error('Receipt footer text must be at most 200 characters.');

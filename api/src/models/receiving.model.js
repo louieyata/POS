@@ -1165,7 +1165,7 @@ receivingSchema.statics.supplierReceivingReportPage = async function (value, opt
            words silently dropped them from every purchase report and
            dashboard number - the owner's "purchase not showing report".
            Goods are IN unless the status says they never arrived. */
-          receiving_status: { $nin: ['Open', 'Cancelled', 'FullReturn'] },
+          receiving_status: { $nin: ['Open', 'Cancelled', 'FullReturn', 'Applying', 'Voiding'] },
         },
         {
           updated_date: { $gte: new Date(fromDate), $lte: new Date(toDate) },
@@ -1298,7 +1298,7 @@ receivingSchema.statics.receivingReportPage = async function (value, options = {
            words silently dropped them from every purchase report and
            dashboard number - the owner's "purchase not showing report".
            Goods are IN unless the status says they never arrived. */
-        receiving_status: { $nin: ['Open', 'Cancelled', 'FullReturn'] },
+        receiving_status: { $nin: ['Open', 'Cancelled', 'FullReturn', 'Applying', 'Voiding'] },
       },
       {
         date: { $gte: fromDate, $lte: toDate },
@@ -1476,7 +1476,7 @@ receivingSchema.statics.receivingsGraphicalReports = async function (value) {
            words silently dropped them from every purchase report and
            dashboard number - the owner's "purchase not showing report".
            Goods are IN unless the status says they never arrived. */
-      receiving_status: { $nin: ['Open', 'Cancelled', 'FullReturn'] },
+      receiving_status: { $nin: ['Open', 'Cancelled', 'FullReturn', 'Applying', 'Voiding'] },
       updated_date: { $gte: new Date(fromDate), $lte: new Date(toDate) },
     };
     if (licenseId) receivedCondition.license = licenseId;
@@ -1556,7 +1556,11 @@ receivingSchema.statics.getReceivingOrder = async function (receiving_id) {
       raw: false, // Return JavaScript objects, not BSON
     });
 
-    if (!receiving) {
+    if (
+      !receiving ||
+      (receiving.purchase_type === 'walk_in' &&
+        String(receiving.branch_id) !== String(BaseModel.currentBranch))
+    ) {
       return {
         status: false,
         data: null,
@@ -1759,6 +1763,50 @@ receivingSchema.statics.voidReceiving = async function (id, reason, context = {}
       license: new ObjectId(String(license)),
     });
     if (!receiving) return { status: false, message: 'Purchase not found' };
+    if (receiving.purchase_type === 'walk_in') {
+      if (String(receiving.branch_id) !== String(BaseModel.currentBranch)) {
+        return { status: false, message: 'Purchase not found in the active branch' };
+      }
+      if (receiving.receiving_status === 'Applying') {
+        return { status: false, message: 'Retry saving the walk-in purchase before voiding it' };
+      }
+      if (receiving.items_return?.length) {
+        return {
+          status: false,
+          message: 'This walk-in purchase has item returns and cannot be voided',
+        };
+      }
+      if (['Received', 'Voiding'].includes(receiving.receiving_status)) {
+        if (receiving.receiving_status === 'Received') {
+          const localOperations = await baseModel.getCollection('inventory_operations');
+          await localOperations.updateOne(
+            { _id: 'walk_in:' + receiving._id + '_void' },
+            {
+              $setOnInsert: { kind: 'walk_in_purchase_void', createdAt: now },
+            },
+            { upsert: true }
+          );
+        }
+        await collection.updateOne(
+          { _id: receiving._id, receiving_status: 'Received' },
+          {
+            $set: {
+              receiving_status: 'Voiding',
+              voided_by: loggedUserName,
+              voided_by_id: loggedUser ? new ObjectId(String(loggedUser)) : null,
+              voided_at: now,
+              void_reason: String(reason || '').trim(),
+            },
+          }
+        );
+        const pending = await collection.findOne({
+          _id: receiving._id,
+          receiving_status: 'Voiding',
+        });
+        if (pending) await finishWalkInPurchase(baseModel, collection, pending, true);
+        return { status: true, message: 'Purchase voided - stock reversed, record kept' };
+      }
+    }
     if (receiving.receiving_status === 'Cancelled') {
       return { status: false, message: 'This purchase is already voided' };
     }
@@ -1856,6 +1904,17 @@ receivingSchema.statics.receivePartial = async function (id, payload = {}, conte
       license: new ObjectId(String(license)),
     });
     if (!receiving) return { status: false, message: 'Purchase not found' };
+    if (receiving.purchase_type === 'walk_in') {
+      if (
+        String(receiving.branch_id) !== String(BaseModel.currentBranch) ||
+        receiving.receiving_status !== 'Applying' ||
+        payload.all !== true
+      ) {
+        return { status: false, message: 'This walk-in purchase has no pending stock to apply' };
+      }
+      await finishWalkInPurchase(baseModel, collection, receiving);
+      return { status: true, message: 'Walk-in purchase saved successfully' };
+    }
     if (receiving.receiving_status === 'Cancelled') {
       return { status: false, message: 'This purchase was voided - nothing can be received' };
     }
@@ -1996,6 +2055,80 @@ receivingSchema.statics.receivePartial = async function (id, payload = {}, conte
   }
 };
 
+async function finishWalkInPurchase(baseModel, collection, purchase, voiding = false) {
+  const { ObjectId } = require('mongodb');
+  const { createHash } = require('node:crypto');
+  const items = await baseModel.getCollection('items');
+  const logs = await baseModel.getCollection('stocklogs');
+  const scope = { branch_id: purchase.branch_id, license: purchase.license };
+  const operation = String(purchase._id) + (voiding ? '_void' : '');
+  const localOperations = await baseModel.getCollection('inventory_operations');
+  if (!(await localOperations.findOne({ _id: 'walk_in:' + operation }))) {
+    throw new Error('Finish this walk-in purchase on the installation where it was started.');
+  }
+  const marker = 'inventory_effects.' + operation;
+  for (const line of purchase.items) {
+    const filter = { ...scope, _id: new ObjectId(line.item_id) };
+    const opening = { $convert: { input: '$available_quantity', to: 'double', onNull: 0 } };
+    const delta = voiding ? -line.item_quantity : line.item_quantity;
+    const closing = { $round: [{ $add: [opening, delta] }, 3] };
+    await items.updateOne({ ...filter, [marker]: { $exists: false } }, [
+      {
+        $set: {
+          available_quantity: closing,
+          updated_date: '$$NOW',
+          inventory_revision: { $add: [{ $ifNull: ['$inventory_revision', 0] }, 1] },
+          [marker]: { opening, closing, at: '$$NOW' },
+        },
+      },
+    ]);
+    const row = await items.findOne(filter, { projection: { [marker]: 1 } });
+    const effect = row?.inventory_effects?.[operation];
+    if (!effect) throw new Error('Could not apply stock for a walk-in purchase item.');
+    const logId = new ObjectId(
+      createHash('sha256')
+        .update(operation + ':' + line.item_id)
+        .digest('hex')
+        .slice(0, 24)
+    );
+    await logs.updateOne(
+      { _id: logId },
+      {
+        $setOnInsert: {
+          ...scope,
+          view_item_id: filter._id,
+          item_name: line.item_name,
+          item_barcode_id: line.barcode_id,
+          process: voiding ? 'Void Purchase' : 'Add Receiving',
+          reference: purchase.receiving_id,
+          action: voiding ? 'Void' : 'Add',
+          item_quantity: String(delta),
+          count: String(delta),
+          opening_balance: effect.opening,
+          closing_balance: effect.closing,
+          stocklog: true,
+          changed_by: voiding ? purchase.voided_by : purchase.created_by,
+          changed_by_userid: voiding ? purchase.voided_by_id : purchase.created_by_id,
+          date: effect.at,
+          created_date: effect.at,
+          updated_date: effect.at,
+        },
+      },
+      { upsert: true }
+    );
+  }
+  await collection.updateOne(
+    {
+      _id: purchase._id,
+      ...scope,
+      receiving_status: voiding ? 'Voiding' : 'Applying',
+    },
+    {
+      $set: { receiving_status: voiding ? 'Cancelled' : 'Received', updated_date: new Date() },
+    }
+  );
+}
+
 receivingSchema.statics.receivingInsertUpdate = async function (data, id) {
   try {
     const BaseModel = require('./base.model');
@@ -2018,6 +2151,51 @@ receivingSchema.statics.receivingInsertUpdate = async function (data, id) {
     const loggedUserName = BaseModel.loggedUserName || '';
     const license = BaseModel.license;
     const timezone = BaseModel.currentTimeZone || 'Asia/Kolkata';
+    const walkIn = data.purchase_type === 'walk_in';
+    const branchScope = { branch_id: new ObjectId(currentBranch), license: new ObjectId(license) };
+    const failure = (message) => ({ status: false, data: null, message });
+    if (walkIn && (id || data.status !== 'Received' || data.supplier_id || data.source_po_id)) {
+      return failure('A walk-in purchase must be received without a supplier or purchase order.');
+    }
+    if (
+      id &&
+      (await collection.findOne({
+        _id: new ObjectId(id),
+        license: branchScope.license,
+        purchase_type: 'walk_in',
+      }))
+    ) {
+      return failure('Void the walk-in purchase and enter a replacement to correct it.');
+    }
+    const storeName = walkIn ? String(data.store_name || '').trim() : '';
+    const receiptNumber = walkIn ? String(data.receipt_number || '').trim() : '';
+    if (storeName.length > 120 || receiptNumber.length > 80) {
+      return failure('Store name or receipt number is too long.');
+    }
+    const walkInResponse = (purchaseId) => ({
+      status: true,
+      data: { print: false, receiving_id: String(purchaseId) },
+      message: 'Walk-in purchase saved successfully',
+    });
+    let walkInId, walkInPayload;
+    if (walkIn) {
+      if (!/^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i.test(data.request_id || '')) {
+        return failure('Reopen New Purchase and try again.');
+      }
+      const { hash, canonical } = require('../services/mobile-pos');
+      walkInId = new ObjectId(
+        hash([license, currentBranch, loggedUser, data.request_id].join(':')).slice(0, 24)
+      );
+      walkInPayload = hash(canonical(data));
+      const prior = await collection.findOne({ _id: walkInId, ...branchScope });
+      if (prior) {
+        if (prior.walk_in_payload !== walkInPayload)
+          return failure('This purchase was already submitted with different details.');
+        if (prior.receiving_status === 'Applying')
+          await finishWalkInPurchase(baseModel, collection, prior);
+        return walkInResponse(walkInId);
+      }
+    }
 
     if (currentBranch && license) {
       try {
@@ -2050,6 +2228,17 @@ receivingSchema.statics.receivingInsertUpdate = async function (data, id) {
     const currentDate = new Date(); // Current timestamp for updated_date
     const noOfItems = data.items ? data.items.length : 0;
     const items = data.items || [];
+    if (
+      walkIn &&
+      (!Array.isArray(items) ||
+        !items.length ||
+        items.some(
+          (item) => !item || typeof item.item_id !== 'string' || !ObjectId.isValid(item.item_id)
+        ) ||
+        new Set(items.map((item) => item.item_id.toLowerCase())).size !== items.length)
+    ) {
+      return failure('Add at least one existing item and enter each item once.');
+    }
 
     const receivingItems = [];
     const discountData = [];
@@ -2082,6 +2271,14 @@ receivingSchema.statics.receivingInsertUpdate = async function (data, id) {
       const itemDoc = await itemsCollection.findOne({
         _id: new ObjectId(itemId),
         license: new ObjectId(license),
+        ...(walkIn
+          ? {
+              ...branchScope,
+              is_deleted: { $ne: true },
+              del_status: { $nin: [1, '1', true] },
+              track_inventory: { $in: [true, 'true'] },
+            }
+          : {}),
       });
 
       if (!itemDoc) {
@@ -2102,12 +2299,27 @@ receivingSchema.statics.receivingInsertUpdate = async function (data, id) {
 
       const itemQuantity = parseFloat(item.item_quantity) || 0;
 
-      const itemAmount = (itemDoc.company_price || 0) * itemQuantity;
+      const itemPrice = walkIn ? Number(item.item_price) : Number(itemDoc.company_price || 0);
+      if (
+        walkIn &&
+        (!/^\d+(\.\d{1,3})?$/.test(String(item.item_quantity)) ||
+          itemQuantity <= 0 ||
+          itemQuantity > 999999999 ||
+          !/^\d+(\.\d{1,2})?$/.test(String(item.item_price)) ||
+          itemPrice > 999999999)
+      ) {
+        return failure('Enter a positive quantity and a valid unit cost for every item.');
+      }
+      const itemAmount = itemPrice * itemQuantity;
 
       // Handle tax
       let itemTax, taxFields, taxName;
 
-      if (
+      if (walkIn) {
+        itemTax = 0;
+        taxFields = [];
+        taxName = '';
+      } else if (
         itemDoc.tax_type === 'exclusive' &&
         parseFloat(itemDoc.tax) === parseFloat(item.item_tax || 0)
       ) {
@@ -2194,7 +2406,7 @@ receivingSchema.statics.receivingInsertUpdate = async function (data, id) {
       let igstValue = 0.0;
       let csgstValue = 0.0;
 
-      if (indianGstSetting === 'gst_on') {
+      if (!walkIn && indianGstSetting === 'gst_on') {
         /*
          * PURCHASE_TAX_PLAN P2: when the supplier's GSTIN is present and
          * well-formed, its first two digits ARE the state code - a fact the
@@ -2222,7 +2434,7 @@ receivingSchema.statics.receivingInsertUpdate = async function (data, id) {
       receivingItems.push({
         item_name: itemDoc.name,
         item_sku: itemDoc.itemid,
-        item_price: parseFloat(itemDoc.company_price || 0),
+        item_price: itemPrice,
         item_quantity: parseFloat(itemQuantity),
         item_unit: item.item_unit || 'qty',
         item_id: item.item_id,
@@ -2295,7 +2507,7 @@ receivingSchema.statics.receivingInsertUpdate = async function (data, id) {
     }
 
     // Validate supplier_id
-    if (!supplierId || !ObjectId.isValid(supplierId)) {
+    if (!walkIn && (!supplierId || !ObjectId.isValid(supplierId))) {
       return {
         status: false,
         data: null,
@@ -2318,8 +2530,17 @@ receivingSchema.statics.receivingInsertUpdate = async function (data, id) {
     // Prepare update data (for both new and existing records)
     const updateData = {
       date: receivingDate,
-      supplier_id: new ObjectId(supplierId),
-      supplier_name: (data.supplier_name || '').trim(),
+      ...(walkIn
+        ? {
+            purchase_type: 'walk_in',
+            store_name: storeName,
+            receipt_number: receiptNumber,
+            supplier_name: storeName,
+          }
+        : {
+            supplier_id: new ObjectId(supplierId),
+            supplier_name: (data.supplier_name || '').trim(),
+          }),
       supplier_address: (data.supplier_address || '').trim(),
       supplier_phone: (data.supplier_phone || '').trim(),
       supplier_email: (data.supplier_email || '').trim(),
@@ -2380,7 +2601,9 @@ receivingSchema.statics.receivingInsertUpdate = async function (data, id) {
       const expected = String(data.expected_date || '').trim();
       updateData.expected_date = expected ? new Date(expected) : null;
     }
-    if (data.itc_eligible !== undefined) {
+    if (walkIn) {
+      updateData.itc_eligible = false;
+    } else if (data.itc_eligible !== undefined) {
       updateData.itc_eligible =
         data.itc_eligible === true || data.itc_eligible === 'true' || data.itc_eligible === 'on';
     }
@@ -2419,6 +2642,12 @@ receivingSchema.statics.receivingInsertUpdate = async function (data, id) {
     if (!id) {
       // INSERT new receiving
       const receivingData = { ...insertData, ...updateData };
+      if (walkIn)
+        Object.assign(receivingData, {
+          _id: walkInId,
+          walk_in_payload: walkInPayload,
+          receiving_status: 'Applying',
+        });
       receivingData.wording_snapshot =
         await require('../services/document-wording-snapshot').capture(
           await new BaseModel('settings').getCollection('settings'),
@@ -2426,6 +2655,17 @@ receivingSchema.statics.receivingInsertUpdate = async function (data, id) {
           receivingData.branch_id || BaseModel.currentBranch
         );
       let insertResult;
+      if (walkIn) {
+        const localOperations = await baseModel.getCollection('inventory_operations');
+        // A synced purchase must never replay an interrupted stock write.
+        await localOperations.updateOne(
+          { _id: 'walk_in:' + walkInId },
+          {
+            $setOnInsert: { kind: 'walk_in_purchase', createdAt: new Date() },
+          },
+          { upsert: true }
+        );
+      }
       // Concurrent creates can read the same last ID. On a duplicate-key race,
       // read the new maximum and retry with the next value.
       for (let attempt = 0; attempt < 5; attempt += 1) {
@@ -2433,6 +2673,16 @@ receivingSchema.statics.receivingInsertUpdate = async function (data, id) {
           insertResult = await collection.insertOne(receivingData);
           break;
         } catch (error) {
+          if (walkIn && error?.code === 11000) {
+            const prior = await collection.findOne({ _id: walkInId, ...branchScope });
+            if (prior) {
+              if (prior.walk_in_payload !== walkInPayload)
+                return failure('This purchase was already submitted with different details.');
+              if (prior.receiving_status === 'Applying')
+                await finishWalkInPurchase(baseModel, collection, prior);
+              return walkInResponse(walkInId);
+            }
+          }
           if (error?.code !== 11000 || attempt === 4) throw error;
 
           /*
@@ -2456,6 +2706,11 @@ receivingSchema.statics.receivingInsertUpdate = async function (data, id) {
           receivingData.receiving_id = prefixId;
           receivingData.receiving_number = prefixId;
         }
+      }
+
+      if (walkIn) {
+        await finishWalkInPurchase(baseModel, collection, receivingData);
+        return walkInResponse(walkInId);
       }
 
       // Get branch to check stock_management setting (PHP line 411)

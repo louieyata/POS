@@ -52,7 +52,11 @@
                         try {
                             var response = xhr && xhr.responseJSON;
                             if (!response && xhr && xhr.responseText) response = JSON.parse(xhr.responseText);
-                            if (PosnicPro.sales.submissionJournal().reject(entry, response)) PosnicPro.sales.resetOrderRequest();
+                            var journal = PosnicPro.sales.submissionJournal();
+                            if (journal.reject(entry, response)) {
+                                PosnicPro.sales.resetOrderRequest(entry.id);
+                                if (dialog && dialog.open && !journal.pending().length) dialog.close();
+                            }
                         } catch (error) { PosnicPro.alert('error', error.message); }
                         busy.delete(key); render(); refresh();
                     });

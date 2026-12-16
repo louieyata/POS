@@ -2402,12 +2402,12 @@ class ItemsController extends BaseController {
 
   async getReceivingItemsAjaxList(req, res) {
     try {
-      const { query, type } = req.query;
+      const { query, type, walk_in } = req.query;
 
       await this.setRequestContext(req);
 
       const result = await this.service.getReceivingItemsAjaxList(
-        { type, query },
+        { type, query, walkIn: walk_in === 'true' },
         {
           branchId: this.model?.branchId || null,
           license: this.model?.licenseId || null,

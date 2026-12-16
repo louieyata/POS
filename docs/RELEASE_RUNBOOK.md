@@ -2,6 +2,33 @@
 
 How a release goes out, and how to take one back.
 
+## First Windows release from your own repository
+
+The desktop updater for Point of Sale reads public releases from
+[`louieyata/POS`](https://github.com/louieyata/POS/releases). Git remotes control
+where you push code. The installer embeds its update feed from `build.publish`
+in `package.json`.
+
+1. Install GitHub CLI and run `gh auth login` with an account that can manage
+   releases in `louieyata/POS`. Verify the repository and its download audience.
+2. Set up your Windows code-signing certificate. Configure `POSNIC_SIGN_SHA1`
+   with the certificate thumbprint. Update the expected Windows publisher in
+   `package.json` and the approved certificate thumbprint in
+   `.github/workflows/windows-release-verify.yml` to match your signing
+   identity. The current values identify the original release signer.
+3. Set `updates.enabled` to `true` in `api/branding.json` for the first signed
+   release. For unsigned test builds, keep it set to `false` and install
+   each build manually. Build from a clean release commit with `npm run build`. Confirm
+   `dist/win-unpacked/resources/app-update.yml` names `louieyata/POS`.
+   Confirm `dist/latest.yml` points to the signed installer from the same build.
+   Follow the draft verification and contents inspection below before
+   publishing a stable release.
+4. Install your first signed version on a test till. Customers whose installed
+   app uses the original feed or has updates disabled will need to install
+   this version manually. Verify their shop data survives the upgrade. Test
+   discovery, download and installation of a higher version from your feed on
+   a test till before rolling updates out to customers.
+
 This exists because the second half is the half nobody writes down. Shipping is
 rehearsed every time; undoing a bad release is attempted once, under pressure,
 by whoever is available.
@@ -50,8 +77,8 @@ stops automatic updates for everyone, with no error anywhere.
 
 ## Releasing
 
-1. **Land everything on `main`** and let CI go green. Release re-runs the same
-   checks, so a red `main` is a red release.
+1. **Land the release changes on your default branch** and let CI go green.
+   The release re-runs the same checks.
    Review the promotion PR's code-scanning alerts separately: a successful
    CodeQL job can still report security warnings. Resolve actionable findings
    and record the evidence for any false positive before publishing.
@@ -81,7 +108,7 @@ stops automatic updates for everyone, with no error anywhere.
      name must match the package, and both files must appear in
      `SHA256SUMS.txt`. Run [the public verification procedure](VERIFY_RELEASE.md)
      against at least one artifact from every matrix job.
-   - `gh attestation verify <artifact> -R Posnic/POS` and the same command for
+   - `gh attestation verify <artifact> -R louieyata/POS` and the same command for
      `<artifact>.cdx.json` both identify this repository and expected source.
      A missing provenance record means stop; a checksum is not a substitute.
    - **`latest.yml`, `latest-mac.yml` and `latest-linux.yml` are present.** These
@@ -108,7 +135,7 @@ stops automatic updates for everyone, with no error anywhere.
    installer, portable package, blockmap, `latest.yml`, both SBOMs and
    `WINDOWS-RELEASE.json` to the unpublished draft. The JSON manifest must name
    the exact tag, source commit, `local-certum-card` build origin and SHA-256
-   and size of all six files. Dispatch `windows-release-verify.yml` from main
+   and size of all six files. Dispatch `windows-release-verify.yml` from the default branch
    with the tag, source commit and locally checked manifest SHA-256. It verifies
    the files and records verification provenance; it does not claim a hosted
    Windows build. Verify those attestations using the explicit Windows custom

@@ -1,6 +1,6 @@
-owner: Posnic
+owner: louieyata
 repo: POS
 provider: github
 releaseType: release
-private: true
+private: false
 updaterCacheDirName: posnic-updater

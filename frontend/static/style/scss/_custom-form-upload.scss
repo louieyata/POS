@@ -3,10 +3,12 @@
     : Custom - Form File Upload css :
 -----------------------------------------
 */
+@use "custom-variables" as variables;
+
 /* -- Dropzone -- */
 .dropzone {
   min-height: 250px;
-  border: 2px dashed $border-color;
+  border: 2px dashed variables.$border-color;
   background: white;
   border-radius: 6px;
   .dz-message {

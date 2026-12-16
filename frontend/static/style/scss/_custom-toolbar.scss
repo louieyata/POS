@@ -3,6 +3,9 @@
     : Custom - Toolbar css :
 --------------------------------
 */
+@use "sass:color";
+@use "custom-variables" as variables;
+
 .btn-toolbar {
     margin: 0 auto;
 }
@@ -15,182 +18,182 @@
     border-bottom-right-radius: 6px;
 }
 .btn-toolbar > i {
-    color: $white;
+    color: variables.$white;
     font-size: 20px;
 }
 .toolbar-primary .tool-item {
-    background: $primary;
+    background: variables.$primary;
 }
 .toolbar-primary .tool-item > .feather {
-    color: $white;
+    color: variables.$white;
 }
 .toolbar-primary.tool-top .arrow {
-    border-color: $primary transparent transparent;
+    border-color: variables.$primary transparent transparent;
 }
 .toolbar-primary {
     .tool-item.selected {
-        background: darken($primary, 5%);
+        background: color.adjust(variables.$primary, $lightness: -5%);
     }
     .tool-item:hover {
-        background: darken($primary, 5%);
+        background: color.adjust(variables.$primary, $lightness: -5%);
     }
 }
 .btn-toolbar-primary.pressed {
-    background: darken($primary, 5%);
+    background: color.adjust(variables.$primary, $lightness: -5%);
 }
 
 .toolbar-secondary .tool-item {
-    background: $secondary;
+    background: variables.$secondary;
 }
 .toolbar-secondary .tool-item > .feather {
-    color: $white;
+    color: variables.$white;
 }
 .toolbar-secondary.tool-top .arrow {
-    border-color: $secondary transparent transparent;
+    border-color: variables.$secondary transparent transparent;
 }
 .toolbar-secondary {
     .tool-item.selected {
-        background: darken($secondary, 5%);
+        background: color.adjust(variables.$secondary, $lightness: -5%);
     }
     .tool-item:hover {
-        background: darken($secondary, 5%);
+        background: color.adjust(variables.$secondary, $lightness: -5%);
     }
 }
 .btn-toolbar-secondary.pressed {
-    background: darken($secondary, 5%);
+    background: color.adjust(variables.$secondary, $lightness: -5%);
 }
 
 .toolbar-success .tool-item {
-    background: $success;
+    background: variables.$success;
 }
 .toolbar-success .tool-item > .feather {
-    color: $white;
+    color: variables.$white;
 }
 .toolbar-success.tool-top .arrow {
-    border-color: $success transparent transparent;
+    border-color: variables.$success transparent transparent;
 }
 .toolbar-success.tool-right .arrow {
-    border-color: transparent $success transparent transparent;
+    border-color: transparent variables.$success transparent transparent;
 }
 .toolbar-success {
     .tool-item.selected {
-        background: darken($success, 5%);
+        background: color.adjust(variables.$success, $lightness: -5%);
     }
     .tool-item:hover {
-        background: darken($success, 5%);
+        background: color.adjust(variables.$success, $lightness: -5%);
     }
 }
 .btn-toolbar-success.pressed {
-    background: darken($success, 5%);
+    background: color.adjust(variables.$success, $lightness: -5%);
 }
 
 .toolbar-danger .tool-item {
-    background: $danger;
+    background: variables.$danger;
 }
 .toolbar-danger .tool-item > .feather {
-    color: $white;
+    color: variables.$white;
 }
 .toolbar-danger.tool-top .arrow {
-    border-color: $danger transparent transparent;
+    border-color: variables.$danger transparent transparent;
 }
 .toolbar-danger.tool-bottom .arrow {
-    border-color: transparent transparent $danger;
+    border-color: transparent transparent variables.$danger;
 }
 .toolbar-danger {
     .tool-item.selected {
-        background: darken($danger, 5%);
+        background: color.adjust(variables.$danger, $lightness: -5%);
     }
     .tool-item:hover {
-        background: darken($danger, 5%);
+        background: color.adjust(variables.$danger, $lightness: -5%);
     }
 }
 .btn-toolbar-danger.pressed {
-    background: darken($danger, 5%);
+    background: color.adjust(variables.$danger, $lightness: -5%);
 }
 
 .toolbar-warning .tool-item {
-    background: $warning;
+    background: variables.$warning;
 }
 .toolbar-warning .tool-item > .feather {
-    color: $white;
+    color: variables.$white;
 }
 .toolbar-warning.tool-top .arrow {
-    border-color: $warning transparent transparent;
+    border-color: variables.$warning transparent transparent;
 }
 .toolbar-warning.tool-left .arrow {
-    border-color: transparent transparent transparent $warning;
+    border-color: transparent transparent transparent variables.$warning;
 }
 .toolbar-warning {
     .tool-item.selected {
-        background: darken($warning, 5%);
+        background: color.adjust(variables.$warning, $lightness: -5%);
     }
     .tool-item:hover {
-        background: darken($warning, 5%);
+        background: color.adjust(variables.$warning, $lightness: -5%);
     }
 }
 .btn-toolbar-warning.pressed {
-    background: darken($warning, 5%);
+    background: color.adjust(variables.$warning, $lightness: -5%);
 }
 
 .toolbar-info .tool-item {
-    background: $info;
+    background: variables.$info;
 }
 .toolbar-info .tool-item > .feather {
-    color: $white;
+    color: variables.$white;
 }
 .toolbar-info.tool-top .arrow {
-    border-color: $info transparent transparent;
+    border-color: variables.$info transparent transparent;
 }
 .toolbar-info {
     .tool-item.selected {
-        background: darken($info, 5%);
+        background: color.adjust(variables.$info, $lightness: -5%);
     }
     .tool-item:hover {
-        background: darken($info, 5%);
+        background: color.adjust(variables.$info, $lightness: -5%);
     }
 }
 .btn-toolbar-info.pressed {
-    background: darken($info, 5%);
+    background: color.adjust(variables.$info, $lightness: -5%);
 }
 
 .toolbar-light .tool-item {
-    background: $light;
+    background: variables.$light;
 }
 .toolbar-light .tool-item > .feather {
-    color: $white;
+    color: variables.$white;
 }
 .toolbar-light.tool-top .arrow {
-    border-color: $light transparent transparent;
+    border-color: variables.$light transparent transparent;
 }
 .toolbar-light {
     .tool-item.selected {
-        background: darken($light, 5%);
+        background: color.adjust(variables.$light, $lightness: -5%);
     }
     .tool-item:hover {
-        background: darken($light, 5%);
+        background: color.adjust(variables.$light, $lightness: -5%);
     }
 }
 .btn-toolbar-light.pressed {
-    background: darken($light, 5%);
+    background: color.adjust(variables.$light, $lightness: -5%);
 }
 
 .toolbar-dark .tool-item {
-    background: $dark;
+    background: variables.$dark;
 }
 .toolbar-dark .tool-item > .feather {
-    color: $white;
+    color: variables.$white;
 }
 .toolbar-dark.tool-top .arrow {
-    border-color: $dark transparent transparent;
+    border-color: variables.$dark transparent transparent;
 }
 .toolbar-dark {
     .tool-item.selected {
-        background: darken($dark, 5%);
+        background: color.adjust(variables.$dark, $lightness: -5%);
     }
     .tool-item:hover {
-        background: darken($dark, 5%);
+        background: color.adjust(variables.$dark, $lightness: -5%);
     }
 }
 .btn-toolbar-dark.pressed {
-    background: darken($dark, 5%);
+    background: color.adjust(variables.$dark, $lightness: -5%);
 }

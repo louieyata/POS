@@ -236,6 +236,12 @@ contextBridge.exposeInMainWorld('electronAPI', {
       return () => ipcRenderer.removeListener('window:maximize-changed', h);
     }
   },
+  customerDisplay: process.isMainFrame && process.argv.includes('--posnic-main-shop-window') ? {
+    ready: (allowed) => ipcRenderer.invoke('customer-display:ready', localStorage.getItem('posnic_jwt_token'), allowed),
+    list: () => ipcRenderer.invoke('customer-display:list', localStorage.getItem('posnic_jwt_token')),
+    configure: (id) => ipcRenderer.invoke('customer-display:configure', localStorage.getItem('posnic_jwt_token'), id),
+    identify: () => ipcRenderer.invoke('customer-display:identify', localStorage.getItem('posnic_jwt_token')),
+  } : null,
   preferences: {
     get: (key) => ipcRenderer.invoke('preferences:get', key),
     set: (key, value) => ipcRenderer.invoke('preferences:set', key, value)

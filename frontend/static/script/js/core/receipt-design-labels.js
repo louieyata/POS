@@ -12,6 +12,10 @@ PosnicPro.receiptDesignLabel = function (value, translate) {
     case "Time format": return translate('lang_rd_time_format', 'Time format');
     case "None": return translate('lang_none', 'None');
     case "Customer tax number": return translate('lang_rd_customer_tax_number', 'Customer tax number');
+    case "Cash tendered": return translate('lang_rd_cash_tendered', 'Cash tendered');
+    case "Change": return translate('lang_change', 'Change');
+    case "Staff": return translate('lang_staff', 'Staff');
+    case "Approved by": return translate('lang_approved_by', 'Approved by');
     case "Field width": return translate('lang_rd_field_width', 'Field width');
     case "Full width": return translate('lang_rd_full_width', 'Full width');
     case "Half width": return translate('lang_rd_half_width', 'Half width');

@@ -11,11 +11,19 @@ $(document).ready(function () {
         // Search widgets can retarget keyboard events away from their input.
         var active = document.activeElement;
         if (event?.repeat || event?.isComposing ||
-            document.querySelector('.modal.show, .select2-container--open, .swal2-container, dialog[open], #posnic-lock.is-open, #infobar-settings-sidebar-tender-details.sidebarview') ||
+            shortcutBlocked() ||
             (active && (active.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(active.tagName)) &&
                 !(event && (event.ctrlKey || event.metaKey)))) return false;
         var u = PosnicPro.userACL;
         return !!(u && u[module] && u[module][perm] === true);
+    }
+
+    function shortcutBlocked() {
+        var tenderRoute = $('#infobar-settings-sidebar-tender-details.sidebarview').attr('data-opened-on-route');
+        return document.querySelector('#posnic-lock.is-open') ||
+            (tenderRoute && tenderRoute === window.location.hash) ||
+            $('.modal.show:visible, .select2-container--open:visible, .swal2-modal:visible, ' +
+                '.swal-overlay--show-modal:visible, dialog[open]:visible').length;
     }
 
     // Mousetrap normally ignores every key in an input. The documented
@@ -29,58 +37,14 @@ $(document).ready(function () {
         return originalStopCallback.call(this, event, element, combo, sequence);
     };
 
-    Mousetrap.bind(['ctrl+1'], function (e) {
-        if (enabled()) return;
-        if (aclCan('sales', 'write', e)) {
-            $('#v-pills-manage-tab,#v-pills-report-tab,#v-pills-purchase-tab,#v-pills-customer-tab,#v-pills-inventory-tab').removeClass('active');
-            $('#v-pills-manage,#v-pills-report,#v-pills-purchase,#v-pills-customer,#v-pills-inventory').removeClass('show active');
-            $('.tool-container').hide();
-            var page = "sales/new";
-            hasher.setHash(page);
-            return !1;
-        }
-    });
 
-    Mousetrap.bind(['ctrl+2'], function (e) {
-        if (enabled()) return;
-        if (aclCan('sales', 'read', e)) {
-            $('#v-pills-manage-tab,#v-pills-report-tab,#v-pills-purchase-tab,#v-pills-customer-tab,#v-pills-inventory-tab').removeClass('active');
-            $('#v-pills-manage,#v-pills-report,#v-pills-purchase,#v-pills-customer,#v-pills-inventory').removeClass('show active');
-            $('.tool-container').hide();
-            var page = "sales";
-            hasher.setHash(page);
-            return !1;
-        }
-    });
 
-    Mousetrap.bind(['ctrl+3'], function (e) {
-        if (enabled()) return;
-        if (aclCan('report', 'read', e)) {
-            $('#v-pills-manage-tab,#v-pills-sales-tab,#v-pills-dashboard-tab,#v-pills-purchase-tab,#v-pills-customer-tab,#v-pills-inventory-tab').removeClass('active');
-            $('#v-pills-manage,#v-pills-sales,#v-pills-dashboard,#v-pills-purchase,#v-pills-customer,#v-pills-inventory').removeClass('show active');
-            $('.tool-container').hide();
-            var page = "salereport";
-            hasher.setHash(page);
-            return !1;
-        }
-    });
     Mousetrap.bind(['ctrl+4'], function (e) {
         if (aclCan('receiving', 'write', e)) {
             $('#v-pills-manage-tab,#v-pills-report-tab,#v-pills-dashboard-tab,#v-pills-sales-tab,#v-pills-customer-tab,#v-pills-inventory-tab').removeClass('active');
             $('#v-pills-manage,#v-pills-report,#v-pills-dashboard,#v-pills-sales,#v-pills-customer,#v-pills-inventory').removeClass('show active');
             $('.tool-container').hide();
             var page = "receivings/new";
-            hasher.setHash(page);
-            return !1;
-        }
-    });
-    Mousetrap.bind(['ctrl+5'], function (e) {
-        if (enabled()) return;
-        if (aclCan('receiving', 'read', e)) {
-            $('#v-pills-manage-tab,#v-pills-report-tab,#v-pills-dashboard-tab,#v-pills-sales-tab,#v-pills-customer-tab,#v-pills-inventory-tab').removeClass('active');
-            $('#v-pills-manage,#v-pills-report,#v-pills-dashboard,#v-pills-sales,#v-pills-customer,#v-pills-inventory').removeClass('show active');
-            $('.tool-container').hide();
-            var page = "receivings";
             hasher.setHash(page);
             return !1;
         }
@@ -105,17 +69,6 @@ $(document).ready(function () {
             return !1;
         }
     });
-    Mousetrap.bind(['ctrl+8'], function (e) {
-        if (enabled()) return;
-        if (aclCan('customer', 'read', e)) {
-            $('#v-pills-manage-tab,#v-pills-report-tab,#v-pills-dashboard-tab,#v-pills-sales-tab,#v-pills-purchase-tab,#v-pills-inventory-tab').removeClass('active');
-            $('#v-pills-manage,#v-pills-report,#v-pills-dashboard,#v-pills-sales,#v-pills-purchase,#v-pills-inventory').removeClass('show active');
-            $('.tool-container').hide();
-            var page = "customers";
-            hasher.setHash(page);
-            return !1;
-        }
-    });
     Mousetrap.bind(['ctrl+9'], function (e) {
         if (aclCan('customer', 'read', e)) {
             $('#v-pills-manage-tab,#v-pills-sales-tab,#v-pills-dashboard-tab,#v-pills-purchase-tab,#v-pills-customer-tab,#v-pills-inventory-tab').removeClass('active');
@@ -133,17 +86,6 @@ $(document).ready(function () {
             $('#v-pills-manage,#v-pills-sales,#v-pills-dashboard,#v-pills-purchase,#v-pills-customer,#v-pills-report').removeClass('show active');
             $('.tool-container').hide();
             var page = "items/new";
-            hasher.setHash(page);
-            return !1;
-        }
-    });
-    Mousetrap.bind(['ctrl+shift+2'], function (e) {
-        if (enabled()) return;
-        if (aclCan('item', 'read', e)) {
-            $('#v-pills-manage-tab,#v-pills-sales-tab,#v-pills-dashboard-tab,#v-pills-purchase-tab,#v-pills-customer-tab,#v-pills-report-tab').removeClass('active');
-            $('#v-pills-manage,#v-pills-sales,#v-pills-dashboard,#v-pills-purchase,#v-pills-customer,#v-pills-report').removeClass('show active');
-            $('.tool-container').hide();
-            var page = "items";
             hasher.setHash(page);
             return !1;
         }
@@ -258,7 +200,11 @@ $(document).ready(function () {
         reports: ['Sales reports', 'salereport', 'T', 'report', 'read'],
         universalSearch: ['Universal search', null, 'K']
     };
-    var legacy = { F2: 'itemSearch', F4: 'park', F8: 'clear', F9: 'pay' };
+    var defaults = {
+        itemSearch: 'F2', park: 'F4', clear: 'F8', pay: 'F9',
+        newSale: 'Ctrl+1', salesHistory: 'Ctrl+2', reports: 'Ctrl+3',
+        purchases: 'Ctrl+5', customers: 'Ctrl+8', items: 'Ctrl+Shift+2', universalSearch: 'Ctrl+K'
+    };
     var profile;
     var loadedBranch;
     var request = 0;
@@ -327,23 +273,38 @@ $(document).ready(function () {
     }
 
     function combination(event) {
-        if (!event.key || event.isComposing || event.getModifierState?.('AltGraph')) return '';
-        var key = event.key.toUpperCase();
+        if (event.isComposing || event.getModifierState?.('AltGraph') ||
+            !(event.ctrlKey || event.altKey || event.metaKey) || (event.ctrlKey && event.metaKey)) return '';
+        var key = (event.key || '').toUpperCase();
+        if (!key || key === 'UNIDENTIFIED') {
+            var code = /^(?:Key([A-Z])|(?:Digit|Numpad)([0-9]))$/.exec(event.code || '');
+            var keyCode = event.which || event.keyCode;
+            if (code) key = code[1] || code[2];
+            else if ((keyCode >= 65 && keyCode <= 90) || (keyCode >= 48 && keyCode <= 57)) {
+                key = String.fromCharCode(keyCode);
+            }
+        }
         if (!/^[A-Z0-9]$/.test(key) && event.shiftKey && /^Digit[0-9]$/.test(event.code || '')) {
             key = event.code.slice(-1);
         }
-        if (!/^[A-Z0-9]$/.test(key) || !(event.ctrlKey || event.altKey || event.metaKey)) return '';
+        if (!/^[A-Z0-9]$/.test(key)) return '';
         var value = (event.ctrlKey ? 'Ctrl+' : '') + (event.altKey ? 'Alt+' : '') +
             (event.metaKey ? 'Meta+' : '') + (event.shiftKey ? 'Shift+' : '') + key;
-        if (value === 'Ctrl+S') return value;
-        if (/^(?:Ctrl|Meta)\+(?:[0-9ABCDEFGHIJKLNOPQRSTUVWXYZ]|Shift\+[0-9BCDIJLNQRSTVWYZ])$/.test(value) || /^Alt\+[A-Z0-9]$/.test(value) ||
-            event.ctrlKey && event.metaKey) return '';
         return value;
     }
 
+    // Keep these reservations in sync with the branch API validator.
+    function reservedBy(combo) {
+        if (/^Ctrl\+(?:Shift\+)?[1-9]$|^Ctrl\+[DG]$/.test(combo)) return 'POS navigation';
+        if (/^(?:Ctrl|Meta)\+L$/.test(combo)) return 'the till lock or browser address bar';
+        if (/^(?:Ctrl|Meta)\+(?:[BHRU]|Shift\+I)$/.test(combo)) return 'the POS desktop menu';
+        if (/^(?:Ctrl|Meta)\+(?:[0NTW]|Shift\+[NTW])$|^Meta\+[1-9Q]$/.test(combo)) return 'the browser or operating system';
+        if (/^Alt\+[A-Z0-9]$/.test(combo)) return 'system or application menu shortcuts';
+        return '';
+    }
+
     function labelButtons() {
-        var assigned = enabled() ? bindings() : {};
-        if (!enabled()) Object.keys(legacy).forEach(function (key) { assigned[legacy[key]] = key; });
+        var assigned = enabled() ? bindings() : defaults;
         Object.entries(actions).forEach(function ([id, action]) {
             if (!action[1]?.match(/^[#.]/)) return;
             $(action[1]).each(function () {
@@ -372,7 +333,8 @@ $(document).ready(function () {
         var action = actions[id];
         if (id === 'universalSearch') {
             if (!PosnicPro.searchEnabled || !PosnicPro.palette) return false;
-            PosnicPro.palette.open();
+            if (enabled()) PosnicPro.palette.open();
+            else PosnicPro.palette.toggle();
             return true;
         }
         if (action[3]) {
@@ -396,15 +358,18 @@ $(document).ready(function () {
 
     function capture(event) {
         if (event.defaultPrevented || event.isComposing || event.repeat ||
-            event.target.closest?.('#keyboard_shortcuts_form') ||
-            document.querySelector('.modal.show, .select2-container--open, .swal2-container, dialog[open], #posnic-lock.is-open, #infobar-settings-sidebar-tender-details.sidebarview')) return;
+            event.target.closest?.('#keyboard_shortcuts_form')) return;
         var plain = !(event.ctrlKey || event.altKey || event.metaKey || event.shiftKey);
-        var key = event.key || ({ 113: 'F2', 115: 'F4', 119: 'F8', 120: 'F9' })[event.which || event.keyCode];
-        var combo = combination(event);
-        var assigned = enabled() && combo ? bindings() : null;
-        var id = assigned ? Object.keys(assigned).find(function (action) { return assigned[action] === combo; }) :
-            !enabled() && plain && legacy[key];
-        if (!id || !dispatch(id, event)) return;
+        var key = event.key;
+        if (plain && (!key || key === 'Unidentified')) {
+            key = ({ 113: 'F2', 115: 'F4', 119: 'F8', 120: 'F9' })[event.which || event.keyCode];
+        }
+        var combo = plain ? key : combination(event);
+        if (!combo || (enabled() && (plain || reservedBy(combo)))) return;
+        if (!enabled() && combo === 'Meta+K') combo = 'Ctrl+K';
+        var assigned = enabled() ? bindings() : defaults;
+        var id = Object.keys(assigned).find(function (action) { return assigned[action] === combo; });
+        if (!id || shortcutBlocked() || !dispatch(id, event)) return;
         event.preventDefault();
         event.stopImmediatePropagation();
     }
@@ -465,7 +430,7 @@ $(document).ready(function () {
 
     $(document).on('click', '#keyboard_shortcuts_retry', openSettings);
     $(document).on('focusin', '#keyboard_shortcuts_form [data-shortcut-action]', function () {
-        shortcutFeedback(this, 'Press at least one modifier and a letter or number, such as Ctrl+S or Ctrl+Alt+1.');
+        shortcutFeedback(this, 'Press a combination such as Ctrl+P or Ctrl+Alt+1.');
     });
     function recordShortcut(event) {
         var input = event.target;
@@ -476,7 +441,12 @@ $(document).ready(function () {
         if (event.repeat || event.isComposing) return;
         var combo = combination(event);
         if (!combo) {
-            shortcutFeedback(input, 'Use a modifier with a letter or number. Some combinations are reserved. Try Ctrl+Alt+1.');
+            shortcutFeedback(input, 'Use Ctrl, Alt, or Meta with a letter or number. Ctrl and Meta cannot be combined.');
+            return;
+        }
+        var owner = reservedBy(combo);
+        if (owner) {
+            shortcutFeedback(input, combo + ' is reserved for ' + owner + '. Choose another combination.');
             return;
         }
         var conflict = $('#keyboard_shortcuts_bindings input').filter(function () {
@@ -534,7 +504,7 @@ $(document).ready(function () {
         canManage, enabled, openSettings,
         updateAccess: function () { $('#keyboard_shortcuts_menu').prop('hidden', !canManage()); }
     };
-    document.addEventListener('keydown', capture, true);
+    window.addEventListener('keydown', capture, true);
     window.addEventListener('hashchange', function () {
         if (!loadingSettings && loadedBranch !== branch()) refresh();
         $('#keyboard_shortcuts_menu').prop('hidden', !canManage());
@@ -543,11 +513,7 @@ $(document).ready(function () {
     window.addEventListener('online', function () { if (!loadingSettings) refresh(); });
     setInterval(function () { if (!loadingSettings) refresh(); }, 30000);
     $(document).on('shown.bs.modal', '#shortcutkey', function () {
-        var assigned = enabled() ? bindings() : {
-            ...Object.fromEntries(Object.entries(legacy).map(([key, id]) => [id, key])),
-            newSale: 'Ctrl+1', salesHistory: 'Ctrl+2', reports: 'Ctrl+3',
-            purchases: 'Ctrl+5', customers: 'Ctrl+8', items: 'Ctrl+Shift+2', universalSearch: 'Ctrl+K'
-        };
+        var assigned = enabled() ? bindings() : defaults;
         var checkout = $('#keyboard_shortcuts_help_checkout').empty();
         var navigation = $('#keyboard_shortcuts_help_navigation').empty();
         Object.entries(actions).forEach(function ([id, action]) {

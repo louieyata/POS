@@ -8,13 +8,15 @@ const crypto = require('node:crypto');
 const assert = require('node:assert/strict');
 const { execFileSync } = require('node:child_process');
 
-const REPO = 'Posnic/POS';
+const { nsis, portable: portableTarget, publish: { owner, repo } } = require('../package.json').build;
+const REPO = `${owner}/${repo}`;
 const MANIFEST = 'WINDOWS-RELEASE.json';
 const sha256 = bytes => crypto.createHash('sha256').update(bytes).digest('hex');
 
 function expectedNames(version) {
-  const installer = `Posnic-${version}-windows-x64-installer.exe`;
-  const portable = `Posnic-${version}-windows-x64-portable.exe`;
+  const artifactName = target => target.artifactName.replace('${version}', version).replace('${ext}', 'exe');
+  const installer = artifactName(nsis);
+  const portable = artifactName(portableTarget);
   return [installer, portable, `${installer}.cdx.json`, `${portable}.cdx.json`,
     `${installer}.blockmap`, 'latest.yml'].sort();
 }
@@ -58,7 +60,7 @@ function verifyFiles(directory, manifest) {
     assert.equal(component.version, manifest.tag.slice(1));
   }
   const yaml = fs.readFileSync(path.join(directory, 'latest.yml'), 'utf8');
-  const installer = `Posnic-${manifest.tag.slice(1)}-windows-x64-installer.exe`;
+  const installer = expectedNames(manifest.tag.slice(1)).find(name => name.endsWith('-installer.exe'));
   const bytes = fs.readFileSync(path.join(directory, installer));
   assert.equal(/^version: (.+)$/m.exec(yaml)?.[1].trim(), manifest.tag.slice(1));
   assert.equal(/^path: (.+)$/m.exec(yaml)?.[1].trim(), installer);

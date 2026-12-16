@@ -138,7 +138,7 @@ test('the SBOM is deterministic and bound to the exact artifact', () => withTemp
     'SSPL-1.0',
   );
   assert.strictEqual(
-    components.get(`pkg:github/Posnic/POS@v${pkg.version}`).licenses[0].license.id,
+    components.get(`pkg:github/louieyata/POS@v${pkg.version}`).licenses[0].license.id,
     'AGPL-3.0-only',
   );
 

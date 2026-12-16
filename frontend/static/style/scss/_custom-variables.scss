@@ -1,3 +1,5 @@
+@use "sass:color";
+
 /* Mukta Vaani bundled locally - offline-safe */
 /* Mukta Vaani - bundled locally; no external font calls */
 /* gujarati */
@@ -207,6 +209,7 @@ $danger: #f9616d;
 $warning: #f7bb4d;
 $info: #3d9bfb;
 $light: #f2f3f7;
+$light-highlight: color.change($light, $lightness: min(100%, color.channel($light, "lightness", $space: hsl) + 5%), $space: hsl);
 $dark: #141d46;
 $lightgray: #d4d4d4;
 $primary-rgba: rgba(80,111,228,0.1);

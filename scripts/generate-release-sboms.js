@@ -172,7 +172,10 @@ function buildSbom({
   const artifactHash = sha256File(artifactPath);
   const identity = artifactIdentity(fileName);
   const artifactRef = `urn:uuid:${uuidV5(`posnic-artifact:${artifactHash}`)}`;
-  const sourceRef = `pkg:github/Posnic/POS@v${rootPackage.version}`;
+  const { owner, repo } = rootPackage.build.publish;
+  const sourceRepository = `${owner}/${repo}`;
+  const sourceUrl = `https://github.com/${sourceRepository}`;
+  const sourceRef = `pkg:github/${sourceRepository}@v${rootPackage.version}`;
   const mongoRef = `pkg:generic/mongodb-community-server@${mongoVersion}`;
   const electronRef = `pkg:npm/electron@${electronVersion}`;
   const apiRoot = apiBom.metadata && apiBom.metadata.component;
@@ -193,7 +196,7 @@ function buildSbom({
     licenses: license("AGPL-3.0-only"),
     externalReferences: [
       { type: "website", url: "https://www.posnic.com/" },
-      { type: "vcs", url: `https://github.com/Posnic/POS/tree/${commit}` },
+      { type: "vcs", url: `${sourceUrl}/tree/${commit}` },
     ],
   };
   const mongoComponent = {
@@ -263,7 +266,7 @@ function buildSbom({
         hashes: [{ alg: "SHA-256", content: artifactHash }],
         externalReferences: [
           { type: "website", url: "https://www.posnic.com/" },
-          { type: "vcs", url: `https://github.com/Posnic/POS/tree/${commit}` },
+          { type: "vcs", url: `${sourceUrl}/tree/${commit}` },
         ],
         properties: [
           {

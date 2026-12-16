@@ -8,23 +8,23 @@ follows a common standard and works without configuration, but "should work by
 standard" and "we plugged one in" are different claims and are marked
 differently here.
 
-| Mark | Meaning |
-|---|---|
-| **Tested** | Exercised on real hardware, and covered by automated tests |
-| **Code-tested** | The protocol is covered by automated tests; no device on a desk yet |
+| Mark            | Meaning                                                                 |
+| --------------- | ----------------------------------------------------------------------- |
+| **Tested**      | Exercised on real hardware, and covered by automated tests              |
+| **Code-tested** | The protocol is covered by automated tests; no device on a desk yet     |
 | **By standard** | Follows a standard Posnic implements, but this model has not been tried |
 
 ---
 
 ## Computer
 
-| | Minimum | Recommended |
-|---|---|---|
-| Operating system | Windows 10 64-bit, version 1809 | Windows 11 64-bit |
-| Processor | Dual core, 2 GHz | Quad core |
-| Memory | 4 GB | 8 GB |
-| Free disk | 5 GB | 20 GB, SSD |
-| Display | 1366 × 768 | 1920 × 1080, or a touchscreen |
+|                  | Minimum                         | Recommended                   |
+| ---------------- | ------------------------------- | ----------------------------- |
+| Operating system | Windows 10 64-bit, version 1809 | Windows 11 64-bit             |
+| Processor        | Dual core, 2 GHz                | Quad core                     |
+| Memory           | 4 GB                            | 8 GB                          |
+| Free disk        | 5 GB                            | 20 GB, SSD                    |
+| Display          | 1366 × 768                      | 1920 × 1080, or a touchscreen |
 
 **32-bit Windows is not supported**, and neither is Windows 8.1 or earlier —
 the bundled MongoDB and Electron both require 64-bit and a current Windows.
@@ -40,13 +40,13 @@ tested far less than Windows, and no retail hardware has been tried on either.
 
 ## Receipt printers
 
-| Connection | Verified | Notes |
-|---|---|---|
-| USB thermal, 80 mm | **Code-tested** | The common case. Install the vendor driver first, then pick it in Device Setup |
-| USB thermal, 58 mm | **Code-tested** | Set the paper width in Device Setup or receipts print wrong |
-| Network (LAN/Wi-Fi) thermal | **By standard** | Needs a fixed IP on the printer |
-| Bluetooth thermal | **By standard** | Pair in Windows first |
-| A4 / Letter laser or inkjet | **Code-tested** | For invoices and reports rather than receipts |
+| Connection                  | Verified        | Notes                                                                          |
+| --------------------------- | --------------- | ------------------------------------------------------------------------------ |
+| USB thermal, 80 mm          | **Code-tested** | The common case. Install the vendor driver first, then pick it in Device Setup |
+| USB thermal, 58 mm          | **Code-tested** | Set the paper width in Device Setup or receipts print wrong                    |
+| Network (LAN/Wi-Fi) thermal | **By standard** | Needs a fixed IP on the printer                                                |
+| Bluetooth thermal           | **By standard** | Pair in Windows first                                                          |
+| A4 / Letter laser or inkjet | **Code-tested** | For invoices and reports rather than receipts                                  |
 
 Receipts are sent as **ESC/POS** — a byte stream straight to the printer, with
 no page rendering, no scaling and no driver layout. That is why they come out
@@ -65,11 +65,11 @@ can.
 
 ## Barcode scanners
 
-| Type | Verified | Notes |
-|---|---|---|
+| Type                     | Verified        | Notes                                       |
+| ------------------------ | --------------- | ------------------------------------------- |
 | USB keyboard-wedge (HID) | **By standard** | Nearly all of them. No configuration at all |
-| Bluetooth keyboard-wedge | **By standard** | Pair in Windows; behaves as a keyboard |
-| 2D / QR imagers | **By standard** | Work if set to keyboard-wedge mode |
+| Bluetooth keyboard-wedge | **By standard** | Pair in Windows; behaves as a keyboard      |
+| 2D / QR imagers          | **By standard** | Work if set to keyboard-wedge mode          |
 
 A keyboard-wedge scanner types the barcode and presses Enter. Posnic needs no
 driver and no setting for it — put the cursor in the search box and scan.
@@ -81,10 +81,10 @@ to keyboard-wedge; every scanner that offers serial also offers HID.
 
 ## Cash drawers
 
-| Connection | Verified | Notes |
-|---|---|---|
+| Connection                                | Verified        | Notes                                 |
+| ----------------------------------------- | --------------- | ------------------------------------- |
 | Driven by the receipt printer (RJ11/RJ12) | **By standard** | The usual arrangement. Opens on print |
-| USB drawer | **By standard** | Needs its own driver |
+| USB drawer                                | **By standard** | Needs its own driver                  |
 
 Almost all drawers plug into the printer, not the computer, and open when a
 receipt prints. If yours does not open, the printer is usually the thing to
@@ -94,11 +94,11 @@ check.
 
 ## Weighing scales
 
-| Protocol | Verified | Notes |
-|---|---|---|
-| Essae DS-series continuous output | **Code-tested** | DS-0 through DS-7 frame formats are parsed and tested |
-| T-Scale continuous output | **Code-tested** | Covered by `scale-parser.test.js` |
-| Generic continuous ASCII over serial | **Code-tested** | Anything that streams a weight and a stability flag |
+| Protocol                             | Verified        | Notes                                                 |
+| ------------------------------------ | --------------- | ----------------------------------------------------- |
+| Essae DS-series continuous output    | **Code-tested** | DS-0 through DS-7 frame formats are parsed and tested |
+| T-Scale continuous output            | **Code-tested** | Covered by `scale-parser.test.js`                     |
+| Generic continuous ASCII over serial | **Code-tested** | Anything that streams a weight and a stability flag   |
 
 Connection is **serial over USB**, 9600 baud by default, configurable in Device
 Setup.
@@ -115,14 +115,19 @@ sends on a button press. Set it to continuous output.
 
 ## Customer displays and kiosks
 
-| Type | Verified | Notes |
-|---|---|---|
-| Second monitor as customer display | **By standard** | Shows the running total to the customer |
-| Touchscreen kiosk / catalog display | **By standard** | A customer-facing browsing screen |
-| Pole display (serial VFD) | **Not supported** | No driver. Use a second monitor |
+| Type                                | Verified          | Notes                                   |
+| ----------------------------------- | ----------------- | --------------------------------------- |
+| Second monitor as customer display  | **By standard**   | Shows the running total to the customer |
+| Touchscreen kiosk / catalog display | **By standard**   | A customer-facing browsing screen       |
+| Pole display (serial VFD)           | **Not supported** | No driver. Use a second monitor         |
 
-Any second screen Windows recognises can be a customer display — there is no
-special hardware.
+Any second screen Windows recognises can be a customer display. In the desktop
+POS, open **Manage → Customer Display Settings**, use **Identify monitors**,
+select the customer-facing monitor, and save. Automatic opening defaults to
+**Off**. An assigned monitor opens the display after sign-in, including when
+the monitor connects later. The assignment is saved on the till. The
+**Customers → Customer Display** opens on the assigned monitor. With two
+monitors and no assignment, it opens on the screen opposite the POS window.
 
 ---
 

@@ -3542,7 +3542,7 @@ class ItemRepository extends BaseModel {
 
   async getReceivingItemsAjaxList(params = {}, context = {}) {
     try {
-      const { type, query } = params || {};
+      const { type, query, walkIn } = params || {};
 
       const branchId = context.branchId;
       const licenseId = context.licenseId;
@@ -3602,6 +3602,14 @@ class ItemRepository extends BaseModel {
         whereConditions.push({ license: licenseObjectId });
       }
 
+      if (walkIn) {
+        whereConditions.push({
+          branch_id: branchObjectId,
+          is_deleted: { $ne: true },
+          del_status: { $nin: [1, '1', true] },
+          track_inventory: { $in: [true, 'true'] },
+        });
+      }
       if (type === 'id') {
         if (!ObjectId.isValid(query)) return { status: false, message: 'Invalid item' };
         whereConditions.push({ _id: new ObjectId(query) });

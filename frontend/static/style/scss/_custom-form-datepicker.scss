@@ -3,35 +3,38 @@
     : Custom - Form Date Picker css :
 -----------------------------------------
 */
+@use "sass:color";
+@use "custom-variables" as variables;
+
 .datepicker { 
-	font-family: $font-primary;
-	background: $card-bg;
-	color: $muted;
+	font-family: variables.$font-primary;
+	background: variables.$card-bg;
+	color: variables.$muted;
 	border: none;
-  	box-shadow: $shadow;
+    box-shadow: variables.$shadow;
   	border-radius: 5px;
 }
 .datepicker--day-name {
-	color: $primary;
+	color: variables.$primary;
 	font-size: 13px;
 	font-weight: 700;
 	text-transform: capitalize;
 }
 .datepicker--cell-day.-other-month- {
-	color: $light;
+	color: variables.$light;
 }
 .datepicker--cell-year.-other-decade- {
-	color: $light;
+	color: variables.$light;
 }
 .datepicker--nav {
-	border-bottom: 1px solid $border-color;
+	border-bottom: 1px solid variables.$border-color;
 	.datepicker--nav-title {
-		color: $black;
+		color: variables.$black;
 		border-radius: 50px;
 		font-weight: 700;
 		i {
 			font-style: normal;
-			color: $black;
+			color: variables.$black;
 			margin-left: 5px;
 		}
 	}
@@ -49,93 +52,93 @@
 .datepicker--pointer {
 	border-top: none;
     border-right: none;
-    background: $card-bg;
+    background: variables.$card-bg;
 }
 .datepicker--cell {
 	border-radius: 50px;
 }
 .datepicker--cell.-selected- {
-    color: $white;
-    background: $primary;    
+    color: variables.$white;
+    background: variables.$primary;
 }
 .datepicker--cell.-selected-.-current- {
-    color: $white;
-    background: $primary;    
+    color: variables.$white;
+    background: variables.$primary;
 }
 .datepicker--cell.-selected-.-focus- {
-    background: $primary; 
+    background: variables.$primary;
 }
 .datepicker--cell.-focus- {
     background: transparent;
-    color: $black;
+    color: variables.$black;
 }
 .datepicker--cell.-current- {
-    color: $primary;
+    color: variables.$primary;
 }
 .datepicker--cell.-range-from- {
-	border: 1px solid $primary;
-    background-color: $primary;
+	border: 1px solid variables.$primary;
+    background-color: variables.$primary;
     border-radius: 50px 0 0 50px;
 }
 .datepicker--cell.-range-to- {
-	border: 1px solid $primary;
-    background-color: $primary;
+	border: 1px solid variables.$primary;
+    background-color: variables.$primary;
     border-radius: 0 50px 50px 0;
-    color: $white;
+    color: variables.$white;
 }
 .datepicker--cell.-in-range- {
-    background: $primary-rgba;;
-    color: $black;
+    background: variables.$primary-rgba;;
+    color: variables.$black;
     border-radius: 0;
 }
 .datepicker--time-current-hours {
-	font-family: $font-primary;
+	font-family: variables.$font-primary;
 }
 .datepicker--time-current-minutes {
-	font-family: $font-primary;
+	font-family: variables.$font-primary;
 }
 .datepicker--buttons {
-    border-top: 1px solid lighten($light, 5%);
+    border-top: 1px solid variables.$light-highlight;
     padding: 5px;
 }
 .datepicker--time {
-    border-top: 1px solid lighten($light, 5%);
+    border-top: 1px solid variables.$light-highlight;
     padding: 5px;
 }
 .-selected-.datepicker--cell-day.-other-month-, 
 .-selected-.datepicker--cell-year.-other-decade- {
-    color: $white;
-    background: lighten($primary, 30%);
+    color: variables.$white;
+    background: color.adjust(variables.$primary, $lightness: 30%);
 }
 .datepicker--time-row {
-	background: linear-gradient(to right,$light,$light) left 50%/100% 1px no-repeat;
+	background: linear-gradient(to right,variables.$light,variables.$light) left 50%/100% 1px no-repeat;
 	input[type='range'] {
 		&:hover {
 			&::-webkit-slider-thumb {
-				background: $primary;
-				border-color: $primary;
+				background: variables.$primary;
+				border-color: variables.$primary;
 			}
 			&::-moz-range-thumb {
-				background: $primary;
-				border-color: $primary;
+				background: variables.$primary;
+				border-color: variables.$primary;
 			}
 			&::-ms-thumb {
-				background: $primary;
-				border-color: $primary;
+				background: variables.$primary;
+				border-color: variables.$primary;
 			}
 		}
 		&:focus {
 			&::-webkit-slider-thumb {
-				background: $primary;
-				border-color: $primary;
+				background: variables.$primary;
+				border-color: variables.$primary;
 			}
 			&::-moz-range-thumb {
-				background: $primary;
-				border-color: $primary;
+				background: variables.$primary;
+				border-color: variables.$primary;
 			}
 			&::-ms-thumb {
-				background: $primary;
-				border-color: $primary;
+				background: variables.$primary;
+				border-color: variables.$primary;
 			}
 		}
 		&::-webkit-slider-thumb {
@@ -143,8 +146,8 @@
 			height: 12px;
 			width: 12px;
 			border-radius: 50px;
-			border: 1px solid $primary;
-			background: $white;
+			border: 1px solid variables.$primary;
+			background: variables.$white;
 			cursor: pointer;
 			transition: background .2s;
 		}
@@ -153,8 +156,8 @@
 			height: 12px;
 			width: 12px;
 			border-radius: 50px;
-			border: 1px solid $primary;
-			background: $white;
+			border: 1px solid variables.$primary;
+			background: variables.$white;
 			cursor: pointer;
 			transition: background .2s;
 		}
@@ -163,8 +166,8 @@
 			height: 12px;
 			width: 12px;
 			border-radius: 50px;
-			border: 1px solid $primary;
-			background: $white;
+			border: 1px solid variables.$primary;
+			background: variables.$white;
 			cursor: pointer;
 			transition: background .2s;
 		}
@@ -182,7 +185,7 @@
 	    transform: none;
 	    width: 100%;
 	    .datepicker--day-name {
-		    color: $primary;
+		    color: variables.$primary;
 		    font-size: 16px;
 		    font-weight: 700;
 		    text-transform: capitalize;
@@ -192,7 +195,7 @@
 		    height: 43px;
 		}
 		.datepicker--cell.-current- {
-		    color: $primary;
+		    color: variables.$primary;
 		    background-color: transparent;
 		}
 		.datepicker--nav-title {

@@ -123,6 +123,74 @@ async function purchaseFixture() {
   };
   return { ...f, Receiving, data };
 }
+test('walk-in purchases record paid cost, are idempotent and can be voided once', async () => {
+  const f = await purchaseFixture();
+  await db.collection('items').updateOne({ _id: f.row._id }, { $set: { company_price: 37, selling_price: 55 } });
+  const data = {
+    purchase_type: 'walk_in',
+    request_id: require('node:crypto').randomUUID(),
+    status: 'Received',
+    receipt_number: 'WH-123',
+    items: [{ item_id: String(f.row._id), item_quantity: '8', item_price: '42.00', item_tax: 12 }],
+  };
+  const [result, retry] = await Promise.all([
+    f.Receiving.receivingInsertUpdate(data, null),
+    f.Receiving.receivingInsertUpdate(data, null),
+  ]);
+  assert.equal(result.status, true, result.message);
+  assert.deepEqual(retry, result);
+  const id = new ObjectId(result.data.receiving_id);
+  const purchase = await db.collection('receivings').findOne({ _id: id });
+  assert.equal(purchase.receiving_status, 'Received');
+  assert.equal(purchase.receipt_number, 'WH-123');
+  assert.equal(purchase.supplier_id, undefined);
+  assert.equal(purchase.source_po_id, undefined);
+  assert.equal(purchase.items[0].item_price, 42);
+  assert.equal(purchase.total_amount, 336);
+  assert.equal(await db.collection('stocklogs').countDocuments({ reference: purchase.receiving_id }), 1);
+  const item = await db.collection('items').findOne({ _id: f.row._id });
+  assert.equal(item.available_quantity, 14);
+  assert.equal(item.company_price, 37);
+  assert.equal(item.selling_price, 55);
+  const history = await require('../src/services/purchase-history')(db, {
+    branchId: f.row.branch_id, licenseId: f.row.license,
+  }, { search: 'WH-123' });
+  assert.equal(history.list[0].purchase_type, 'walk_in');
+  assert.equal(history.list[0].status, 'received');
+  // Recreate the state after a till stops between updating stock and saving its log.
+  await db.collection('receivings').updateOne({ _id: id }, { $set: { receiving_status: 'Applying' } });
+  await db.collection('stocklogs').deleteOne({ reference: purchase.receiving_id });
+  const local = await db.collection('inventory_operations').findOneAndDelete({ _id: 'walk_in:' + id });
+  const remoteAttempt = await f.Receiving.receivePartial(String(id), { all: true });
+  assert.equal(remoteAttempt.status, false);
+  assert.match(remoteAttempt.message, /installation where it was started/);
+  await db.collection('inventory_operations').insertOne(local);
+  const resumed = await f.Receiving.receivePartial(String(id), { all: true });
+  assert.equal(resumed.status, true, resumed.message);
+  assert.equal((await f.read()).availableMilli, 14000);
+  assert.equal(await db.collection('stocklogs').countDocuments({ reference: purchase.receiving_id }), 1);
+  const voided = await f.Receiving.voidReceiving(String(id), 'Duplicate receipt');
+  assert.equal(voided.status, true, voided.message);
+  assert.equal((await f.read()).availableMilli, 6000);
+  assert.equal((await f.Receiving.voidReceiving(String(id), 'Duplicate receipt')).status, false);
+});
+
+test('walk-in purchase rejects other-branch items and invalid cost without writing stock', async () => {
+  const f = await purchaseFixture();
+  const otherId = new ObjectId();
+  await db.collection('items').insertOne({ ...f.row, _id: otherId, branch_id: new ObjectId() });
+  const data = {
+    purchase_type: 'walk_in',
+    request_id: require('node:crypto').randomUUID(),
+    status: 'Received',
+    items: [{ item_id: String(otherId), item_quantity: '2', item_price: '42.00' }],
+  };
+  assert.equal((await f.Receiving.receivingInsertUpdate(data, null)).status, false);
+  data.items[0] = { item_id: String(f.row._id), item_quantity: '2', item_price: '-1' };
+  assert.equal((await f.Receiving.receivingInsertUpdate(data, null)).status, false);
+  assert.equal(await db.collection('receivings').countDocuments({ branch_id: f.row.branch_id }), 0);
+  assert.equal((await f.read()).availableMilli, 6000);
+});
 test('controller receiving model adds only received goods, applies edit differences and reverses a void', async () => {
   const f = await purchaseFixture();
   const created = await f.Receiving.receivingInsertUpdate(f.data, null);

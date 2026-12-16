@@ -3,9 +3,11 @@
     : Custom - Pnotify css :
 --------------------------------
 */
+@use "custom-variables" as variables;
+
 .ui-pnotify {
   .ui-pnotify-shadow {
-    box-shadow: $shadow;
+    box-shadow: variables.$shadow;
   }
   .brighttheme {
     border: none;
@@ -17,11 +19,11 @@
         border: none;
         background: 0 0;
         &.btn-primary {
-            background-color: $warning;
-            color: $black;
-            box-shadow: $shadow;
+            background-color: variables.$warning;
+            color: variables.$black;
+            box-shadow: variables.$shadow;
             &:focus {
-              box-shadow: $shadow;
+              box-shadow: variables.$shadow;
             }
         }
     }
@@ -29,22 +31,22 @@
       padding: 15px;    
     }
     &.brighttheme-notice {
-      background-color: $warning;
-      color: $black;
+      background-color: variables.$warning;
+      color: variables.$black;
     }
     &.brighttheme-success {
-      background-color: $success;
-      color: $black;
+      background-color: variables.$success;
+      color: variables.$black;
     }
     &.brighttheme-info {
-      background-color: $info;
-      color: $black;
+      background-color: variables.$info;
+      color: variables.$black;
     }
     &.brighttheme-error {
-        background-color: $danger;
+        background-color: variables.$danger;
         background-image: repeating-linear-gradient(135deg,transparent,transparent 35px,rgba(255,255,255,.3) 35px,rgba(255,255,255,.3) 70px);
         border: none;
-        color: $black;
+        color: variables.$black;
     }
   }
 }

@@ -63,3 +63,38 @@ for (const [seconds, delay] of [[0, 0], [6, 6000]]) test('reduced motion allows 
   assert.equal([...f.timers.values()][0].delay, delay);
   f.fire(); assert.equal(f.clicks(), 1); f.dom.window.close();
 });
+
+test('a saved cash checkout pulses the drawer once, independent of receipt printing', () => {
+  const tenderStart = sales.indexOf('var cashTendered =');
+  const tenderEnd = sales.indexOf('let register_id', tenderStart);
+  const saveStart = sales.indexOf('if (!isKotNewSale && !response.data.duplicate)');
+  const saveEnd = sales.indexOf('if (isKotNewSale && PosnicPro.kotPrint)', saveStart);
+  const complete = new Function('$', 'PosnicPro', 'response', 'payments', 'modes',
+    'payment_mode_val', 'partial', 'isKotNewSale', 'askPrint',
+    sales.slice(tenderStart, tenderEnd) + sales.slice(saveStart, saveEnd));
+
+  function checkout({ payments = {}, mode = 'Cash', paid = true, split = false,
+    duplicate = false, kot = false, autoPrint = true } = {}) {
+    const actions = [];
+    const pos = {
+      local: { get: () => split ? 'enable' : 'disable' },
+      receiptDesigner: { openSaleDrawer: () => actions.push('drawer') },
+      sales: {
+        parkedMenu: { printEnabled: value => value },
+        view: { printSale: (...args) => actions.push(args) }
+      }
+    };
+    complete(() => ({ is: () => paid }), pos, { data: { sales_id: 'sale-id', print: autoPrint, duplicate } },
+      payments, Object.keys(payments).join(', '), mode, '12.50', kot, false);
+    return actions;
+  }
+
+  const print = ['sale-id', 'sale'];
+  assert.deepEqual(checkout(), ['drawer', print]);
+  assert.deepEqual(checkout({ autoPrint: false }), ['drawer']);
+  assert.deepEqual(checkout({ split: true, payments: { cash: 5, Card: 7.5 } }), ['drawer', print]);
+  assert.deepEqual(checkout({ mode: 'Card' }), [print]);
+  assert.deepEqual(checkout({ paid: false, payments: { Cash: 12.5 } }), [print]);
+  assert.deepEqual(checkout({ duplicate: true }), []);
+  assert.deepEqual(checkout({ kot: true }), []);
+});

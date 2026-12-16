@@ -3,10 +3,13 @@
     : Custom - Example css :
 --------------------------------
 */
+@use "sass:color";
+@use "custom-variables" as variables;
+
 /* -- Icons -- */
 .icon-box-list {
   div {
-    color: $muted;
+    color: variables.$muted;
     border-radius: 50px;
     line-height: 38px;
     white-space: nowrap;
@@ -32,20 +35,20 @@
         }
       }
       span.text-alias {
-        color: $lightgray;
+        color: variables.$lightgray;
       }
 
     }
     &:hover {      
        p {
-          color: $primary;
+          color: variables.$primary;
         i { 
-          color: $primary;
-          background-color: $primary-rgba !important;
+          color: variables.$primary;
+          background-color: variables.$primary-rgba !important;
           transform: scale(1.2);
         } 
         span.text-alias { 
-          color: $primary;
+          color: variables.$primary;
         }
       }
 
@@ -69,7 +72,7 @@
             }
             &:hover {
                 span {
-                    background-color: $primary-rgba !important;
+                    background-color: variables.$primary-rgba !important;
                     .icon-svg {
                         filter: invert(0.6) sepia(1) saturate(14) hue-rotate(215deg);
                         transform: scale(1.2);
@@ -85,7 +88,7 @@
         position: relative;
         padding: 1rem;
         margin: 1rem -15px 0;
-        border: solid lighten($primary, 35%);
+        border: solid color.adjust(variables.$primary, $lightness: 35%);
         border-width: .2rem 0 0;
     }
 
@@ -93,9 +96,9 @@
       >.col, >[class^=col-] {
         padding-top: .75rem;
         padding-bottom: .75rem;
-        background-color: $primary-rgba;
-        border: 1px solid lighten($primary, 20%);
-        color: $primary;
+        background-color: variables.$primary-rgba;
+        border: 1px solid color.adjust(variables.$primary, $lightness: 20%);
+        color: variables.$primary;
       }
       +.row {
           margin-top: 1rem;
@@ -105,7 +108,7 @@
     &.example-row-flex-cols {
         .row {
             min-height: 10rem;
-            background-color: lighten($primary, 30%);
+            background-color: color.adjust(variables.$primary, $lightness: 30%);
         }
     }    
 }
@@ -149,7 +152,7 @@
             display: inline-block;
             width: 18px;
             height: 18px;
-            background-color: $white;
+            background-color: variables.$white;
             border-radius: 3px;
             border: 2px solid transparent;       
             outline: 0 !important;
@@ -171,19 +174,19 @@
         input[type=checkbox] {
             &+label {
                 &:before { 
-                    border-color: $primary;
+                    border-color: variables.$primary;
                 }
                 &:after { 
-                    border-color: $white;
+                    border-color: variables.$white;
                 }
             }
             &:checked {
                 &+label {
                     &:before { 
-                        background-color: $primary;
+                        background-color: variables.$primary;
                     }
                     &:after { 
-                        background-color: $primary;
+                        background-color: variables.$primary;
                     }
                 }
             }
@@ -193,19 +196,19 @@
         input[type=checkbox] {
             &+label {
                 &:before { 
-                    border-color: $secondary;
+                    border-color: variables.$secondary;
                 }
                 &:after { 
-                    border-color: $white;
+                    border-color: variables.$white;
                 }
             }
             &:checked {
                 &+label {
                     &:before { 
-                        background-color: $secondary;
+                        background-color: variables.$secondary;
                     }
                     &:after { 
-                        background-color: $secondary;
+                        background-color: variables.$secondary;
                     }
                 }
             }
@@ -215,19 +218,19 @@
         input[type=checkbox] {
             &+label {
                 &:before { 
-                    border-color: $success;
+                    border-color: variables.$success;
                 }
                 &:after { 
-                    border-color: $white;
+                    border-color: variables.$white;
                 }
             }
             &:checked {
                 &+label {
                     &:before { 
-                        background-color: $success;
+                        background-color: variables.$success;
                     }
                     &:after { 
-                        background-color: $success;
+                        background-color: variables.$success;
                     }
                 }
             }
@@ -237,19 +240,19 @@
         input[type=checkbox] {
             &+label {
                 &:before { 
-                    border-color: $danger;
+                    border-color: variables.$danger;
                 }
                 &:after { 
-                    border-color: $white;
+                    border-color: variables.$white;
                 }
             }
             &:checked {
                 &+label {
                     &:before { 
-                        background-color: $danger;
+                        background-color: variables.$danger;
                     }
                     &:after { 
-                        background-color: $danger;
+                        background-color: variables.$danger;
                     }
                 }
             }
@@ -259,19 +262,19 @@
         input[type=checkbox] {
             &+label {
                 &:before { 
-                    border-color: $warning;
+                    border-color: variables.$warning;
                 }
                 &:after { 
-                    border-color: $white;
+                    border-color: variables.$white;
                 }
             }
             &:checked {
                 &+label {
                     &:before { 
-                        background-color: $warning;
+                        background-color: variables.$warning;
                     }
                     &:after { 
-                        background-color: $warning;
+                        background-color: variables.$warning;
                     }
                 }
             }
@@ -281,19 +284,19 @@
         input[type=checkbox] {
             &+label {
                 &:before { 
-                    border-color: $info;
+                    border-color: variables.$info;
                 }
                 &:after { 
-                    border-color: $white;
+                    border-color: variables.$white;
                 }
             }
             &:checked {
                 &+label {
                     &:before { 
-                        background-color: $info;
+                        background-color: variables.$info;
                     }
                     &:after { 
-                        background-color: $info;
+                        background-color: variables.$info;
                     }
                 }
             }
@@ -303,19 +306,19 @@
         input[type=checkbox] {
             &+label {
                 &:before { 
-                    border-color: $light;
+                    border-color: variables.$light;
                 }
                 &:after { 
-                    border-color: $white;
+                    border-color: variables.$white;
                 }
             }
             &:checked {
                 &+label {
                     &:before { 
-                        background-color: $light;
+                        background-color: variables.$light;
                     }
                     &:after { 
-                        background-color: $light;
+                        background-color: variables.$light;
                     }
                 }
             }
@@ -325,19 +328,19 @@
         input[type=checkbox] {
             &+label {
                 &:before { 
-                    border-color: $dark;
+                    border-color: variables.$dark;
                 }
                 &:after { 
-                    border-color: $white;
+                    border-color: variables.$white;
                 }
             }
             &:checked {
                 &+label {
                     &:before { 
-                        background-color: $dark;
+                        background-color: variables.$dark;
                     }
                     &:after { 
-                        background-color: $dark;
+                        background-color: variables.$dark;
                     }
                 }
             }
@@ -372,7 +375,7 @@
             display: inline-block;
             width: 18px;
             height: 18px;
-            background-color: $white;
+            background-color: variables.$white;
             border-radius: 50%;
             border: 2px solid transparent;       
             outline: 0 !important;
@@ -394,19 +397,19 @@
         input[type=radio] {
             &+label {
                 &:before { 
-                    border-color: $primary;
+                    border-color: variables.$primary;
                 }
                 &:after { 
-                    border-color: $white;
+                    border-color: variables.$white;
                 }
             }
             &:checked {
                 &+label {
                     &:before { 
-                        background-color: $primary;
+                        background-color: variables.$primary;
                     }
                     &:after { 
-                        background-color: $primary;
+                        background-color: variables.$primary;
                     }
                 }
             }
@@ -416,19 +419,19 @@
         input[type=radio] {
             &+label {
                 &:before { 
-                    border-color: $secondary;
+                    border-color: variables.$secondary;
                 }
                 &:after { 
-                    border-color: $white;
+                    border-color: variables.$white;
                 }
             }
             &:checked {
                 &+label {
                     &:before { 
-                        background-color: $secondary;
+                        background-color: variables.$secondary;
                     }
                     &:after { 
-                        background-color: $secondary;
+                        background-color: variables.$secondary;
                     }
                 }
             }
@@ -438,19 +441,19 @@
         input[type=radio] {
             &+label {
                 &:before { 
-                    border-color: $success;
+                    border-color: variables.$success;
                 }
                 &:after { 
-                    border-color: $white;
+                    border-color: variables.$white;
                 }
             }
             &:checked {
                 &+label {
                     &:before { 
-                        background-color: $success;
+                        background-color: variables.$success;
                     }
                     &:after { 
-                        background-color: $success;
+                        background-color: variables.$success;
                     }
                 }
             }
@@ -460,19 +463,19 @@
         input[type=radio] {
             &+label {
                 &:before { 
-                    border-color: $danger;
+                    border-color: variables.$danger;
                 }
                 &:after { 
-                    border-color: $white;
+                    border-color: variables.$white;
                 }
             }
             &:checked {
                 &+label {
                     &:before { 
-                        background-color: $danger;
+                        background-color: variables.$danger;
                     }
                     &:after { 
-                        background-color: $danger;
+                        background-color: variables.$danger;
                     }
                 }
             }
@@ -482,19 +485,19 @@
         input[type=radio] {
             &+label {
                 &:before { 
-                    border-color: $warning;
+                    border-color: variables.$warning;
                 }
                 &:after { 
-                    border-color: $white;
+                    border-color: variables.$white;
                 }
             }
             &:checked {
                 &+label {
                     &:before { 
-                        background-color: $warning;
+                        background-color: variables.$warning;
                     }
                     &:after { 
-                        background-color: $warning;
+                        background-color: variables.$warning;
                     }
                 }
             }
@@ -504,19 +507,19 @@
         input[type=radio] {
             &+label {
                 &:before { 
-                    border-color: $info;
+                    border-color: variables.$info;
                 }
                 &:after { 
-                    border-color: $white;
+                    border-color: variables.$white;
                 }
             }
             &:checked {
                 &+label {
                     &:before { 
-                        background-color: $info;
+                        background-color: variables.$info;
                     }
                     &:after { 
-                        background-color: $info;
+                        background-color: variables.$info;
                     }
                 }
             }
@@ -526,19 +529,19 @@
         input[type=radio] {
             &+label {
                 &:before { 
-                    border-color: $light;
+                    border-color: variables.$light;
                 }
                 &:after { 
-                    border-color: $white;
+                    border-color: variables.$white;
                 }
             }
             &:checked {
                 &+label {
                     &:before { 
-                        background-color: $light;
+                        background-color: variables.$light;
                     }
                     &:after { 
-                        background-color: $light;
+                        background-color: variables.$light;
                     }
                 }
             }
@@ -548,19 +551,19 @@
         input[type=radio] {
             &+label {
                 &:before { 
-                    border-color: $dark;
+                    border-color: variables.$dark;
                 }
                 &:after { 
-                    border-color: $white;
+                    border-color: variables.$white;
                 }
             }
             &:checked {
                 &+label {
                     &:before { 
-                        background-color: $dark;
+                        background-color: variables.$dark;
                     }
                     &:after { 
-                        background-color: $dark;
+                        background-color: variables.$dark;
                     }
                 }
             }

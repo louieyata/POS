@@ -78,7 +78,7 @@ class AuthorizationService {
 
     for (const m of candidates) {
       if (!this._canAuthorise(m, action)) continue;
-      // eslint-disable-next-line no-await-in-loop
+
       const ok = await bcrypt.compare(raw, m.manager_pin || '');
       if (!ok) continue;
       const approverName =
@@ -105,6 +105,7 @@ class AuthorizationService {
             entity_id: entityId ? String(entityId) : null,
             action,
             approved_by_user_id: String(m._id),
+            approved_by_name: approverName,
             cashier_user_id: cashierId ? String(cashierId) : null,
           }),
         },
@@ -204,6 +205,7 @@ class AuthorizationService {
           entity_id: entityId ? String(entityId) : null,
           action,
           approved_by_user_id: String(m._id),
+          approved_by_name: approverName,
           cashier_user_id: cashierId ? String(cashierId) : null,
         }),
       },

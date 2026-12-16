@@ -212,6 +212,46 @@ describe('SalesService', () => {
     mockRegisterRepositoryInstance.validateSessionOwner.mockResolvedValue({ status: true });
   });
 
+  test.each([
+    ['Cash', 250, { tendered: 250, change: 50 }],
+    ['Cash', 200, { tendered: 200, change: 0 }],
+    ['Cash', 150, undefined],
+    ['Card', 250, undefined],
+    ['Cash', undefined, undefined],
+  ])('sale records receipt cash for %s with %s tendered', async (method, tendered, expected) => {
+    mockItemRepositoryInstance.findItemById.mockResolvedValue(makeItemDoc());
+    const result = await salesService.processSale(
+      makeSaleData({
+        payment_mode: method,
+        multi_payment: { [method]: 200 },
+        cash_tendered: tendered,
+      }),
+      '',
+      'Add',
+      makeContext()
+    );
+    expect(result.status).toBe(true);
+    expect(salesRepository.create.mock.calls[0][0].receipt_cash).toEqual(expected);
+  });
+
+  test('receipt staff and approval come from trusted checkout context', async () => {
+    mockItemRepositoryInstance.findItemById.mockResolvedValue(makeItemDoc());
+    const result = await salesService.processSale(
+      makeSaleData({
+        receipt_staff_name: 'Injected operator',
+        receipt_approved_by: 'Injected approver',
+      }),
+      '',
+      'Add',
+      makeContext({ receiptStaffName: 'Sam Rivera', receiptApprovedBy: 'Jordan Lee' })
+    );
+    expect(result.status).toBe(true);
+    expect(salesRepository.create.mock.calls[0][0]).toMatchObject({
+      receipt_staff_name: 'Sam Rivera',
+      receipt_approved_by: 'Jordan Lee',
+    });
+  });
+
   test('new counter sale saves the configured quote, ignoring client supplied text', async () => {
     mockItemRepositoryInstance.findItemById.mockResolvedValue(makeItemDoc());
     const result = await salesService.processSale(
@@ -543,6 +583,29 @@ describe('SalesService', () => {
       customer_email: '',
     });
     expect(mockCustomerRepositoryInstance.findById).not.toHaveBeenCalled();
+  });
+
+  test('malformed new customer email releases the request without writing the sale', async () => {
+    const requestId = 'invalid-customer-email';
+    const result = await salesService.processSale(
+      makeSaleData({
+        idempotencyKey: requestId,
+        customer_id: '',
+        customer_name: 'New customer',
+        customer_email: 'invalid-email',
+        create_customer_on_save: true,
+      }),
+      '',
+      'Add',
+      makeContext()
+    );
+    expect(result).toMatchObject({
+      status: false,
+      data: { submission_outcome: 'not_saved', request_id: requestId },
+      message: 'Enter a valid customer email.',
+    });
+    expect(salesRepository.create).not.toHaveBeenCalled();
+    expect(mockItemRepositoryInstance.deductStockIfAvailable).not.toHaveBeenCalled();
   });
 
   test('auto-create is finalized only after a successful sale write', async () => {

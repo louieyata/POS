@@ -31,7 +31,7 @@
     "test:diagnostic": "node --test tests/diagnostic-session.test.js tests/diagnostic-health.test.js",
     "prebuild:zip": "npm run clear:brand-seed && npm run check:mongodb -- win32 && npm run prepare:bundle",
     "build:zip": "electron-builder --win zip --publish never",
-    "publish": "npm run clear:brand-seed && npm run check:mongodb -- win32 && npm run prepare:bundle && electron-builder --win --x64 --publish always",
+    "publish": "node scripts/release-ship.js",
     "prebuild:linux": "npm run clear:brand-seed && npm run check:mongodb -- linux && npm run prepare:bundle",
     "build:linux": "electron-builder --linux --x64 --publish never",
     "prebuild:linux:desktop": "npm run prebuild:linux",
@@ -92,6 +92,7 @@
     },
     "files": [
       "src/main.js",
+      "src/customer-display.js",
       "api/branding.json",
       "src/user-data-path.js",
       "src/diagnostics.js",
@@ -548,7 +549,12 @@
         }
       ]
     },
-    "publish": null,
+    "publish": {
+      "provider": "github",
+      "owner": "louieyata",
+      "repo": "POS",
+      "private": false
+    },
     "nsis": {
       "oneClick": false,
       "perMachine": false,
@@ -562,7 +568,7 @@
       "include": "builds/installer.nsh",
       "installerIcon": "builds/app.ico",
       "uninstallerIcon": "builds/app.ico",
-      "artifactName": "${productName}-${version}-windows-x64-installer.${ext}",
+      "artifactName": "Point-of-Sale-${version}-windows-x64-installer.${ext}",
       "warningsAsErrors": false,
       "displayLanguageSelector": false,
       "installerHeaderIcon": "builds/app.ico",
@@ -654,7 +660,7 @@
       ]
     },
     "portable": {
-      "artifactName": "${productName}-${version}-windows-x64-portable.${ext}"
+      "artifactName": "Point-of-Sale-${version}-windows-x64-portable.${ext}"
     },
     "dmg": {
       "artifactName": "${productName}-${version}-macos-${arch}.${ext}",
@@ -719,10 +725,10 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/Posnic/POS.git"
+    "url": "git+https://github.com/louieyata/POS.git"
   },
   "bugs": {
-    "url": "https://github.com/Posnic/POS/issues"
+    "url": "https://github.com/louieyata/POS/issues"
   },
   "homepage": "https://los-solutions.com",
   "keywords": [

@@ -31,10 +31,12 @@ test('failed retry leaves the original record available for another attempt',()=
 });
 
 test('confirmed no-write rejection releases pending retry and preserves its rejected payload',()=>{
- const a=app();let resets=0;a.w.PosnicPro.sales.resetOrderRequest=()=>{resets++;};
+ const a=app();let resetId;a.w.PosnicPro.sales.resetOrderRequest=id=>{resetId=id;};
  a.recovery.show();a.recovery.retry(a.entry);
  a.calls[0][2]({responseJSON:{type:'error',data:{submission_outcome:'not_saved',request_id:a.entry.id}}});
- assert.equal(a.journal.pending().length,0);assert.equal(resets,1);
+ assert.equal(a.journal.pending().length,0);assert.equal(resetId,a.entry.id);
+ assert.equal(a.w.document.querySelector('#desktop-pending-orders').hidden,true);
+ assert.equal(a.w.document.querySelector('dialog').open,false);
  assert.match(a.w.document.querySelector('dialog').textContent,/No pending submissions/);
  a.dom.window.close();
 });

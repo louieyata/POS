@@ -3,9 +3,11 @@
     : Custom - Progressbar css :
 ------------------------------------
 */
+@use "custom-variables" as variables;
+
 .progress {
-	background-color: $light;
+	background-color: variables.$light;
 }
 .progress-bar {
-    background-color: $primary;
+    background-color: variables.$primary;
 }

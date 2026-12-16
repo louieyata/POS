@@ -363,6 +363,7 @@ PosnicPro.categories = {
         // Send the currently selected branch so the category is saved against the
         // branch the user actually has open (same source the rest of the app uses).
         categoryFormData.branch_id = PosnicPro.local.get('branch_id_set');
+        var fromBulkItems = method === 'POST' && window.location.hash === '#/bulkitems';
         categoryFormData.apply_branches = $('#category_apply_options input:checked').map(function () { return this.value; }).get();
         if (!categoryFormData.apply_branches.length) categoryFormData.apply_branches = [categoryFormData.branch_id];
         var params = {
@@ -399,7 +400,7 @@ PosnicPro.categories = {
                     PosnicPro.categories.setCatTileColor('');
                     PosnicPro.categories.setCatTileShape('');
                     hasher.replaceHash('sales/new');
-                } else {
+                } else if (!fromBulkItems) {
                     /* ONE reload, not two (saves patch): when this navigation
                        actually changes the hash, the route loads the table -
                        the direct call below is only for saves made while
@@ -426,6 +427,10 @@ PosnicPro.categories = {
                 PosnicPro.alert(response.type, response.message);
                 $(".infobar-settings-sidebar-overlay").css({"background": "transparent", "position": "initial"});
                 $("#infobar-settings-sidebar-category").removeClass("sidebarshow");
+                if (fromBulkItems && hash === '/bulkitems' &&
+                    categoryFormData.branch_id === PosnicPro.local.get('branch_id_set')) {
+                    PosnicPro.bulkitems.categoryCreated(categoryFormData.name.trim());
+                }
             } else {
                 PosnicPro.alert(response.type, response.message);
             }

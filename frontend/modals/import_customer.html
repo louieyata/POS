@@ -27,8 +27,9 @@
                                     </div>
                                 </div>
                             </div>
-                            <div id="progressBar" style="display:none;">
-                                <div id="loadingBar"></div>
+                            <div id="progressBar" role="status" class="mt-2" style="display:none;">
+                                <div id="importProgressLabel"><lang class="lang_saving">Saving ...</lang></div>
+                                <progress class="w-100" aria-labelledby="importProgressLabel"></progress>
                             </div>
                             <br>
                             <div class="hide-import-table" style="max-height: 200px; width: auto; overflow-y: scroll; display: none;">

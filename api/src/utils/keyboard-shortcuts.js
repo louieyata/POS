@@ -21,6 +21,10 @@ const ACTION_IDS = new Set([
   'universalSearch',
 ]);
 
+// Keep these reservations in sync with the shortcut editor.
+const RESERVED_SHORTCUT =
+  /^(?:Ctrl\+(?:(?:Shift\+)?[1-9]|[DG])|(?:Ctrl|Meta)\+(?:[0BHLNRTUW]|Shift\+[INTW])|Meta\+[1-9Q]|Alt\+[A-Z0-9])$/;
+
 function validateProfile(value) {
   if (
     !value ||
@@ -37,15 +41,11 @@ function validateProfile(value) {
     if (!ACTION_IDS.has(action)) throw new Error('Unknown shortcut action.');
     if (
       key !== null &&
-      key !== 'Ctrl+S' &&
       (typeof key !== 'string' ||
         !/^(?=.*(?:Ctrl|Alt|Meta)\+)(?:Ctrl\+)?(?:Alt\+)?(?:Meta\+)?(?:Shift\+)?[A-Z0-9]$/.test(
           key
         ) ||
-        /^(?:Ctrl|Meta)\+(?:[0-9ABCDEFGHIJKLNOPQRSTUVWXYZ]|Shift\+[0-9BCDIJLNQRSTVWYZ])$/.test(
-          key
-        ) ||
-        /^Alt\+[A-Z0-9]$/.test(key) ||
+        RESERVED_SHORTCUT.test(key) ||
         (key.includes('Ctrl+') && key.includes('Meta+')))
     )
       throw new Error('Choose a combination that is available in the POS.');

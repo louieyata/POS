@@ -8,7 +8,7 @@ a review. Work with one exact GitHub release and keep these three files together
 3. `SHA256SUMS.txt`.
 
 Download them only from the matching release under
-<https://github.com/Posnic/POS/releases>. A file from another tag can have a
+<https://github.com/louieyata/POS/releases>. A file from another tag can have a
 valid checksum and still be the wrong version.
 
 Older releases may predate the SBOM and provenance workflow. Missing files or
@@ -88,11 +88,11 @@ Install the [GitHub CLI](https://cli.github.com/) and verify both the package an
 its SBOM against the public repository:
 
 ```bash
-gh attestation verify "$artifact" -R Posnic/POS
-gh attestation verify "$artifact.cdx.json" -R Posnic/POS
+gh attestation verify "$artifact" -R louieyata/POS
+gh attestation verify "$artifact.cdx.json" -R louieyata/POS
 ```
 
-The command must identify `Posnic/POS` and the expected release source. Stop if
+The command must identify `louieyata/POS` and the expected release source. Stop if
 no valid attestation is found or if the repository, ref or workflow is not the
 one you intended to trust.
 
@@ -116,8 +116,8 @@ Windows uses a custom verification predicate, not GitHub's hosted-build SLSA
 predicate. Verify both files with the explicit type and workflow restriction:
 
 ```powershell
-gh attestation verify "$artifact" -R Posnic/POS --predicate-type https://posnic.com/attestations/windows-release-verification/v1 --signer-workflow Posnic/POS/.github/workflows/windows-release-verify.yml
-gh attestation verify "$artifact.cdx.json" -R Posnic/POS --predicate-type https://posnic.com/attestations/windows-release-verification/v1 --signer-workflow Posnic/POS/.github/workflows/windows-release-verify.yml
+gh attestation verify "$artifact" -R louieyata/POS --predicate-type https://posnic.com/attestations/windows-release-verification/v1 --signer-workflow louieyata/POS/.github/workflows/windows-release-verify.yml
+gh attestation verify "$artifact.cdx.json" -R louieyata/POS --predicate-type https://posnic.com/attestations/windows-release-verification/v1 --signer-workflow louieyata/POS/.github/workflows/windows-release-verify.yml
 ```
 
 ## 4. Read the package licence material
@@ -134,12 +134,12 @@ exact component and intended use or redistribution.
 
 ## What each check proves
 
-| Check | What it establishes | What it does not establish |
-|---|---|---|
-| SHA-256 against `SHA256SUMS.txt` | Your package bytes match the public release list | That the publisher account or release itself was not compromised |
-| Artifact hash inside the CycloneDX file | The selected SBOM names and hashes the exact package | That the inventory is complete, vulnerability-free or legally sufficient |
-| GitHub artifact attestation | The subject is tied to the stated repository, workflow, ref and commit | Code signing, safety, correctness, independent review or reproducible builds |
-| Platform code signature | The operating system can identify the signer when a valid signature is present | That the software has no defects or is suitable for a business |
+| Check                                   | What it establishes                                                            | What it does not establish                                                   |
+| --------------------------------------- | ------------------------------------------------------------------------------ | ---------------------------------------------------------------------------- |
+| SHA-256 against `SHA256SUMS.txt`        | Your package bytes match the public release list                               | That the publisher account or release itself was not compromised             |
+| Artifact hash inside the CycloneDX file | The selected SBOM names and hashes the exact package                           | That the inventory is complete, vulnerability-free or legally sufficient     |
+| GitHub artifact attestation             | The subject is tied to the stated repository, workflow, ref and commit         | Code signing, safety, correctness, independent review or reproducible builds |
+| Platform code signature                 | The operating system can identify the signer when a valid signature is present | That the software has no defects or is suitable for a business               |
 
 Checksums, SBOMs, provenance and code signing answer different questions. A pass
 in one column cannot substitute for a missing check in another.

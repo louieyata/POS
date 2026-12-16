@@ -1,4 +1,5 @@
 const { requireActions: messagingPermission } = require('../utils/messaging-access');
+const { requireUnitAccess } = require('../utils/unit-access');
 const { passwordResetLimiter } = require('../middleware/auth-rate-limit');
 const express = require('express');
 const { demoGuard } = require('../config/demo-mode');
@@ -173,23 +174,30 @@ router.get('/getUnitAll', bindController(settingController.getUnitAll));
 router.get('/getUnitAjaxList', bindController(settingController.getUnitAjaxList));
 router.post(
   '/addUnit',
+  requireUnitAccess('add'),
   validateUnit,
   handleValidationErrors,
   bindController(settingController.addUnit)
 );
 router.post(
   '/editUnit',
+  requireUnitAccess('write'),
   validateUnit,
   handleValidationErrors,
   bindController(settingController.editUnit)
 );
 router.put(
   '/editUnit',
+  requireUnitAccess('write'),
   validateUnit,
   handleValidationErrors,
   bindController(settingController.editUnit)
 );
-router.delete('/deleteUnit', bindController(settingController.deleteUnit));
+router.delete(
+  '/deleteUnit',
+  requireUnitAccess('delete'),
+  bindController(settingController.deleteUnit)
+);
 
 // PHP: Tax Group routes
 router.post(

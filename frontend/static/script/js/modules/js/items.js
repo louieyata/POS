@@ -3557,8 +3557,10 @@ PosnicPro.items = {
                     }));
                     if (wasRow && wasRow.unit) {
                         $sel.val(wasRow.unit);
-                        if ($sel.hasClass('select2-hidden-accessible')) { $sel.trigger('change.select2'); }
+                    } else {
+                        $sel.find('option[data-unit-value="qty"]').first().prop('selected', true);
                     }
+                    if ($sel.hasClass('select2-hidden-accessible')) { $sel.trigger('change.select2'); }
                 });
 
                 html = html + '</select>';
@@ -4058,8 +4060,9 @@ PosnicPro.items = {
                     .attr('data-unit-value', dataItem.unit_value)
                     .text(dataItem.unit_name + ' - ' + dataItem.unit_value)[0];
             });
-            unitSelect.append(uOptions).trigger('change');
-            $('.items_unit option:eq(0)').prop('selected', true);
+            unitSelect.append(uOptions);
+            unitSelect.find('option[data-unit-value="qty"]').prop('selected', true);
+            unitSelect.trigger('change');
         }, function (xhr) {
             var response = jQuery.parseJSON(xhr.responseText);
             PosnicPro.alert(response.type, response.message);

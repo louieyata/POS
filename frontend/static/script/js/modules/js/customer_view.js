@@ -12,6 +12,8 @@ PosnicPro.customerview = {
                 name: item.name,
                 qty: item.qty,
                 price: item.price,
+                discount: item.discount,
+                tax: item.tax,
                 total: item.total
             };
         }));
@@ -44,9 +46,9 @@ PosnicPro.customerview = {
             });
         });
 
-        db.customerDisplay.get('3').then(function (data) {
+        var tenderRequest = db.customerDisplay.get('3');
+        tenderRequest.then(function (data) {
             $(data.tender).each(function (key, val) {
-                $(".sales_subtotal").number(val.subtotal, 2);
                 $(".sales_total").number(val.total, 2);
                 $(".tax_value").number(val.tax, 2);
                 $(".discount_value").number(val.discount, 2);
@@ -71,7 +73,6 @@ PosnicPro.customerview = {
                 $('.sales-cart-image').height(imgHeight);
                 PosnicPro.customerview.isEmptyStateShown = true;
             }
-            $(".sales_subtotal").number(0.00);
             $(".sales_total").number(0.00);
             $(".tax_value").number(0.00);
             $(".discount_value").number(0.00);
@@ -80,8 +81,20 @@ PosnicPro.customerview = {
         });
 
 
-        db.customerDisplay.where('get').equals('yes').toArray(function (data) {
-            // Collect all items from data
+        Promise.all([
+            db.customerDisplay.where('get').equals('yes').toArray(),
+            tenderRequest.catch(function () { return undefined; })
+        ]).then(function (results) {
+            var data = results[0];
+            var tender = results[1] && results[1].tender[0];
+            // IndexedDB returns these records by key. Use the cart's row order.
+            var positions = new Map((tender && tender.itemOrder || []).map(function (id, index) {
+                return [id, index];
+            }));
+            function position(record) {
+                return positions.get(String(record.id)) ?? Infinity;
+            }
+            data.sort(function (a, b) { return position(a) - position(b); });
             var allItems = [];
             for (var i = 0; i < data.length; i++) {
                 if (data[i].items) {
@@ -124,45 +137,41 @@ PosnicPro.customerview = {
             // Clear and rebuild (but only when data changed)
             container.innerHTML = '';
             
-            var itemIndex = 0;
-            for (var i = 0; i < data.length; i++) {
-                var fragment = document.createDocumentFragment();
-                $(data[i].items).each(function (key, val) {
-                    itemIndex++;
-                    var currency = PosnicPro.local.get('currencySign');
-                    $('.current-currency').text(currency);
-                    var name = String(val.name || '');
-                    var matches = name.match(/\b(\w)/g);
-                    var joinLetter = matches ? matches.join('') : '';
-                    var $card = $('<div class="card m-b-20"><div class="card-body"><div class="table-responsive"><table class="table table-borderless mb-0"><tbody><tr></tr></tbody></table></div></div></div>');
-                    var $row = $card.find('tr');
-                    $('<td><h5 class="my-0 font-13"></h5></td>').find('h5').text(itemIndex).end().appendTo($row);
-                    $('<td><span class="action-icon badge badge-primary-inverse rounded-circle"></span></td>')
-                        .find('span').text(joinLetter.substring(0, 3)).end().appendTo($row);
-                    $('<td><h5 class="mt-0 font-13 view_item_Name"></h5></td>').find('h5').text(name).end().appendTo($row);
+            var fragment = document.createDocumentFragment();
+            allItems.forEach(function (val, index) {
+                var currency = PosnicPro.local.get('currencySign');
+                $('.current-currency').text(currency);
+                var name = String(val.name || '');
+                var matches = name.match(/\b(\w)/g);
+                var joinLetter = matches ? matches.join('') : '';
+                var $card = $('<div class="card m-b-20"><div class="card-body"><div class="table-responsive"><table class="table table-borderless mb-0"><tbody><tr></tr></tbody></table></div></div></div>');
+                var $row = $card.find('tr');
+                $('<td><h5 class="my-0 font-13"></h5></td>').find('h5').text(index + 1).end().appendTo($row);
+                $('<td><span class="action-icon badge badge-primary-inverse rounded-circle"></span></td>')
+                    .find('span').text(joinLetter.substring(0, 3)).end().appendTo($row);
+                $('<td><h5 class="mt-0 font-13 view_item_Name"></h5></td>').find('h5').text(name).end().appendTo($row);
 
-                    var addValueCell = function (labelClass, label, value, withCurrency) {
-                        var $cell = $('<td><p class="mb-1 font-14 font-dark"><lang></lang></p><h5 class="mt-0 mb-0 font-13"></h5></td>');
-                        $cell.find('lang').addClass(labelClass).text(label);
-                        var $value = $cell.find('h5');
-                        if (withCurrency) {
-                            $value.text(currency + '\u00a0');
-                            $('<span class="number"></span>').text(value).appendTo($value);
-                        } else {
-                            $value.text(value);
-                        }
-                        $cell.appendTo($row);
-                    };
+                var addValueCell = function (labelClass, label, value, withCurrency) {
+                    var $cell = $('<td><p class="mb-1 font-14 font-dark"><lang></lang></p><h5 class="mt-0 mb-0 font-13"></h5></td>');
+                    $cell.find('lang').addClass(labelClass).text(label);
+                    var $value = $cell.find('h5');
+                    if (withCurrency) {
+                        $value.text(currency + '\u00a0');
+                        $('<span class="number"></span>').text(value).appendTo($value);
+                    } else {
+                        $value.text(value);
+                    }
+                    $cell.appendTo($row);
+                };
 
-                    addValueCell('lang_price_title', 'Price', val.price, true);
-                    addValueCell('lang_qty_title', 'Qty', val.qty, false);
-                    addValueCell('lang_discount_title', 'Discount', val.discount, false);
-                    addValueCell('lang_module_tax', 'Tax', val.tax, false);
-                    addValueCell('lang_total_title', 'Total', val.total, true);
-                    fragment.appendChild($card[0]);
-                });
-                container.appendChild(fragment);
-            }
+                addValueCell('lang_price_title', 'Price', val.price, true);
+                addValueCell('lang_qty_title', 'Qty', val.qty, false);
+                addValueCell('lang_discount_title', 'Discount', val.discount, false);
+                addValueCell('lang_module_tax', 'Tax', val.tax, false);
+                addValueCell('lang_total_title', 'Total', val.total, true);
+                fragment.appendChild($card[0]);
+            });
+            container.appendChild(fragment);
             $('span.number').number(true, 2);
         });
     }
@@ -229,13 +238,6 @@ $(document).ready(function () {
     }
     setInterval(renderSoon, hasChannel ? 10000 : 2000);
 });
-$(window).resize(function () {
-    var height = $(window).height() - 130;
-    $('#list_linelitem_parent,#branch_customer_view_details,#customer_view_details').height(height);
-    $('#list_linelitem_parent,#branch_customer_view_details,#customer_view_details').css({ 'max-height': height, overflow: 'auto' });
-});
-$(window).trigger('resize');
-
 function qrCodeUpdate() {
     db.customerDisplay.get('4').then(function (data) {
         $(data.qrdata).each(function (key, val) {

@@ -3,6 +3,8 @@
     : Custom - Tour css :
 -------------------------------
 */
+@use "custom-variables" as variables;
+
 .tourbar {
     .card-body {
         padding: 20px;
@@ -10,18 +12,18 @@
 }
 .cd-single-step {
         .cd-more-info {
-            font-family: $font-primary !important;
+            font-family: variables.$font-primary !important;
             border-radius: 3px;
             border: none;
-            box-shadow: $shadow;
-            background-color: $white;
+            box-shadow: variables.$shadow;
+            background-color: variables.$white;
             padding: 20px;
             &:before {
-                color: $white;
+                color: variables.$white;
             }
             h2 {
                 font-size: 18px;
-                color: $black;
+                color: variables.$black;
                 line-height: 1.2;
                 margin-bottom: .4em;
             }
@@ -29,8 +31,8 @@
                 font-size: 16px;
                 line-height: 1.6;
                 margin-bottom: 1.4em;
-                font-family: $font-primary !important;
-                color: $muted;
+                font-family: variables.$font-primary !important;
+                color: variables.$muted;
             }
             img {
                 margin-bottom: 1.4em;
@@ -41,14 +43,14 @@
                 float: left;
                 padding-top: .1em;
                 font-size: 14px;
-                font-family: $font-primary !important;
+                font-family: variables.$font-primary !important;
             }
             .cd-close {
                 &:before {
-                    background-color: $muted;
+                    background-color: variables.$muted;
                 }
                 &:after {
-                    background-color: $muted;
+                    background-color: variables.$muted;
                 }
             }
             .cd-tour-nav {
@@ -57,20 +59,20 @@
                 }
                 a {
                     font-size: 14px;
-                    color: $primary;
+                    color: variables.$primary;
                     font-weight: 400;
-                    background-color: $primary-rgba;
+                    background-color: variables.$primary-rgba;
                     padding: 6px 12px;
                     border-radius: 3px;
                     &.cd-prev.inactive {
-                        background-color: $secondary-rgba;
+                        background-color: variables.$secondary-rgba;
                         border: none;
-                        color: $secondary
+                        color: variables.$secondary
                     }
                      &.cd-next.inactive {
-                        background-color: $secondary-rgba;
+                        background-color: variables.$secondary-rgba;
                         border: none;
-                        color: $secondary
+                        color: variables.$secondary
                     }
                 }
             }
@@ -79,18 +81,18 @@
 @media only screen and (min-width: 768px) {
    .cd-single-step {
         .cd-more-info {
-            font-family: $font-primary !important;
+            font-family: variables.$font-primary !important;
             border-radius: 3px;
             border: none;
-            box-shadow: $shadow;
-            background-color: $white;
+            box-shadow: variables.$shadow;
+            background-color: variables.$white;
             padding: 20px;
             &:before {
-                color: $white;
+                color: variables.$white;
             }
             h2 {
                 font-size: 18px;
-                color: $black;
+                color: variables.$black;
                 line-height: 1.2;
                 margin-bottom: .4em;
             }
@@ -98,21 +100,21 @@
                 font-size: 16px;
                 line-height: 1.6;
                 margin-bottom: 1.4em;
-                font-family: $font-primary !important;
-                color: $muted;
+                font-family: variables.$font-primary !important;
+                color: variables.$muted;
             }
             span {
                 float: left;
                 padding-top: .1em;
                 font-size: 14px;
-                font-family: $font-primary !important;
+                font-family: variables.$font-primary !important;
             }
             .cd-close {
                 &:before {
-                    background-color: $muted;
+                    background-color: variables.$muted;
                 }
                 &:after {
-                    background-color: $muted;
+                    background-color: variables.$muted;
                 }
             }
             .cd-tour-nav {
@@ -121,20 +123,20 @@
                 }
                 a {
                     font-size: 14px;
-                    color: $primary;
+                    color: variables.$primary;
                     font-weight: 400;
-                    background-color: $primary-rgba;
+                    background-color: variables.$primary-rgba;
                     padding: 6px 12px;
                     border-radius: 3px;
                     &.cd-prev.inactive {
-                        background-color: $secondary-rgba;
+                        background-color: variables.$secondary-rgba;
                         border: none;
-                        color: $secondary
+                        color: variables.$secondary
                     }
                      &.cd-next.inactive {
-                        background-color: $secondary-rgba;
+                        background-color: variables.$secondary-rgba;
                         border: none;
-                        color: $secondary
+                        color: variables.$secondary
                     }
                 }
             }

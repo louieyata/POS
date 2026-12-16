@@ -556,6 +556,44 @@ function apiPort() {
 }
 
 let mainWindow;
+let customerDisplay;
+let customerDisplayDocument = 0;
+
+function forCustomerDisplay({ sender, senderFrame }) {
+  const page = senderFrame && new URL(senderFrame.url);
+  if (!page || sender !== mainWindow?.webContents || senderFrame !== sender.mainFrame ||
+      page.origin !== `http://localhost:${apiPort()}` || page.pathname !== '/public/dashboard.html') {
+    throw new Error('Customer Display requires the main POS window');
+  }
+  return customerDisplay;
+}
+
+async function authorizeCustomerDisplay(event, token, write) {
+  const controller = forCustomerDisplay(event);
+  const activeDocument = customerDisplayDocument;
+  const url = new URL('/users/getUserAccessDetails', event.senderFrame.url);
+  const headers = typeof token === 'string' && token ? { Authorization: `Bearer ${token}` } : {};
+  const response = await event.sender.session.fetch(url.href, {
+    credentials: 'include', headers, redirect: 'error', signal: AbortSignal.timeout(5000),
+  });
+  const access = response.ok ? (await response.json()).data : null;
+  if (!access?.plan?.read || (write && !access.branch?.write) ||
+      activeDocument !== customerDisplayDocument || controller !== forCustomerDisplay(event)) {
+    throw new Error('Customer Display access denied');
+  }
+  return controller;
+}
+ipcMain.handle('customer-display:ready', async (event, token, ready) => {
+  if (ready === true) (await authorizeCustomerDisplay(event, token, false))?.setReady(true);
+  else {
+    const controller = forCustomerDisplay(event);
+    customerDisplayDocument += 1;
+    controller?.setReady(false);
+  }
+});
+ipcMain.handle('customer-display:list', async (event, token) => (await authorizeCustomerDisplay(event, token, true))?.list());
+ipcMain.handle('customer-display:configure', async (event, token, id) => (await authorizeCustomerDisplay(event, token, true))?.configure(id));
+ipcMain.handle('customer-display:identify', async (event, token) => (await authorizeCustomerDisplay(event, token, true))?.identify());
 let apiServer;
 let hardwareManager;
 let kotManager;
@@ -2285,6 +2323,29 @@ function createWindow(showStartupLoader = !isWarmStartup()) {
   // Make updateMenuBadge available globally for UpdateService
   global.updateMenuBadge = updateMenuBadge;
 
+  const displayOwner = mainWindow;
+  const displayController = require('./customer-display').createCustomerDisplay({
+    owner: displayOwner, BrowserWindow, screen: electron.screen, powerMonitor: electron.powerMonitor,
+  });
+  customerDisplay = displayController;
+  displayOwner.on('closed', () => {
+    displayController.stop();
+    if (customerDisplay === displayController) customerDisplay = null;
+  });
+  displayOwner.webContents.on('did-start-navigation', ({ isMainFrame, isSameDocument }) => {
+    if (isMainFrame && !isSameDocument) {
+      customerDisplayDocument += 1;
+      displayController.setReady(false);
+    }
+  });
+  function isCustomerDisplay(url) {
+    const source = displayOwner.webContents.getURL();
+    return Boolean(source && url === new URL('customerview.html', source).href);
+  }
+  displayOwner.webContents.on('did-create-window', (win, { url }) => {
+    if (isCustomerDisplay(url)) displayController.trackManual(win);
+  });
+
   // Handle new window requests - allow downloads but prevent empty windows
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
     // For PDF URLs, trigger download and prevent window
@@ -2303,11 +2364,17 @@ function createWindow(showStartupLoader = !isWarmStartup()) {
     // Catalog Display, etc.) must open as a real second window pointing at
     // the bundled server instead of being blocked.
     if (isLocalApp) {
+      let displayBounds;
+      if (isCustomerDisplay(url)) {
+        displayBounds = displayController.manualBounds();
+        if (displayController.showExisting(displayBounds)) return { action: 'deny' };
+      }
       return {
         action: 'allow',
         overrideBrowserWindowOptions: {
           width: 1024,
           height: 768,
+          ...displayBounds,
           autoHideMenuBar: true,
           frame: true,
           titleBarStyle: 'default',

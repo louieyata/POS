@@ -43,6 +43,12 @@ function boot() {
       if (url.includes('categories')) {
         return ok({ suggestions: categories.slice() });
       }
+      if (url.includes('getUnitAll')) {
+        return ok({ type: 'success', data: [
+          { unit_id: 'u1', unit_name: 'Kilogram', unit_value: 'kg' },
+          { unit_id: 'u2', unit_name: 'Quantity', unit_value: 'qty' },
+        ] });
+      }
       if (url.includes('getUnitAjaxList')) {
         return ok({ suggestions: [{ unit_id: 'u1', unit_name: 'Kilogram', unit_value: 'kg' }] });
       }
@@ -119,6 +125,37 @@ test('the grid grows a row as the last one is filled', () => {
 
   $('#bulk_rows tr').last().find('[data-col="name"]').val('Tea').trigger('input');
   assert.strictEqual($('#bulk_rows tr').length, before + 1);
+});
+
+test('Bulk Add saves the selected stock unit and defaults other rows to Quantity', () => {
+  const { $, PosnicPro, sent } = boot();
+  PosnicPro.bulkitems.showDataTablePage();
+  const first = $('#bulk_rows tr').first();
+  first.find('[data-col="name"]').val('Rice');
+  first.find('[data-col="quantity"]').val('12.5');
+  first.find('.bulk-stock-unit').val('u1');
+  $('#bulk_add_row').trigger('click');
+  const last = $('#bulk_rows tr').last();
+  last.find('[data-col="name"]').val('Tea');
+  assert.equal(last.find('option:selected').text(), 'Quantity (qty)');
+
+  PosnicPro.bulkitems.saveAll();
+  assert.deepEqual(sent.map(item => [item.unit, item.unit_id, item.available_quantity]),
+    [['kg', 'u1', 12.5], ['qty', 'u2', 0]]);
+  assert.equal(first.find('.bulk-stock-unit').prop('disabled'), true);
+});
+
+test('removing a draft row renumbers the grid and excludes it from Save all', () => {
+  const { $, PosnicPro, sent } = boot();
+  PosnicPro.bulkitems.showDataTablePage();
+  $('#bulk_rows tr').eq(0).find('[data-col="name"]').val('Remove me');
+  $('#bulk_rows tr').eq(1).find('[data-col="name"]').val('Keep me');
+  $('#bulk_rows tr').eq(0).find('.bulk-remove-row').trigger('click');
+  assert.equal($('#bulk_rows tr').first().attr('data-row'), '0');
+  assert.equal($('#bulk_rows .bulk-row-number').first().text(), '1');
+  PosnicPro.bulkitems.saveAll();
+  assert.deepEqual(sent.map(item => item.name), ['Keep me']);
+  assert.equal($('#bulk_rows .bulk-remove-row').first().prop('disabled'), true);
 });
 
 test('Add row appends an empty row and focuses its item name', () => {
@@ -293,8 +330,8 @@ test('a category the shop does not have is reported, not saved as a label', () =
   assert.match($('#bulk_rows tr').eq(0).find('.bulk-status').text(), /no category/);
 });
 
-test('clearing the grid leaves saved rows alone', () => {
-  const { $, PosnicPro } = boot();
+test('clearing the grid resets saved and draft rows without writing to inventory', () => {
+  const { $, PosnicPro, sent } = boot();
   PosnicPro.bulkitems.showDataTablePage();
   $('#bulk_rows tr').eq(0).find('[data-col="name"]').val('Saved one');
   $('#bulk_rows tr').eq(1).find('[data-col="name"]').val('Not yet');
@@ -304,7 +341,55 @@ test('clearing the grid leaves saved rows alone', () => {
   $('#bulk_rows tr').last().find('[data-col="name"]').val('Draft');
   PosnicPro.bulkitems.clear();
 
-  assert.strictEqual($('#bulk_rows tr').eq(0).find('[data-col="name"]').val(), 'Saved one',
-    'a saved row must not be blanked - that would suggest it was undone');
-  assert.strictEqual($('#bulk_rows tr').last().find('[data-col="name"]').val(), '');
+  assert.equal($('#bulk_rows tr').length, 8);
+  assert.equal($('#bulk_rows .bulk-cell').filter((_i, cell) => cell.value || cell.readOnly).length, 0);
+  assert.equal($('#bulk_rows .bulk-status').text(), '');
+  assert.equal(sent.length, 2);
+});
+
+test('authorized operators can add a missing category and use it in the originating row', () => {
+  const { dom, $, PosnicPro, sent, categories } = boot();
+  dom.window.location.hash = '#/bulkitems';
+  $('body').append(fs.readFileSync(path.join(ROOT, 'frontend/modals/category_add.html'), 'utf8'));
+  $.fn.validate = () => ({ resetForm() {} });
+  $.fn.tooltip = function () { return this; };
+  PosnicPro.showAddModal = (page) => $('#infobar-settings-sidebar-' + page).addClass('sidebarshow');
+  PosnicPro.getFormData = (form) => Object.fromEntries(form.serializeArray().map(({ name, value }) => [name, value]));
+  PosnicPro.items = { loadSelectCategory() {} };
+  new dom.window.Function('PosnicPro', '$', 'window', 'document',
+    fs.readFileSync(path.join(path.dirname(MODULE), 'categories.js'), 'utf8'))(PosnicPro, $, dom.window, dom.window.document);
+
+  let categoryWrite = false;
+  PosnicPro.aclLoaded = () => true;
+  PosnicPro.checkAccess = (module, access) => categoryWrite && module === 'category' && access === 'write';
+  PosnicPro.bulkitems.showDataTablePage();
+  const row = $('#bulk_rows tr').eq(1);
+  const field = row.find('[data-col="category"]');
+  field.val('Fresh fruit').trigger('input');
+  assert.equal($('.bulk-category-create').length, 0);
+  categoryWrite = true;
+  field.trigger('input');
+  $('.bulk-category-create').trigger('click');
+  assert.equal($('#infobar-settings-sidebar-category').hasClass('sidebarshow'), true);
+  assert.equal($('#category_name').val(), 'Fresh fruit');
+  assert.equal(sent.length, 0);
+
+  const request = PosnicPro.request;
+  const created = { id: '65f000000000000000000004', name: 'Fresh Fruit' };
+  PosnicPro.request = (params, ok) => {
+    assert.equal(params.url, 'categories');
+    assert.equal(params.method, 'POST');
+    assert.equal(JSON.parse(params.data).name, created.name);
+    categories.push(created);
+    ok({ type: 'success', data: created.id });
+  };
+  $('#category_name').val(created.name);
+  PosnicPro.categories.category();
+  PosnicPro.request = request;
+  assert.equal(dom.window.location.hash, '#/bulkitems');
+  assert.equal(field.val(), created.name);
+  assert.equal($('#bulk_rows tr').first().find('[data-col="category"]').val(), '');
+  row.find('[data-col="name"]').val('Mango');
+  PosnicPro.bulkitems.saveAll();
+  assert.equal(sent[0].category_id, created.id);
 });

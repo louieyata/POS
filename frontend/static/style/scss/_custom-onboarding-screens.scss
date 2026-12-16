@@ -3,6 +3,8 @@
     : Custom - Onboarding Screens css :
 -------------------------------------------
 */
+@use "custom-variables" as variables;
+
 .onboard-screen {
     margin-bottom: 90px !important;
     .onboard-screen-list {
@@ -21,7 +23,7 @@
                 &:before {
                 font-size: 12px;                    
                 opacity: .25;
-                color: $primary;
+                color: variables.$primary;
                 }
             }            
         }
@@ -29,13 +31,13 @@
             button {
                 &:before {
                     opacity: .75;
-                    color: $primary;
+                    color: variables.$primary;
                 }
             }
         }
     }
     .slick-arrow {
-        font-family: $font-primary;
+        font-family: variables.$font-primary;
         width: auto;
         height: auto;
         top: auto;

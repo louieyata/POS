@@ -3,13 +3,15 @@
     : Custom - Nestable css :
 ---------------------------------
 */
+@use "custom-variables" as variables;
+
 .dd-list {  
   .dd-item {
       >button {
         height: 27px;
         margin: 5px 0 5px 10px;
         &:before {
-          color: $muted;
+          color: variables.$muted;
         }
       }
       .dd-list {
@@ -20,17 +22,17 @@
           height: auto;
           margin: 10px 0;
           padding: 10px 15px;
-          color: $muted;
+          color: variables.$muted;
           text-decoration: none;
           font-weight: 600;
-          border: 1px solid $border-color;
-          background: $white;
+          border: 1px solid variables.$border-color;
+          background: variables.$white;
           border-radius: 3px;
           box-sizing: border-box;
           &:hover {
-            color: $primary;
-            background: $white;
-            border: 1px solid $primary;
+            color: variables.$primary;
+            background: variables.$white;
+            border: 1px solid variables.$primary;
             cursor: move;
           }
       }
@@ -42,17 +44,17 @@
     .dd-item {
       > button {
         :before {
-          color: $muted;
+          color: variables.$muted;
         }
       }
       .dd-handle {
-          color: $muted;
-          border: 1px solid $border-color;
-          background: $white;
+          color: variables.$muted;
+          border: 1px solid variables.$border-color;
+          background: variables.$white;
           &:hover {
-              color: $primary;
-              background: $white;
-              border: 1px solid $primary;
+              color: variables.$primary;
+              background: variables.$white;
+              border: 1px solid variables.$primary;
           }
       }
     }
@@ -76,18 +78,18 @@
           text-indent: 40px;
           white-space: nowrap;
           overflow: hidden;
-          border: 1px solid $border-color;
-          background: $light;
+          border: 1px solid variables.$border-color;
+          background: variables.$light;
           border-top-right-radius: 0;
           border-bottom-right-radius: 0;
           box-shadow: none;
           &:hover {
-              color: $primary;
-              background: $primary-rgba;
-              border: 1px solid $primary;
+              color: variables.$primary;
+              background: variables.$primary-rgba;
+              border: 1px solid variables.$primary;
               cursor: move;
               &:before {
-                color: $primary;
+                color: variables.$primary;
             }
           }
           &:before {
@@ -100,7 +102,7 @@
               width: 100%;
               text-align: center;
               text-indent: 0;
-              color: $muted;
+              color: variables.$muted;
               font-size: 20px;
               font-weight: 400;
           }
@@ -110,24 +112,24 @@
             display: block;
             margin: 10px 10px 10px 0;
             padding: 10px 15px 10px 50px;
-            color: $muted;
+            color: variables.$muted;
             text-decoration: none;
             font-weight: 600;
-            border: 1px solid $border-color;
-            background: $white;
+            border: 1px solid variables.$border-color;
+            background: variables.$white;
             border-radius: 3px;
             box-sizing: border-box;
             -moz-box-sizing: border-box;            
             &:hover {
-              color: $primary;
-              background: $white;
-              border: 1px solid $primary;
+              color: variables.$primary;
+              background: variables.$white;
+              border: 1px solid variables.$primary;
             }
         }
     }
 }
 .dd-placeholder {
- background-color: $primary-rgba;
- border-color: $primary;
+ background-color: variables.$primary-rgba;
+ border-color: variables.$primary;
  border-radius: 3px; 
 }

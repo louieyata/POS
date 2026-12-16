@@ -25,7 +25,7 @@ function fixture(t) {
   const bytes = fs.readFileSync(path.join(directory, installer));
   const sha512 = crypto.createHash('sha512').update(bytes).digest('base64');
   fs.writeFileSync(path.join(directory, 'latest.yml'), `version: 1.9.0\nfiles:\n  - url: ${installer}\n    sha512: ${sha512}\n    size: ${bytes.length}\npath: ${installer}\nsha512: ${sha512}\n`);
-  const manifest = { schemaVersion: 1, repository: 'Posnic/POS', tag, sourceCommit: commit, buildOrigin: 'local-certum-card',
+  const manifest = { schemaVersion: 1, repository: 'louieyata/POS', tag, sourceCommit: commit, buildOrigin: 'local-certum-card',
     files: names.map(name => { const contents = fs.readFileSync(path.join(directory, name)); return { name, size: contents.length, sha256: sha256(contents) }; }) };
   const options = value => ({ tag, commit, digest: sha256(Buffer.from(JSON.stringify(value))) });
   return { directory, manifest, options, validate: value => validateManifest(Buffer.from(JSON.stringify(value)), options(value)) };

@@ -45,12 +45,15 @@
             ? { source: 'thirukkural', number: 1, text: 'அகர முதல எழுத்தெல்லாம் ஆதி\nபகவன் முதற்றே உலகு.', qr: design.quoteFooter.showQr ? sampleQuoteQr : undefined }
             : design.quoteFooter && design.quoteFooter.source === 'custom'
                 ? { source: 'custom', text: (design.quoteFooter.quotes || [])[0] || '' } : null;
+        var sampleCash = layout().blocks.some(function (b) { return b.field === 'cash_tendered' || b.field === 'cash_change'; });
         return Object.assign({}, branch, printOptions(), { receipt_designs: design, receipt_quote: sampleQuote, sales_id: 'S-000128', created_date: new Date().toLocaleString('en-GB', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false }),
             customer_name: 'Alex Morgan', customer_phone: '+1 202 555 0148', customer_email: 'alex@example.com', customer_address: '24 Market Street',
             customer_gstin: '', customer_tax_number: layout().blocks.some(function (b) { return b.field === 'customer_tax_number'; }) ? 'TAX-123456' : '',
             items: [item('Everyday notebook', 12, 2), item('Reusable travel cup', 18, 1), item('Gift wrap', 3, 1)],
             items_subtotal: 45, items_total: 45 + tax, tax: tax, receipt_tax_rows: taxRows, discount: 0, sale_extra_discount: 0, round_off: 0, charges: [],
-            sales_description: t('Please keep this receipt for your records.'), payment_mode: 'Card', partial_check: 'false',
+            sales_description: t('Please keep this receipt for your records.'), payment_mode: sampleCash ? 'Cash' : 'Card', partial_check: 'false',
+            receipt_cash: sampleCash ? PosnicSalePayments.cashReceipt(50, 45 + tax) : undefined,
+            receipt_staff_name: 'Sam Rivera', receipt_approved_by: 'Jordan Lee',
             table_number: '12', dine_type: 'Dine in', covers: 2, steward_name: 'Sam', serving_session: 'Lunch', order_source: 'Counter' });
     }
     function closeWorkspace() {
@@ -216,7 +219,7 @@
             html += '<label for="rd-line-thickness">' + esc(t('Line thickness')) + '</label><select id="rd-line-thickness" data-prop="thickness">' + [1,2,3,4].map(function (n) { return '<option value="' + n + '"' + ((b.thickness || 1) === n ? ' selected' : '') + '>' + n + ' px</option>'; }).join('') + '</select>';
             html += '<label for="rd-line-width">' + esc(t('Width (% of printable area)')) + '</label><input id="rd-line-width" type="range" min="15" max="100" step="5" data-prop="width" value="' + (b.width || 100) + '"><output class="rd-width-value" for="rd-line-width">' + (b.width || 100) + '%</output>';
         }
-        if (['items', 'totals', 'transaction'].indexOf(b.type) === -1) html += '<label for="rd-align">' + esc(t('Alignment')) + '</label><select id="rd-align" data-prop="align">' + ['left', 'center', 'right'].map(function (a) { return '<option value="' + a + '"' + (b.align === a ? ' selected' : '') + '>' + esc(t(a.charAt(0).toUpperCase() + a.slice(1))) + '</option>'; }).join('') + '</select>';
+        if (['items', 'totals', 'transaction'].indexOf(b.type) === -1 && !(b.type === 'field' && ['cash_tendered', 'cash_change'].includes(b.field))) html += '<label for="rd-align">' + esc(t('Alignment')) + '</label><select id="rd-align" data-prop="align">' + ['left', 'center', 'right'].map(function (a) { return '<option value="' + a + '"' + (b.align === a ? ' selected' : '') + '>' + esc(t(a.charAt(0).toUpperCase() + a.slice(1))) + '</option>'; }).join('') + '</select>';
         if (b.type === 'image' || b.type === 'qr' || b.type === 'signature') html += '<label for="rd-image-width">' + esc(t('Width (% of printable area)')) + '</label><input id="rd-image-width" type="range" min="15" max="100" step="5" data-prop="width" value="' + (b.width || 45) + '"><output class="rd-width-value">' + (b.width || 45) + '%</output>';
         return html + '</div>';
     }
@@ -356,7 +359,7 @@
         ['printall', 'bill_print_copies', 'branch_fssai_number'].forEach(function (id) { controls[id] = $('#' + id).closest('.form-group').detach(); });
         controls.branch_fssai_number.find('input').val(data.branch_fssai_number || '');
         if (observer) observer.disconnect();
-        design = data.receipt_designs ? schema.normalize(data.receipt_designs) : engine.defaults(data);
+        design = data.receipt_designs ? engine.initializeDefaultRows(schema.normalize(data.receipt_designs)) : engine.defaults(data);
         saved = editableState(design); format = design.defaultFormat; selected = null; undo = [];
         box.html('<div class="rd-topbar"><h3 id="rd-title">' + esc(t('Receipt designer')) + '</h3><div class="rd-save-area"><span class="rd-status" role="status">' + esc(t(data.receipt_designs ? PosnicPro.i18n.t('lang_rd_all_designs_saved', 'All designs saved') : PosnicPro.i18n.t('lang_rd_starting_from_your_current_receipt_settings', 'Starting from your current receipt settings'))) + '</span><button type="button" class="btn btn-outline-primary btn-sm" data-action="print-sample" title="' + esc(t('Print this format with sample data and your unsaved changes.')) + '"><i class="feather icon-printer" aria-hidden="true"></i> ' + esc(t('Print sample')) + '</button><button type="button" class="btn btn-outline-primary btn-sm" data-action="expand" aria-expanded="false"><i class="feather icon-maximize" aria-hidden="true"></i> <span>' + esc(t('Full screen')) + '</span></button><button type="button" class="btn btn-primary btn-sm" data-action="save">' + esc(t('Save designs')) + '</button></div></div>' +
             '<div class="rd-formats" role="group" aria-label="' + esc(t('Edit paper format')) + '" aria-describedby="rd-formats-help">' + Object.keys(schema.formats).map(function (f) { return '<div class="rd-format-card"><button type="button" class="rd-format-edit" data-format="' + f + '" title="' + esc(schema.formats[f].height ? schema.formats[f].width + ' × ' + schema.formats[f].height + ' mm' : t('Receipt roll')) + '"><i class="feather icon-' + (schema.formats[f].height ? 'file-text' : 'printer') + '" aria-hidden="true"></i>' + esc(t(schema.formats[f].name)) + '</button><button type="button" class="rd-format-default" data-default-format="' + f + '"></button></div>'; }).join('') + '</div><p id="rd-formats-help" class="sr-only">' + esc(t('Editing a design does not change the default.')) + ' ' + esc(t('Save designs to apply your changes.')) + '</p><p class="rd-print-status" role="status"></p>' +

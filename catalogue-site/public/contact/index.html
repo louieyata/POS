@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="Contact LOS Solutions about POS hardware or request a quotation."
+    />
+    <title>Contact and quotations | LOS Solutions</title>
+    <link rel="stylesheet" href="/site.css" />
+    <script src="/contact-config.js" defer></script>
+    <script src="/contact.js" defer></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="header">
+      <div class="wrap header-inner">
+        <a class="brand" href="/"
+          ><span aria-hidden="true">LS</span> LOS Solutions</a
+        >
+        <nav aria-label="Main navigation">
+          <a href="/#catalogue">Catalogue</a>
+          <a class="button outline" href="/contact/">Contact us</a>
+        </nav>
+      </div>
+    </header>
+
+    <main id="main" class="wrap contact">
+      <div class="contact-intro">
+        <a class="back" href="/#catalogue">← Back to catalogue</a>
+        <h1 id="contact-title">Contact us</h1>
+        <p>
+          Ask us about a package or share what you need for your checkout
+          counter.
+        </p>
+        <p id="email-fallback" hidden>
+          Prefer to write directly? <a id="direct-email"></a>
+        </p>
+      </div>
+      <form id="inquiry" class="inquiry">
+        <label for="type">Inquiry type</label>
+        <select id="type" name="type">
+          <option value="general">General inquiry</option>
+          <option value="quote">Request for quotation</option>
+        </select>
+        <label for="product">POS package</label>
+        <select id="product" name="product">
+          <option value="">Select a package (optional)</option>
+          <option value="complete-workstation">
+            Complete Point of Sale Workstation
+          </option>
+          <option value="essential-desktop">
+            Essential Desktop POS Package
+          </option>
+          <option value="all-in-one-tablet">
+            All-In-One Tablet POS Package
+          </option>
+          <option value="compact-tablet">Compact Tablet POS Package</option>
+          <option value="standalone-tablet">
+            Standalone Tablet POS Solution
+          </option>
+        </select>
+        <label for="name">Your name</label>
+        <input
+          id="name"
+          name="name"
+          autocomplete="name"
+          maxlength="100"
+          required
+        />
+        <label for="email">Your email</label>
+        <input
+          id="email"
+          name="email"
+          type="email"
+          autocomplete="email"
+          maxlength="254"
+          required
+        />
+        <label for="message">Message</label>
+        <textarea
+          id="message"
+          name="message"
+          rows="5"
+          maxlength="1200"
+          required
+        ></textarea>
+        <p id="delivery" class="form-note" hidden>
+          Your email app opens with your draft. Review it and send it there.
+        </p>
+        <div class="form-actions">
+          <button id="send" class="button primary" type="submit" hidden>
+            Open email draft
+          </button>
+          <button id="copy" class="button outline" type="button" hidden>
+            Copy inquiry
+          </button>
+        </div>
+        <p id="status" class="form-note" role="status"></p>
+        <textarea
+          id="draft"
+          aria-label="Inquiry draft"
+          rows="8"
+          readonly
+          hidden
+        ></textarea>
+        <noscript
+          ><p class="form-note">
+            Enable JavaScript to prepare an inquiry.
+          </p></noscript
+        >
+      </form>
+    </main>
+
+    <footer class="footer">
+      <div class="wrap footer-inner">
+        <a class="brand" href="/">LOS Solutions</a>
+        <a href="/contact/">Contact us</a>
+      </div>
+    </footer>
+  </body>
+</html>

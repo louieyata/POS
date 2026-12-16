@@ -31,6 +31,8 @@ module.exports = async function purchaseHistory(db, context, params) {
   };
   const receiving = {
     ...common,
+    purchase_type: 1,
+    receipt_number: 1,
     kind: { $literal: 'purchase' },
     no: '$receiving_id',
     date: asDate({ $ifNull: ['$date', '$updated_date'] }),
@@ -51,7 +53,12 @@ module.exports = async function purchaseHistory(db, context, params) {
         : tokens.map((t) => '(?=.*' + escape(t) + ')').join(''),
       'i'
     );
-    const fields = { receiving_id: 'no', supplier_name: 'supplier', supplier_phone: 'phone' };
+    const fields = {
+      receiving_id: 'no',
+      supplier_name: 'supplier',
+      supplier_phone: 'phone',
+      receipt_number: 'receipt_number',
+    };
     match.$or = (
       Object.hasOwn(fields, params.field) ? [fields[params.field]] : Object.values(fields)
     ).map((k) => ({ [k]: regex }));

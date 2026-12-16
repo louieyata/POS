@@ -2,6 +2,7 @@
 const { ObjectId } = require('mongodb');
 const { createHash } = require('crypto');
 const validator = require('validator');
+class InvalidCustomerEmailError extends Error {}
 const escape = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 function customerId(scope, name) {
   return new ObjectId(
@@ -37,7 +38,8 @@ async function plan(db, scope, data) {
       throw new Error('Customer ' + key + ' is too long.');
   }
   const email = String(data.customer_email || '').trim();
-  if (email && !validator.isEmail(email)) throw new Error('Enter a valid customer email.');
+  if (email && !validator.isEmail(email))
+    throw new InvalidCustomerEmailError('Enter a valid customer email.');
   const collection = db.collection('customers');
   const matches = await collection
     .find({
@@ -128,4 +130,4 @@ async function recover(db, scope, query) {
     .toArray();
   for (const sale of pending) await finish(db, scope, sale._id);
 }
-module.exports = { customerId, plan, finish, recover };
+module.exports = { customerId, plan, finish, recover, InvalidCustomerEmailError };

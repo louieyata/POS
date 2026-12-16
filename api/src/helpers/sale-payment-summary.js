@@ -101,7 +101,20 @@
       };
     });
   }
-  const api = { rows: rows, receiptRows: receiptRows };
+  function cashReceipt(tendered, applied) {
+    if (typeof tendered !== 'number' || !Number.isFinite(tendered)) return null;
+    const tenderedMinor = Math.round(tendered * 100);
+    const appliedMinor = Math.round(applied * 100);
+    if (
+      !Number.isSafeInteger(tenderedMinor) ||
+      !Number.isSafeInteger(appliedMinor) ||
+      appliedMinor <= 0 ||
+      tenderedMinor < appliedMinor
+    )
+      return null;
+    return { tendered: tenderedMinor / 100, change: (tenderedMinor - appliedMinor) / 100 };
+  }
+  const api = { rows: rows, receiptRows: receiptRows, cashReceipt: cashReceipt };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.PosnicSalePayments = api;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -228,6 +228,7 @@ PosnicPro.units = {
     },
     // Use the same compact dialog as other short record forms.
     openEditor: function (id) {
+        if (!PosnicPro.checkAccess(id ? 'branch' : 'units', 'write')) return;
         var u = id ? PosnicPro.units._find(id) : null;
         if (id && !u) return;
         $('#unit_page_name').val(u ? u.unit_name : '');
@@ -275,6 +276,7 @@ PosnicPro.units = {
     /* Delete confirms inline in the pane - a danger strip, never a
        window.prompt (owner ruling from the purchases build). */
     askDelete: function (id) {
+        if (!PosnicPro.checkAccess('branch', 'delete')) return;
         var esc = function (t) { return $('<span>').text(t == null ? '' : t).html(); };
         var u = PosnicPro.units._find(id);
         if (!u) { return; }

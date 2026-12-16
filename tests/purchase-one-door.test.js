@@ -24,6 +24,64 @@ const sidebar = read('layouts/sidebar.html');
 const poPage = read('modules/purchaseOrders.html');
 const receivingJs = read('static/script/js/modules/js/receiving_add.js');
 
+test('Walk-in purchase shows optional receipt fields and posts the paid line cost without a supplier', () => {
+    const { JSDOM } = require('jsdom');
+    const dom = new JSDOM(read('modules/receivings_write.html'), {
+        url: 'http://localhost/dashboard.html', runScripts: 'outside-only',
+    });
+    const w = dom.window;
+    try {
+        w.eval(read('static/script/js/jquery.min.js'));
+        const $ = w.$;
+        const posted = [];
+        const itemId = 'aaaaaaaaaaaaaaaaaaaaaaaa';
+        $.fn.number = function (value, decimals) {
+            return value === true ? this : this.text(Number(value).toFixed(decimals));
+        };
+        w.PosnicPro = {
+            i18n: { t: (_, label) => label },
+            receiving_lineitems: {},
+            local: { get() {} },
+            post(params) { posted.push(JSON.parse(params.data)); },
+        };
+        w.eval(receivingJs.slice(0, receivingJs.indexOf('\n};') + 3));
+        assert.equal($('#receiving_purchase_type').val(), 'supplier');
+        $('#receiving_add_supplier_id').val('saved-supplier');
+        $('#receiving_add_supplier_name').val('Default supplier');
+        $('#receiving_purchase_type').val('walk_in');
+        w.PosnicPro.receivings.showPurchaseType();
+        assert.equal($('#receiving_walk_in_fields').hasClass('d-none'), false);
+        assert.equal($('#receiving_itc_eligible').prop('checked'), false);
+        assert.equal($('#receiving_itc_eligible').closest('.form-group').hasClass('d-none'), true);
+        $('#receiving_purchase_type').val('supplier');
+        w.PosnicPro.receivings.showPurchaseType();
+        assert.equal($('#receiving_itc_eligible').prop('checked'), true);
+        assert.equal($('#receiving_itc_eligible').closest('.form-group').hasClass('d-none'), false);
+        $('#receiving_purchase_type').val('walk_in');
+        w.PosnicPro.receivings.showPurchaseType();
+        assert.equal($('#receiving_status_select').val(), 'Received');
+        assert.equal($('#receiving_status_select').prop('disabled'), true);
+        $('#receiving_receipt_number').val('WH-123');
+        w.PosnicPro.receivings.addReceivingLineItems({
+            item_id: itemId, item_name: 'Whole Milk 1 L', company_price: 37, available_quantity: 12, tax: 12,
+        });
+        $('#addReceivingLineItemQty_' + itemId).val('8');
+        $('#addReceivingLineItemPrice_' + itemId + ' input').val('42.00').trigger('input');
+        assert.equal($('#receiving_total').val(), '336.00');
+        assert.match($('.receiving-stock-preview').text(), /12 → 20/);
+        w.PosnicPro.receivings.addReceivings();
+        assert.equal(posted.length, 1);
+        assert.equal(posted[0].purchase_type, 'walk_in');
+        assert.equal(posted[0].itc_eligible, false);
+        assert.equal(posted[0].supplier_id, undefined);
+        assert.equal(posted[0].supplier_name, undefined);
+        assert.equal(posted[0].source_po_id, undefined);
+        assert.equal(posted[0].receipt_number, 'WH-123');
+        assert.equal(posted[0].items[0].item_price, '42.00');
+        assert.equal(posted[0].items[0].item_quantity, '8');
+    } finally { w.close(); }
+});
+
 test('the sidebar has exactly ONE purchasing entry', () => {
     assert.ok(sidebar.includes('id="view_purchaseorders_page"'), 'the Purchases entry is gone');
     assert.ok(!sidebar.includes('id="view_receiving_page"'), 'the New Purchase menu entry is back');

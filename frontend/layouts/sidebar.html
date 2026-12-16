@@ -204,7 +204,8 @@
                             </li>
 
                             <li id="unitsModule">
-                                <a data-module="branch" data-access="write" href="#/units" id="view_units_page">
+                                <a data-module="units" data-access="read" href="#/units" id="view_units_page"
+                                   data-search-aliases="stock unit|unit of measure|UOM">
                                     <img src="static/images/svg-icon/unit-ruler.svg" class="img-fluid" alt="Units" loading="lazy" decoding="async">
                                     <lang class="lang_units_title">Units</lang>
                                 </a>
@@ -416,6 +417,14 @@
                                     href="#/settings/keyboard" class="manage-settings-entry" id="manage_sec_keyboard">
                                     <img src="static/images/svg-icon/shortcut.svg" class="img-fluid" alt="">
                                     <lang class="lang_keyboard_shortcuts">Keyboard Shortcuts</lang>
+                                </a>
+                            </li>
+                            <li id="customer_display_settings_menu" hidden>
+                                <a data-customer-display-settings data-module="branch" data-access="write"
+                                    data-search-aliases="second monitor|customer-facing monitor|automatic customer display"
+                                    href="#/settings/customer-display" class="manage-settings-entry" id="manage_sec_customer-display">
+                                    <img src="static/images/svg-icon/buy-online.svg" class="img-fluid" alt="">
+                                    <lang class="lang_customer_display_settings">Customer Display Settings</lang>
                                 </a>
                             </li>
                             <li id="branchModule">

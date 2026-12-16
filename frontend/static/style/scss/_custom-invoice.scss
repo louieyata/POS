@@ -3,6 +3,8 @@
     : Custom - Invoice css :
 --------------------------------
 */
+@use "custom-variables" as variables;
+
 .invoice {	
 	.invoice-logo {
 		img {
@@ -13,29 +15,29 @@
 	.invoice-head {
 		margin-top: 15px;
 		padding-bottom: 30px;
-		border-bottom: 1px solid $border-color;
+		border-bottom: 1px solid variables.$border-color;
 		.invoice-name {
 			text-align: right;
 		}
 	}
 	.invoice-billing {
 		margin-top: 30px;
-		border-bottom: 1px solid $border-color;
+		border-bottom: 1px solid variables.$border-color;
 		.invoice-address {
 			margin-bottom: 30px;
 		}
 	}
 	.invoice-summary{
 		padding-top: 15px;
-		border-bottom: 1px solid $border-color;
+		border-bottom: 1px solid variables.$border-color;
 	}
 	.invoice-summary-total {
 		padding-top: 15px;
-		border-bottom: 1px solid $border-color;
+		border-bottom: 1px solid variables.$border-color;
 	}
 	.invoice-meta {
 		padding-top: 30px;
-		border-bottom: 1px solid $border-color;
+		border-bottom: 1px solid variables.$border-color;
 		.invoice-meta-box {
 			margin-bottom: 30px;
 		}

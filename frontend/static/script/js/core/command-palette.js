@@ -48,6 +48,23 @@
 
   var ACTIONS = [
     {
+      name: 'Receipt Design',
+      nameKey: 'lang_receipt_design',
+      hash: 'settings/print',
+      keywords: 'receipt designer sale fields',
+      phrases: ['cash tendered', 'cash received', 'change on receipt', 'staff on receipt', 'cashier on receipt', 'approved by on receipt'],
+      visible: () => aclCan('branch', 'write'),
+    },
+    {
+      name: 'Bulk add',
+      nameKey: 'lang_bulk_add',
+      hash: 'bulkitems',
+      group: 'Inventory',
+      create: true,
+      keywords: 'bulk item add multiple products spreadsheet',
+      visible: () => aclCan('item', 'write'),
+    },
+    {
       name: 'Create invoice from sale',
       nameKey: 'lang_create_invoice_from_sale',
       hash: 'sales',
@@ -295,6 +312,7 @@
     item: 'Inventory',
     category: 'Inventory',
     variant: 'Inventory',
+    units: 'Inventory',
     customer: 'Customers',
     user: 'Employees',
     supplier: 'Purchases',
@@ -308,6 +326,8 @@
   }
   function allowedLink(link) {
     if (link.hasAttribute('data-admin-shortcuts') && !PosnicPro.keyboardShortcuts?.canManage()) return false;
+    if (link.hasAttribute('data-customer-display-settings') &&
+        (!window.electronAPI?.customerDisplay || !aclCan('plan', 'read'))) return false;
     const permission = link.dataset.access;
     if (permission && !permission.split('||').some((p) => aclCan(link.dataset.module, p))) return false;
     for (let node = link; node && !node.matches('.tab-pane,.dropdown-menu'); node = node.parentElement) {
@@ -321,6 +341,24 @@
       if (!aclCan(...acl)) continue;
       if (hash === 'billingoutlets' && !document.querySelector('#manage_li_billingoutlets a')) continue;
       list.set(hash, { name, hash, keywords, group: groupFor(hash, acl[0]), create: hash.endsWith('/new') });
+    }
+    if (aclCan('category', 'write')) {
+      list.set('categories/new', {
+        name: PosnicPro.i18n.t('lang_new_category', 'New category'),
+        hash: 'categories/new',
+        group: 'Inventory',
+        create: true,
+        keywords: 'categories',
+      });
+    }
+    if (aclCan('units', 'write')) {
+      list.set('units/new', {
+        name: PosnicPro.i18n.t('lang_new_unit', 'New unit'),
+        hash: 'units/new',
+        group: 'Inventory',
+        create: true,
+        phrases: ['stock unit', 'unit of measure', 'UOM'],
+      });
     }
     const blocked = new Set(),
       permitted = new Set();
@@ -868,7 +906,7 @@
   });
   document.addEventListener('keydown', (e) => {
     if (!e.target.closest?.('#keyboard_shortcuts_form, #posnic-lock') &&
-        !PosnicPro.keyboardShortcuts?.enabled() && PosnicPro.searchEnabled &&
+        !PosnicPro.keyboardShortcuts && PosnicPro.searchEnabled &&
         (e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'k') {
       e.preventDefault();
       if (!e.repeat) PosnicPro.palette.toggle();

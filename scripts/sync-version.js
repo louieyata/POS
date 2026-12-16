@@ -24,7 +24,7 @@ const { execFileSync } = require("child_process");
 
 const ROOT = path.join(__dirname, "..");
 const CHECK = process.argv.includes("--check");
-const version = require(path.join(ROOT, "package.json")).version;
+const { version, build: { publish: { owner, repo } } } = require(path.join(ROOT, "package.json"));
 
 const changed = [];
 const wrong = [];
@@ -57,7 +57,7 @@ edit("codemeta.json", [
   [/^(\s*"softwareVersion":\s*")[^"]+(")/m, `$1${version}$2`],
 ]);
 
-edit("codemeta.json", [[/("releaseNotes":\s*")[^"]+("\s*,?)/, `$1https://github.com/Posnic/POS/releases/tag/v${version}$2`]]);
+edit("codemeta.json", [[/("releaseNotes":\s*")[^"]+("\s*,?)/, `$1https://github.com/${owner}/${repo}/releases/tag/v${version}$2`]]);
 edit("frontend/login.html", [[/("softwareVersion":\s*")[^"]+(")/, `$1${version}$2`]]);
 for (const file of ["package-lock.json", "api/package-lock.json"]) {
   edit(file, [

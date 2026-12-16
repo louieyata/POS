@@ -894,25 +894,6 @@ label{
     height:40px;
     line-height:40px
 }
-#progressBar {
-    width:100%;
-    background-color:#ddd
-}
-#loadingBar {
-    background-image:-webkit-linear-gradient(45deg,rgba(255,255,255,.15) 25%,transparent 25%,transparent 50%,rgba(255,255,255,.15) 50%,rgba(255,255,255,.15) 75%,transparent 75%,transparent);
-    background-image:-o-linear-gradient(45deg,rgba(255,255,255,.15) 25%,transparent 25%,transparent 50%,rgba(255,255,255,.15) 50%,rgba(255,255,255,.15) 75%,transparent 75%,transparent);
-    background-image:linear-gradient(45deg,rgba(255,255,255,.15) 25%,transparent 25%,transparent 50%,rgba(255,255,255,.15) 50%,rgba(255,255,255,.15) 75%,transparent 75%,transparent);
-    -webkit-background-size:40px 40px;
-    background-size:40px 40px;
-    -webkit-animation:progress-bar-stripes 2s linear infinite;
-    -o-animation:progress-bar-stripes 2s linear infinite;
-    animation:progress-bar-stripes 2s linear infinite;
-    background-color: #0142b2;
-    background-image:-webkit-linear-gradient(45deg,rgba(255,255,255,.15) 25%,transparent 25%,transparent 50%,rgba(255,255,255,.15) 50%,rgba(255,255,255,.15) 75%,transparent 75%,transparent);
-    background-image:-o-linear-gradient(45deg,rgba(255,255,255,.15) 25%,transparent 25%,transparent 50%,rgba(255,255,255,.15) 50%,rgba(255,255,255,.15) 75%,transparent 75%,transparent);
-    background-image:linear-gradient(45deg,rgba(255,255,255,.15) 25%,transparent 25%,transparent 50%,rgba(255,255,255,.15) 50%,rgba(255,255,255,.15) 75%,transparent 75%,transparent);
-    height:20px
-}
 .import-table > tbody > tr > td {
     font-size: 8px;
 }
@@ -8148,6 +8129,7 @@ tr.s-doc-purchase-row:hover td { background: rgba(9, 105, 218, 0.05); }
 #sales_new .sale-header .page-title { margin:0; flex:none; }
 #sales_new .sale-header-actions { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
 #sales_new .sale-header-actions:empty { display:none; }
+#desktop-pending-orders[hidden] { display:none !important; }
 #sales_new .sale-header-actions .btn { min-height:44px; padding:8px 12px; margin:0; white-space:normal; }
 #sales_new .sale-header-time { margin-inline-start:auto; }
 #billing_outlet_context:has(#billing_outlet_label:not(:empty)), #billing_outlet_context:has(#billing_outlet_charge:not(:empty)) { margin-bottom:8px; }

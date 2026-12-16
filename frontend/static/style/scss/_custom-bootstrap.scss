@@ -3,63 +3,66 @@
     : Custom - Bootstrap css :
 ----------------------------------
 */
+@use "sass:color";
+@use "custom-variables" as variables;
+
 /* -- Borders -- */
 .border {
-    border: 1px solid $border-color !important;
+    border: 1px solid variables.$border-color !important;
 }
 .border-top {
-    border-top: 1px solid $border-color !important;
+    border-top: 1px solid variables.$border-color !important;
 }
 .border-right {
-    border-right: 1px solid $border-color !important;
+    border-right: 1px solid variables.$border-color !important;
 }
 .border-bottom {
-    border-bottom: 1px solid $border-color !important;
+    border-bottom: 1px solid variables.$border-color !important;
 }
 .border-left {
-    border-left: 1px solid $border-color !important;
+    border-left: 1px solid variables.$border-color !important;
 }
 .border-primary {
-    border-color: $primary !important;
+    border-color: variables.$primary !important;
 }
 .border-secondary {
-    border-color: $secondary !important;
+    border-color: variables.$secondary !important;
 }
 .border-success {
-    border-color: $success !important;
+    border-color: variables.$success !important;
 }
 .border-danger {
-    border-color: $danger !important;
+    border-color: variables.$danger !important;
 }
 .border-warning {
-    border-color: $warning !important;
+    border-color: variables.$warning !important;
 }
 .border-info {
-    border-color: $info !important;
+    border-color: variables.$info !important;
 }
 .border-light {
-    border-color: $light !important;
+    border-color: variables.$light !important;
 }
 .border-dark {
-    border-color: $dark !important;
+    border-color: variables.$dark !important;
 }
 /* -- Toasts -- */
 .toast {
-  background-color: $card-bg;
+  background-color: variables.$card-bg;
   width: 320px;
   border: none;
-  box-shadow: $shadow;
+  box-shadow: variables.$shadow;
   z-index: 999;
   .toast-header {
-    background-color: $card-bg;
-    border-bottom: 1px solid $border-color;
+    background-color: variables.$card-bg;
+    border-bottom: 1px solid variables.$border-color;
     .toast-title {
       font-size: 16px;
       font-weight: 600;
-      color: $black;
+      color: variables.$black;
     }
     .close {
-      color: $black;
+      color: variables.$black;
       background-color: transparent;
     }
   }  
@@ -67,184 +70,184 @@
 /* -- Dropdown -- */
 .dropdown-menu {
   padding: 5px 0;
-  font-size: $base-font;  
+  font-size: variables.$base-font;
   border: none;
-  box-shadow: $shadow;
-  background-color: $card-bg;
+  box-shadow: variables.$shadow;
+  background-color: variables.$card-bg;
   .dropdown-item {
     padding: .50rem 1rem;
-    color: $muted;
+    color: variables.$muted;
     &.active {
-      background-color: $border-color;
-      color: $black;
+      background-color: variables.$border-color;
+      color: variables.$black;
       text-decoration: none; 
     }
     &:active {
-      background-color: $border-color;
-      color: $black;
+      background-color: variables.$border-color;
+      color: variables.$black;
       text-decoration: none; 
     }
     &:hover {
-      color: $dark;
-      background-color: $secondary-rgba;
+      color: variables.$dark;
+      background-color: variables.$secondary-rgba;
     }
   }
 }
 .dropdown-divider {
-    border-top: 1px solid $border-color;
+    border-top: 1px solid variables.$border-color;
 }
 /* -- Background color -- */
 .bg-primary {
-  background-color: $primary !important;
+  background-color: variables.$primary !important;
 }
 .bg-secondary {
-  background-color: $secondary !important;
+  background-color: variables.$secondary !important;
 }
 .bg-success {
-  background-color: $success !important;
+  background-color: variables.$success !important;
 }
 .bg-danger {
-  background-color: $danger !important;
+  background-color: variables.$danger !important;
 }
 .bg-warning {
-  background-color: $warning !important;
+  background-color: variables.$warning !important;
 }
 .bg-info {
-  background-color: $info !important;
+  background-color: variables.$info !important;
 }
 .bg-light {
-  background-color: $light !important;
+  background-color: variables.$light !important;
 }
 .bg-dark {
-  background-color: $dark !important;
+  background-color: variables.$dark !important;
 }
 .bg-muted {
-  background-color: $muted !important;
+  background-color: variables.$muted !important;
 }
 .bg-white {
-  background-color: $white !important;
+  background-color: variables.$white !important;
 }
 /* -- Background color rgba -- */
 .bg-primary-rgba {
-  background-color: $primary-rgba !important;
+  background-color: variables.$primary-rgba !important;
 }
 .bg-secondary-rgba {
-  background-color: $secondary-rgba !important;
+  background-color: variables.$secondary-rgba !important;
 }
 .bg-success-rgba {
-  background-color: $success-rgba !important;
+  background-color: variables.$success-rgba !important;
 }
 .bg-danger-rgba {
-  background-color: $danger-rgba !important;
+  background-color: variables.$danger-rgba !important;
 }
 .bg-warning-rgba {
-  background-color: $warning-rgba !important;
+  background-color: variables.$warning-rgba !important;
 }
 .bg-info-rgba {
-  background-color: $info-rgba !important;
+  background-color: variables.$info-rgba !important;
 }
 .bg-light-rgba {
-  background-color: $light-rgba !important;
+  background-color: variables.$light-rgba !important;
 }
 .bg-dark-rgba {
-  background-color: $dark-rgba !important;
+  background-color: variables.$dark-rgba !important;
 }
 /* -- Text Color -- */
 .text-white {
-  color: $white !important;
+  color: variables.$white !important;
 }
 .text-black {
-  color: $black !important;
+  color: variables.$black !important;
 }
 .text-muted {
-  color: $muted !important;
+  color: variables.$muted !important;
 }
 .text-primary {
-  color: $primary !important;
+  color: variables.$primary !important;
 }
 .text-secondary {
-  color: $secondary !important;
+  color: variables.$secondary !important;
 }
 .text-success {
-  color: $success !important;
+  color: variables.$success !important;
 }
 .text-danger {
-  color: $danger !important;
+  color: variables.$danger !important;
 }
 .text-warning {
-  color: $warning !important;
+  color: variables.$warning !important;
 }
 .text-info {
-  color: $info !important;
+  color: variables.$info !important;
 }
 .text-light {
-  color: $light !important;
+  color: variables.$light !important;
 }
 .text-dark {
-  color: $dark !important;
+  color: variables.$dark !important;
 }
 a.text-primary {
   &:focus {
-    color: darken($primary, 5%) !important;
+    color: color.adjust(variables.$primary, $lightness: -5%) !important;
   }
   &:hover {
-    color: darken($primary, 5%) !important;
+    color: color.adjust(variables.$primary, $lightness: -5%) !important;
   }
 }
 a.text-secondary {
   &:focus {
-    color: darken($secondary, 5%) !important;
+    color: color.adjust(variables.$secondary, $lightness: -5%) !important;
   }
   &:hover {
-    color: darken($secondary, 5%) !important;
+    color: color.adjust(variables.$secondary, $lightness: -5%) !important;
   }
 }
 a.text-success {
   &:focus {
-    color: darken($success, 5%) !important;
+    color: color.adjust(variables.$success, $lightness: -5%) !important;
   }
   &:hover {
-    color: darken($success, 5%) !important;
+    color: color.adjust(variables.$success, $lightness: -5%) !important;
   }
 }
 a.text-danger {
   &:focus {
-    color: darken($danger, 5%) !important;
+    color: color.adjust(variables.$danger, $lightness: -5%) !important;
   }
   &:hover {
-    color: darken($danger, 5%) !important;
+    color: color.adjust(variables.$danger, $lightness: -5%) !important;
   }
 }
 a.text-warning {
   &:focus {
-    color: darken($warning, 5%) !important;
+    color: color.adjust(variables.$warning, $lightness: -5%) !important;
   }
   &:hover {
-    color: darken($warning, 5%) !important;
+    color: color.adjust(variables.$warning, $lightness: -5%) !important;
   }
 }
 a.text-info {
   &:focus {
-    color: darken($info, 5%) !important;
+    color: color.adjust(variables.$info, $lightness: -5%) !important;
   }
   &:hover {
-    color: darken($info, 5%) !important;
+    color: color.adjust(variables.$info, $lightness: -5%) !important;
   }
 }
 a.text-light {
   &:focus {
-    color: darken($light, 5%) !important;
+    color: color.adjust(variables.$light, $lightness: -5%) !important;
   }
   &:hover {
-    color: darken($light, 5%) !important;
+    color: color.adjust(variables.$light, $lightness: -5%) !important;
   }
 }
 a.text-dark {
   &:focus {
-    color: darken($dark, 5%) !important;
+    color: color.adjust(variables.$dark, $lightness: -5%) !important;
   }
   &:hover {
-    color: darken($dark, 5%) !important;
+    color: color.adjust(variables.$dark, $lightness: -5%) !important;
   }
 }
 /* -- Blockquote -- */
@@ -265,12 +268,12 @@ a.text-dark {
   background-color: transparent;
 }
 .mark {
-    background-color: $warning-rgba;
-    color: $black;
+    background-color: variables.$warning-rgba;
+    color: variables.$black;
 }
 mark {
-    background-color: $warning-rgba;
-    color: $black;
+    background-color: variables.$warning-rgba;
+    color: variables.$black;
 }
 // Country gates must survive a later business-type toggle calling jQuery.show().
 .india-only[hidden] { display: none !important; }

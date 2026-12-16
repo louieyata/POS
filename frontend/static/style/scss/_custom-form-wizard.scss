@@ -3,16 +3,18 @@
     : Custom - Form Wizard css :
 ------------------------------------
 */
+@use "custom-variables" as variables;
+
 .wizard {
     >.steps {
         position: relative;
         display: block;
         width: 100%;
-        border: 1px solid $border-color;
+        border: 1px solid variables.$border-color;
         border-radius: 3px;
         .form-wizard-line {
             height: 3px;
-            background-color: $light;
+            background-color: variables.$light;
             -webkit-transform: translateY(1.7rem);
             transform: translateY(1.7rem);
             margin: 0 15%;
@@ -47,7 +49,7 @@
             display: block;
             width: auto;
             background-color: transparent;
-            color: $muted;
+            color: variables.$muted;
             font-size: 16px;
             font-weight: 600;
             padding: 14px 0;
@@ -58,20 +60,20 @@
         }
         .current {
             a {
-                color: $black;
+                color: variables.$black;
                 cursor: default;
                 .number {
-                    background: $primary;
-                    color: $white;
+                    background: variables.$primary;
+                    color: variables.$white;
                 }
             }
         }
         .done {
             a {
-                color: $black;
+                color: variables.$black;
                 .number {
-                    background: $light;
-                    color: $muted;
+                    background: variables.$light;
+                    color: variables.$muted;
                 }
             }
         }
@@ -80,8 +82,8 @@
             left: -999em;
         }
         .number {
-            background-color: $light;
-            color: $muted;
+            background-color: variables.$light;
+            color: variables.$muted;
             font-size: 20px;
             font-weight: 600;
             width: 45px;
@@ -112,9 +114,9 @@
                 margin: 0 0 15px 15px;
                 &:first-child {
                     a {
-                        background-color: $primary-rgba;
+                        background-color: variables.$primary-rgba;
                         border: none;
-                        color: $primary;
+                        color: variables.$primary;
                         box-shadow: none;
                     }
                 }
@@ -130,8 +132,8 @@
             padding: 6px 12px;
             text-decoration: none;
             border-radius: 3px;
-            color: $white;
-            background-color: $primary;
+            color: variables.$white;
+            background-color: variables.$primary;
             border: none;
             box-shadow: none;
         }
@@ -142,7 +144,7 @@
         }
     }
     >.content {
-        background: $white;
+        background: variables.$white;
         display: block;
         padding: 30px;
         margin: 30px 0;
@@ -150,7 +152,7 @@
         min-height: 250px;
         overflow: hidden;
         position: relative;
-        border: 1px solid $border-color;
+        border: 1px solid variables.$border-color;
         >.title {
             position: absolute;
             left: -999em;

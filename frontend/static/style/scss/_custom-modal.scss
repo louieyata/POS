@@ -3,6 +3,8 @@
     : Custom - Modal css :
 ------------------------------
 */
+@use "custom-variables" as variables;
+
 .example-modal {
   position: relative;
   top: auto;
@@ -14,27 +16,27 @@
 }
 .modal-content {
     border: none;
-    background-color: $card-bg;
+    background-color: variables.$card-bg;
 }
 .modal-header {
-    background-color: $primary;
-    border: 1px solid $primary;
+    background-color: variables.$primary;
+    border: 1px solid variables.$primary;
     border-top-left-radius: 3px;
     border-top-right-radius: 3px;
     .close {
-      color: $white;
+      color: variables.$white;
     }
 }
 .modal-title {
-    color: $white;
+    color: variables.$white;
     font-size: 18px;
 }
 .modal-body {
-    border-right: 1px solid $border-color;
-    border-left: 1px solid $border-color;
+    border-right: 1px solid variables.$border-color;
+    border-left: 1px solid variables.$border-color;
 }
 .modal-footer {
-    border: 1px solid $border-color;
+    border: 1px solid variables.$border-color;
 }
 #session-timeout-dialog {
   .modal-header {

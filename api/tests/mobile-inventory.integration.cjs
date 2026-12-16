@@ -422,12 +422,22 @@ test('product picker paginates tracked catalogue and filters category and name',
 test('overview status filters precede pagination and preserve branch isolation', async () => {
   const draft = await prepare();
   const original = await db.collection('inventory_operations').findOne({_id:draft.operationId});
-  await db.collection('inventory_operations').insertMany(Array.from({length:55},(_,i)=>({...original,_id:String(i).padStart(64,'0'),state:'complete'})));
+  const completed = Array.from({ length: 55 }, (_, i) => ({
+    ...original,
+    _id: String(i).padStart(64, '0'),
+    createdAt: new Date(i % 2 === 0 ? 2000 : 1000),
+    state: 'complete',
+  }));
+  await db.collection('inventory_operations').insertMany(completed);
   await db.collection('inventory_operations').insertOne({...original,_id:'f'.repeat(64),state:'complete',branch_id:new ObjectId()});
   req.query={status:'attention'};
   const attention=await inventory.list(req);assert.equal(attention.rows.length,1);assert.equal(attention.rows[0].state,'prepared');
   req.query={status:'complete'};const first=await inventory.list(req);assert.equal(first.rows.length,50);assert(first.next);
   req.query={status:'complete',after:first.next};const second=await inventory.list(req);assert.equal(second.rows.length,5);assert.equal(second.next,null);
+  const expected = completed.sort((a, b) => b.createdAt - a.createdAt || b._id.localeCompare(a._id));
+  assert.deepEqual([...first.rows, ...second.rows].map((entry) => entry.operationId), expected.map((entry) => entry._id));
+  req.query = { after: 'f'.repeat(64) };
+  await assert.rejects(inventory.list(req), /Invalid inventory activity cursor/);
   req.query={status:'cancelled'};assert.equal((await inventory.list(req)).rows.length,0);
   req.query={status:'bad'};await assert.rejects(inventory.list(req),/Invalid inventory status/);
 });

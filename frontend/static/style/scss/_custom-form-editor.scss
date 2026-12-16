@@ -3,9 +3,11 @@
     : Custom - Form Editors css :
 -------------------------------------
 */
+@use "custom-variables" as variables;
+
 .mce-panel {
-	border-color: $border-color !important;
-	background-color: $card-bg !important;
+	border-color: variables.$border-color !important;
+	background-color: variables.$card-bg !important;
 	border-radius: 3px !important;
 }
 .mce-flow-layout-item {
@@ -14,21 +16,21 @@
 .mce-menubar {
 	.mce-menubtn {
 		border-color: transparent !important;
-		background: $light !important;
+		background: variables.$light !important;
 		border-radius: 3px;
 		button {
 			span {
-				color: $muted !important;
+				color: variables.$muted !important;
 			}
 		}
 	}
 }
 .mce-btn {
 	border: 1px solid transparent !important;
-	background-color: $light !important;
+	background-color: variables.$light !important;
 	border-radius: 3px;
 	.mce-txt {
-		color: $muted !important;
+		color: variables.$muted !important;
 	}
 	button {
 	    padding: 5px 10px !important;
@@ -39,65 +41,65 @@
 		margin-left: 5px !important;
 	}
 	&:not(:first-child) {
-		border-left: 1px solid $border-color !important;
+		border-left: 1px solid variables.$border-color !important;
 		padding-left: 0 !important;
 	}
 }
 .mce-caret {
-    border-top-color: $muted !important;
+    border-top-color: variables.$muted !important;
 }
 .mce-ico {
-	color: $muted !important;
+	color: variables.$muted !important;
 }
 .mce-label {
 	text-shadow: none !important;
-	color: $black !important;
+	color: variables.$black !important;
 }
 .mce-menu-item {
 	.mce-ico {
-		color: $muted !important;
+		color: variables.$muted !important;
 	}
 	.mce-text {
-	    color: $muted !important;
+	    color: variables.$muted !important;
 	}
 	&:hover {
-		background-color: $primary !important;
+		background-color: variables.$primary !important;
 		.mce-ico {
-			color: $white !important;
+			color: variables.$white !important;
 		}
 		.mce-text {
-		    color: $white !important;
+		    color: variables.$white !important;
 		}
 	}
 	&.mce-selected {
-		background-color: $primary !important;
+		background-color: variables.$primary !important;
 		.mce-ico {
-			color: $white !important;
+			color: variables.$white !important;
 		}
 		.mce-text {
-		    color: $white !important;
+		    color: variables.$white !important;
 		}
 	}
 	&:focus {
-	    background-color: $primary !important;
+	    background-color: variables.$primary !important;
 	    .mce-ico {
-			color: $white !important;
+			color: variables.$white !important;
 		}
 		.mce-text {
-		    color: $white !important;
+		    color: variables.$white !important;
 		}
 	}
 }
 .mce-grid-border {
 	a {
-		border-color: $muted !important;
+		border-color: variables.$muted !important;
 		&:hover {
-			border-color: $primary !important;
-    		background: $primary !important;
+			border-color: variables.$primary !important;
+            background: variables.$primary !important;
 		}
 		&.mce-active {
-			border-color: $primary !important;
-    		background: $primary !important;
+			border-color: variables.$primary !important;
+            background: variables.$primary !important;
 		}
 	}
 }

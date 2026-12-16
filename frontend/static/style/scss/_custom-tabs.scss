@@ -3,51 +3,53 @@
     : Custom - Tabs css :
 -----------------------------
 */
+@use "custom-variables" as variables;
+
 /* -- Navs & Tabs -- */
 .nav-tabs {
-  border-bottom: 1px solid $border-color;
+  border-bottom: 1px solid variables.$border-color;
   .nav-link {
-    color: $dark;
+    color: variables.$dark;
     &:hover {
-      border-color: $border-color $border-color $white;
+      border-color: variables.$border-color variables.$border-color variables.$white;
     }
     &:focus {
-      border-color: $border-color $border-color $white;
+      border-color: variables.$border-color variables.$border-color variables.$white;
     }
     &.active {
-        color: $primary;
-        background-color: $white;
-        border-color: $border-color $border-color $white;
+        color: variables.$primary;
+        background-color: variables.$white;
+        border-color: variables.$border-color variables.$border-color variables.$white;
     }
     &.disabled {
-        color: $secondary;
+        color: variables.$secondary;
     }
   }
   .nav-item {
     &.show {
       .nav-link {
-        color: $primary;
-        background-color: $white;
-        border-color: $border-color $border-color $white;
+        color: variables.$primary;
+        background-color: variables.$white;
+        border-color: variables.$border-color variables.$border-color variables.$white;
       }
     }
   }
 }
 .nav-pills {
   .nav-link {
-    color: $dark;
+    color: variables.$dark;
     &.disabled {
-        color: $secondary;
+        color: variables.$secondary;
     }
   }
   .nav-link.active {
-    color: $white;
-    background-color: $primary;
+    color: variables.$white;
+    background-color: variables.$primary;
   }
   .show {
     >.nav-link {
-      color: $white;
-      background-color: $primary;
+      color: variables.$white;
+      background-color: variables.$primary;
     }
   }
 }
@@ -58,9 +60,9 @@
       margin-right: 20px;
       &.show {
         .nav-link  {
-            color: $primary;
-            background-color: $white;
-            border-color: $white $white $primary;
+            color: variables.$primary;
+            background-color: variables.$white;
+            border-color: variables.$white variables.$white variables.$primary;
         }
       }
     }
@@ -69,19 +71,19 @@
       padding-left: 0;
       padding-right: 0;
       &.active {
-          color: $primary;
-          background-color: $white;
-          border-color: $white $white $primary;
+          color: variables.$primary;
+          background-color: variables.$white;
+          border-color: variables.$white variables.$white variables.$primary;
       }
       &:focus {
-        color: $primary;
-        background-color: $white;
-        border-color: $white $white $primary;
+        color: variables.$primary;
+        background-color: variables.$white;
+        border-color: variables.$white variables.$white variables.$primary;
       }
       &:hover {
-        color: $primary;
-        background-color: $white;
-        border-color: $white $white $primary;
+        color: variables.$primary;
+        background-color: variables.$white;
+        border-color: variables.$white variables.$white variables.$primary;
       }
     }
   }  

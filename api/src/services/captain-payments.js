@@ -214,6 +214,7 @@ function paymentReceipt(plan, c, payment) {
   payload.receiptDocument = receiptDocument(receiptSale, c.branch, payload);
   Object.assign(payload.receiptDocument, {
     receipt_settled: true,
+    receipt_staff_name: payment.staffName,
     // Discounts, taxes and adjustments are already allocated in this bill.
     sale_extra_discount: 0,
     charges: payload.charges || [],

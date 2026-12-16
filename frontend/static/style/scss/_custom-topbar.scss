@@ -3,6 +3,8 @@
     : Custom - Topbar css :
 -------------------------------
 */
+@use "custom-variables" as variables;
+
 .toggle-menu {
   .leftbar {
     position: fixed;
@@ -21,9 +23,9 @@ html.is-electron .topbar { top: var(--titlebar-h, 44px); }
 
 .topbar-mobile {
     display: none;
-    background-color: $white;
+    background-color: variables.$white;
     padding: 15px 25px;
-    border-bottom: 1px solid $border-color;
+    border-bottom: 1px solid variables.$border-color;
     z-index: 9;
     .mobile-logobar {
       display: inline-block;  
@@ -43,7 +45,7 @@ html.is-electron .topbar { top: var(--titlebar-h, 44px); }
       a.topbar-toggle-hamburger {
           padding: 6px 10px;
           border-radius: 50%;
-          background-color: $light;
+          background-color: variables.$light;
           img {
               width: 18px;
               filter: invert(0.6) sepia(1) saturate(1) hue-rotate(185deg);
@@ -52,7 +54,7 @@ html.is-electron .topbar { top: var(--titlebar-h, 44px); }
               }
           }
           &:hover {
-            background-color: $primary;
+            background-color: variables.$primary;
             img {
               filter: invert(0) sepia(0) saturate(14) hue-rotate(195deg);
             }
@@ -61,7 +63,7 @@ html.is-electron .topbar { top: var(--titlebar-h, 44px); }
       .menu-hamburger {
           padding: 6px 10px;
           border-radius: 50%;
-          background-color: $light;
+          background-color: variables.$light;
           img {
             width: 18px;
             filter: invert(0.6) sepia(1) saturate(1) hue-rotate(185deg);
@@ -70,7 +72,7 @@ html.is-electron .topbar { top: var(--titlebar-h, 44px); }
             }
           } 
           &:hover {
-            background-color: $primary;;
+            background-color: variables.$primary;;
             img {
               filter: invert(0) sepia(0) saturate(14) hue-rotate(195deg);
             } 
@@ -79,14 +81,14 @@ html.is-electron .topbar { top: var(--titlebar-h, 44px); }
     }
 }
 .topbar {
-    background-color: $topbar-bg-color;
+    background-color: variables.$topbar-bg-color;
     padding: 15px 30px;
     position: fixed;
     top: 0;
     z-index: 9;
     left: 250px;
     right: 0;
-    border-bottom: 1px solid $border-color;
+    border-bottom: 1px solid variables.$border-color;
     .dropdown-toggle {
       &::after {
         display: none;
@@ -96,8 +98,8 @@ html.is-electron .topbar { top: var(--titlebar-h, 44px); }
       width: 215px;
       margin-left: 5px;
       input[type="search"] {
-        background-color: $secondary-rgba;
-        color: $dark;
+        background-color: variables.$secondary-rgba;
+        color: variables.$dark;
         font-size: 16px;
         padding-left: 10px;
         border: none;
@@ -110,8 +112,8 @@ html.is-electron .topbar { top: var(--titlebar-h, 44px); }
         margin-left: 0px;
       }
       .btn {
-        background-color: $secondary-rgba;
-        color: $dark;
+        background-color: variables.$secondary-rgba;
+        color: variables.$dark;
         font-weight: 700;
         font-size: 18px;
         font-weight: 700;
@@ -134,7 +136,7 @@ html.is-electron .topbar { top: var(--titlebar-h, 44px); }
       .menu-hamburger {
           padding: 6px 10px;
           border-radius: 50%;
-          background-color: $light;
+          background-color: variables.$light;
           img {
             filter: invert(0.6) sepia(1) saturate(1) hue-rotate(185deg);
             width: 18px;
@@ -143,7 +145,7 @@ html.is-electron .topbar { top: var(--titlebar-h, 44px); }
             }
           } 
           &:hover {
-            background-color: $primary;
+            background-color: variables.$primary;
             img {
               filter: invert(0) sepia(0) saturate(14) hue-rotate(195deg);
             }
@@ -161,14 +163,14 @@ html.is-electron .topbar { top: var(--titlebar-h, 44px); }
           }
       }
       .infobar-icon {          
-          color: $primary;
+          color: variables.$primary;
           border-radius: 20px;
           display: flex;
           line-height: 40px;
           width: 60px;
           height: 40px;
           padding: 10px;
-          background-color: $light;
+          background-color: variables.$light;
           img {
             filter: invert(0.6) sepia(1) saturate(1) hue-rotate(185deg);
             width: 25px;
@@ -184,8 +186,8 @@ html.is-electron .topbar { top: var(--titlebar-h, 44px); }
               font-weight: 400;
           }
           &:hover {
-            background-color: $primary;
-            color: $white;
+            background-color: variables.$primary;
+            color: variables.$white;
             img {
               filter: invert(0) sepia(0) saturate(14) hue-rotate(195deg);
             }
@@ -201,7 +203,7 @@ html.is-electron .topbar { top: var(--titlebar-h, 44px); }
             vertical-align: super;
             font-weight: 300;
             &:hover {
-              color: $primary; 
+              color: variables.$primary;
             }
           }
       }
@@ -213,7 +215,7 @@ html.is-electron .topbar { top: var(--titlebar-h, 44px); }
           line-height: 20px;
           vertical-align: middle;
           text-align: center;
-          background-color: $white;
+          background-color: variables.$white;
           border-radius: 3px;
           background-size: cover;
           background-position: center;
@@ -235,7 +237,7 @@ html.is-electron .topbar { top: var(--titlebar-h, 44px); }
     margin: 75px 30px 0 30px;
     .page-title {
       font-size: 18px;
-      color: $heading-color;
+      color: variables.$heading-color;
       margin-bottom: 5px;
       margin-top: 0;
       padding: 5px;
@@ -250,11 +252,11 @@ html.is-electron .topbar { top: var(--titlebar-h, 44px); }
       background-color: transparent;
       .breadcrumb-item {
         a {
-          color: $muted;
+          color: variables.$muted;
         }
       }
       .breadcrumb-item.active {
-        color: $heading-color;
+        color: variables.$heading-color;
       }
     }   
     .breadcrumb-item+.breadcrumb-item {
@@ -278,16 +280,16 @@ html.is-electron .topbar { top: var(--titlebar-h, 44px); }
       .notification-dropdown-title {
         text-align: center;
         padding: 15px;
-        border-bottom: 1px solid $border-color;
+        border-bottom: 1px solid variables.$border-color;
         h4 {
-          color: $primary;
+          color: variables.$primary;
           font-size: 18px;
           margin-bottom: 0;
         }
       }
       .dropdown-item {
         padding: 1rem;
-        border-bottom: 1px solid $border-color;
+        border-bottom: 1px solid variables.$border-color;
       }
   }
   .action-icon {
@@ -302,7 +304,7 @@ html.is-electron .topbar { top: var(--titlebar-h, 44px); }
   }
   h5 {
     font-size: 16px;
-    color: $dark;
+    color: variables.$dark;
     margin-top: 0;
     margin-bottom: 5px;
   }
@@ -310,7 +312,7 @@ html.is-electron .topbar { top: var(--titlebar-h, 44px); }
     margin-bottom: 0;
   }
   .timing {
-    color: $muted;
+    color: variables.$muted;
     font-size: 13px;
     margin-top: 3px;
   }
@@ -322,7 +324,7 @@ html.is-electron .topbar { top: var(--titlebar-h, 44px); }
   z-index: 1001;
   top: 0;
   right: 0;
-  background-color: $white;
+  background-color: variables.$white;
   overflow-x: hidden;
   transition: 0.5s;
   &.sidebarshow {
@@ -334,11 +336,11 @@ html.is-electron .topbar { top: var(--titlebar-h, 44px); }
         margin-bottom: 0;
         line-height: 40px;
         font-size: 18px;
-        color: $primary;
+        color: variables.$primary;
       }
       .infobar-settings-close {
         padding: 4px 0;
-        color: $white;
+        color: variables.$white;
         font-size: 20px;
         border-radius: 3px;
         &:hover {
@@ -379,8 +381,8 @@ html.is-electron .topbar { top: var(--titlebar-h, 44px); }
     left: 0;
     right: 0;
     padding: 12px 30px;
-    background-color: $white;
-    border-top: 1px solid $border-color;
+    background-color: variables.$white;
+    border-top: 1px solid variables.$border-color;
     text-align: right;
 }
 .languagebar {
@@ -390,14 +392,14 @@ html.is-electron .topbar { top: var(--titlebar-h, 44px); }
     padding: 0;
     .dropdown-item {
       padding: 10px 15px !important;
-      color: $muted;
+      color: variables.$muted;
       &:focus {
-        color: $black;
-        background-color: $border-color;
+        color: variables.$black;
+        background-color: variables.$border-color;
       }
       &:hover {
-        color: $dark;
-        background-color: $border-color;
+        color: variables.$dark;
+        background-color: variables.$border-color;
       }
     }
     i {
@@ -412,34 +414,34 @@ html.is-electron .topbar { top: var(--titlebar-h, 44px); }
   }
 }
 .account-box {
-  background-color: $light;
+  background-color: variables.$light;
   border-radius: 3px;
   text-align: center;
   padding: 20px 0;
   margin-bottom: 30px;
   h5 {
-    color: $heading-color;
+    color: variables.$heading-color;
     margin: 15px 0 5px;
   }
   p {
     margin-bottom: 0;
   }
   &.active {
-    background-color: $primary;
+    background-color: variables.$primary;
     h5 {
-      color: $white;
+      color: variables.$white;
     }
     p {
-      color: $white;
+      color: variables.$white;
     }
   }
   &:hover {
-    background-color: $primary;
+    background-color: variables.$primary;
     h5 {
-      color: $white;
+      color: variables.$white;
     }
     p {
-      color: $white;
+      color: variables.$white;
     }
   }
 }
@@ -449,7 +451,7 @@ html.is-electron .topbar { top: var(--titlebar-h, 44px); }
       border-radius: 20px;
       vertical-align: super;
       &:hover {
-        color: $primary;
+        color: variables.$primary;
       }
     }
     img {
@@ -466,12 +468,12 @@ html.is-electron .topbar { top: var(--titlebar-h, 44px); }
       padding: 0;
       .dropdown-item {
         white-space: normal;
-        border-bottom: 1px solid $border-color;
+        border-bottom: 1px solid variables.$border-color;
         &:last-child {
           border-bottom: none;
         }
         &:hover {
-          background-color: $card-bg;
+          background-color: variables.$card-bg;
         }
       }
     }
@@ -485,10 +487,10 @@ html.is-electron .topbar { top: var(--titlebar-h, 44px); }
     h5 {
       margin-bottom: 0;
       font-size: 18px;
-      color: $primary;
+      color: variables.$primary;
     }
     p {
-      color: $muted;
+      color: variables.$muted;
       margin-bottom: 0;
       font-size: 15px;
     }
@@ -501,12 +503,12 @@ html.is-electron .topbar { top: var(--titlebar-h, 44px); }
     align-items: center;
     overflow-wrap: anywhere;
     padding: 0;
-    color: $dark;
+    color: variables.$dark;
     border-radius: 3px;
     font-weight: 300;
     &:hover {
       background-color: transparent;
-      color: $primary;
+      color: variables.$primary;
       img {
         filter: invert(0.6) sepia(1) saturate(14) hue-rotate(215deg);
       }

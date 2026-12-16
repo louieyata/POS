@@ -8,7 +8,8 @@
  *
  * What it does, in order:
  *
- *   1. preflight   clean tree on main, gh authenticated, Certum card present
+ *   1. preflight   clean tree on the release repository's default branch,
+ *                  gh authenticated, Certum card present
  *   2. bump        package.json -> X.Y.Z, commit, tag vX.Y.Z, push both
  *   3. CI          the tag push runs release.yml: full CI, signed+notarized
  *                  macOS, Linux, draft release with checksums + attestation
@@ -36,9 +37,12 @@ const { execFileSync, spawnSync } = require('child_process');
 
 const ROOT = path.join(__dirname, '..');
 const DIST = path.join(ROOT, 'dist');
+const { owner, repo } = require('../package.json').build.publish;
+const RELEASE_REPO = `${owner}/${repo}`;
 
 function run(cmd, args, opts = {}) {
-  return execFileSync(cmd, args, { encoding: 'utf8', windowsHide: true, cwd: ROOT, ...opts });
+  const env = cmd === 'gh' ? { ...process.env, GH_REPO: RELEASE_REPO } : process.env;
+  return execFileSync(cmd, args, { encoding: 'utf8', windowsHide: true, cwd: ROOT, env, ...opts });
 }
 function tryRun(cmd, args, opts = {}) {
   try { return { ok: true, out: run(cmd, args, opts) }; }
@@ -85,11 +89,19 @@ async function main() {
 
   step('Preflight');
   const branch = run('git', ['rev-parse', '--abbrev-ref', 'HEAD']).trim();
-  if (branch !== 'main') fail(`Releases ship from main; this is ${branch}.`);
   if (run('git', ['status', '--porcelain']).trim()) {
     fail('The working tree is not clean - commit or stash first.');
   }
+  const pushUrl = run('git', ['remote', 'get-url', '--push', 'origin']).trim();
+  const expectedUrls = [`https://github.com/${RELEASE_REPO}`, `git@github.com:${RELEASE_REPO}`, `ssh://git@github.com/${RELEASE_REPO}`];
+  if (!expectedUrls.some(url => url.toLowerCase() === pushUrl.replace(/\.git$/i, '').toLowerCase())) {
+    fail(`The origin push URL must point to the update feed repository, ${RELEASE_REPO}.`);
+  }
   if (!tryRun('gh', ['auth', 'status']).ok) fail('gh is not authenticated - run `gh auth login`.');
+  const defaultBranch = run('gh', ['repo', 'view', RELEASE_REPO, '--json', 'defaultBranchRef', '--jq', '.defaultBranchRef.name']).trim();
+  if (!defaultBranch || branch !== defaultBranch) {
+    fail(`Releases ship from the repository's default branch (${defaultBranch || 'unknown'}). This checkout is on ${branch}.`);
+  }
 
   /* The card, before anything irreversible: a missing reader discovered after
      the tag is pushed leaves a half-release; discovered now it costs nothing. */
@@ -135,7 +147,7 @@ async function main() {
     run('git', ['add', '-A']);
     run('git', ['commit', '-m', tag]);
     run('git', ['tag', tag]);
-    run('git', ['push', 'origin', 'main']);
+    run('git', ['push', 'origin', defaultBranch]);
     run('git', ['push', 'origin', tag]);
     console.log('  committed, tagged and pushed - CI is building macOS and Linux now');
   }

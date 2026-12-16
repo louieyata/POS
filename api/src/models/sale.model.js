@@ -624,6 +624,12 @@ const saleSchema = new mongoose.Schema(
     multi_payment: {
       type: mongoose.Schema.Types.Mixed, // Object with payment methods as keys
     },
+    receipt_cash: {
+      tendered: Number,
+      change: Number,
+    },
+    receipt_staff_name: String,
+    receipt_approved_by: String,
 
     // Restaurant/Table specific fields
     // dine_type, table_number already defined below

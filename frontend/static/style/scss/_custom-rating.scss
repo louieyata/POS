@@ -3,6 +3,8 @@
     : Custom - Rating css :
 -------------------------------
 */
+@use "custom-variables" as variables;
+
 /* -- 1 to 10 Rating -- */
 .br-theme-bars-1to10 {
   .br-widget {
@@ -14,22 +16,22 @@
       padding: 5px 0;
       height: 28px;
       float: left;
-      background-color: $primary-rgba;
+      background-color: variables.$primary-rgba;
       margin: 1px;
       text-align: center;
     }
     a.br-active {
-      background-color: $primary;
+      background-color: variables.$primary;
     }
     a.br-selected {
-      background-color: $primary;
+      background-color: variables.$primary;
     }
     .br-current-rating {
       font-size: 20px;
       line-height: 30px;
       float: left;
       padding: 0 20px 0 20px;
-      color: $primary;
+      color: variables.$primary;
       font-weight: 400;
       vertical-align: middle;
     }
@@ -53,23 +55,23 @@
   .br-theme-bars-1to10 {
     .br-widget {
       a {
-        border: 1px solid $primary;
-        background: $white;
+        border: 1px solid variables.$primary;
+        background: variables.$white;
         height: 38px;
         -webkit-box-sizing: border-box;
         -moz-box-sizing: border-box;
         box-sizing: border-box;
       }
       a.br-active {
-        border: 1px solid $primary;
-        background: $primary;
+        border: 1px solid variables.$primary;
+        background: variables.$primary;
       }
       a.br-selected {
-        border: 1px solid $primary;
-        background: $primary;
+        border: 1px solid variables.$primary;
+        background: variables.$primary;
       }
       .br-current-rating {
-        color: $primary;
+        color: variables.$primary;
       }
     }
   }
@@ -84,14 +86,14 @@
       width: 60px;
       height: 8px;
       float: left;
-      background-color: $primary-rgba;
+      background-color: variables.$primary-rgba;
       margin: 1px;
     }
     a.br-active {
-      background-color: $primary;
+      background-color: variables.$primary;
     }
     a.br-selected {
-      background-color: $primary;
+      background-color: variables.$primary;
     }
     .br-current-rating {
       clear: both;
@@ -100,7 +102,7 @@
       font-weight: 600;
       display: block;
       padding: .5em 0;
-      color: $primary;
+      color: variables.$primary;
       font-weight: 400;
     }
   }
@@ -109,13 +111,13 @@
       cursor: default;
     }
     a.br-active {
-      background-color: $primary-rgba;
+      background-color: variables.$primary-rgba;
     }
     a.br-selected {
-      background-color: $primary-rgba;
+      background-color: variables.$primary-rgba;
     }
     .br-current-rating {
-      color: $primary-rgba;
+      color: variables.$primary-rgba;
     }
   }
 }
@@ -123,22 +125,22 @@
   .br-theme-bars-movie {
     .br-widget {
       a {
-        border: 1px solid $primary;
-        background: $white;
+        border: 1px solid variables.$primary;
+        background: variables.$white;
         -webkit-box-sizing: border-box;
         -moz-box-sizing: border-box;
         box-sizing: border-box;
       }
       a.br-active {
-        border: 1px solid $primary;
-        background: $primary;
+        border: 1px solid variables.$primary;
+        background: variables.$primary;
       }
       a.br-selected {
-        border: 1px solid $primary;
-        background: $primary;
+        border: 1px solid variables.$primary;
+        background: variables.$primary;
       }
       .br-current-rating {
-        color: $primary;
+        color: variables.$primary;
       }
     }
   }
@@ -153,24 +155,24 @@
       width: 30px;
       height: 30px;
       float: left;
-      border: 2px solid $primary-rgba;
-      background-color: $white;
+      border: 2px solid variables.$primary-rgba;
+      background-color: variables.$white;
       margin: 2px;
       text-decoration: none;
       font-size: 14px;
       font-weight: 400;
       line-height: 2;
       text-align: center;
-      color: $primary-rgba;
+      color: variables.$primary-rgba;
       font-weight: 600;
     }
     a.br-active {
-      border: 2px solid $primary;
-      color: $primary;
+      border: 2px solid variables.$primary;
+      color: variables.$primary;
     }
     a.br-selected {
-      border: 2px solid $primary;
-      color: $primary;
+      border: 2px solid variables.$primary;
+      color: variables.$primary;
     }
     .br-current-rating {
       clear: both;
@@ -179,7 +181,7 @@
       font-weight: 600;
       display: block;
       padding: .5em 0;
-      color: $primary;
+      color: variables.$primary;
     }
   }
   .br-readonly {
@@ -188,11 +190,11 @@
     }
     a.br-active {
       border: 2px solid #primary;
-      color: $primary;
+      color: variables.$primary;
     }
     a.br-selected {
       border: 2px solid #primary;
-      color: $primary;
+      color: variables.$primary;
     }
   }
 }
@@ -200,16 +202,16 @@
   .br-theme-bars-square {
     .br-widget {
       a {
-        border: 2px solid $primary;
-        color: $primary;
+        border: 2px solid variables.$primary;
+        color: variables.$primary;
       }
       a.br-active {
-        border: 2px solid $primary;
-        color: $primary;
+        border: 2px solid variables.$primary;
+        color: variables.$primary;
       }
       a.br-selected {
-        border: 2px solid $primary;
-        color: $primary;
+        border: 2px solid variables.$primary;
+        color: variables.$primary;
       }
     }
   }
@@ -221,8 +223,8 @@
     white-space: nowrap;
     a {
       padding: 7px 15px;
-      background-color: $primary-rgba;
-      color: $primary;
+      background-color: variables.$primary-rgba;
+      color: variables.$primary;
       text-decoration: none;
       font-size: 13px;
       line-height: 3;
@@ -246,12 +248,12 @@
       }
     }
     a.br-active {
-      background-color: $primary;
-      color: $white;
+      background-color: variables.$primary;
+      color: variables.$white;
     }
     a.br-selected {
-      background-color: $primary;
-      color: $white;
+      background-color: variables.$primary;
+      color: variables.$white;
     }
   }
   .br-readonly {
@@ -259,10 +261,10 @@
       cursor: default;
     }
     a.br-active {
-      background-color: $primary-rgba;
+      background-color: variables.$primary-rgba;
     }
     a.br-selected {
-      background-color: $primary-rgba;
+      background-color: variables.$primary-rgba;
     }
   }
 }
@@ -270,27 +272,27 @@
   .br-theme-bars-pill {
     .br-widget {
       a {
-        border: 1px solid $primary;
+        border: 1px solid variables.$primary;
         border-left: none;
-        background: $white;
+        background: variables.$white;
         -webkit-box-sizing: border-box;
         -moz-box-sizing: border-box;
         box-sizing: border-box;
         &:first-child {
-          border-left: 1px solid $primary;
+          border-left: 1px solid variables.$primary;
         }
       }
       a.br-active {
-        border: 1px solid $primary;
+        border: 1px solid variables.$primary;
         border-left: none;
-        background: $white;
-        color: $primary;
+        background: variables.$white;
+        color: variables.$primary;
       }
       a.br-selected {
-        border: 1px solid $primary;
+        border: 1px solid variables.$primary;
         border-left: none;
-        background: $white;
-        color: $primary;
+        background: variables.$white;
+        color: variables.$primary;
       }
     }
   }
@@ -305,27 +307,27 @@
       width: 22px;
       height: 22px;
       float: left;
-      background-color: $primary-rgba;
+      background-color: variables.$primary-rgba;
       margin: 1px;
       font-size: 15px;
       font-weight: 400;
       line-height: 1.4;
-      color: $primary;
+      color: variables.$primary;
       text-align: center;
     }
     a.br-active {
-      background-color: $primary;
-      color: $white;
+      background-color: variables.$primary;
+      color: variables.$white;
     }
     a.br-selected {
-      background-color: $primary;
-      color: $white;
+      background-color: variables.$primary;
+      color: variables.$white;
     }
     .br-current-rating {
       line-height: 1.3;
       float: left;
       padding: 0 20px 0 20px;
-      color: $primary;
+      color: variables.$primary;
       font-size: 17px;
       font-weight: 400;
     }
@@ -335,13 +337,13 @@
       cursor: default;
     }
     a.br-active {
-      background-color: $primary;
+      background-color: variables.$primary;
     }
     a.br-selected {
-      background-color: $primary;
+      background-color: variables.$primary;
     }
     .br-current-rating {
-      color: $primary;
+      color: variables.$primary;
     }
   }
 }
@@ -349,22 +351,22 @@
   .br-theme-bars-reversed {
     .br-widget {
       a {
-        border: 1px solid $primary;
-        background: $white;
+        border: 1px solid variables.$primary;
+        background: variables.$white;
         -webkit-box-sizing: border-box;
         -moz-box-sizing: border-box;
         box-sizing: border-box;
       }
       a.br-active {
-        border: 1px solid $primary;
+        border: 1px solid variables.$primary;
         background: white;
       }
       a.br-selected {
-        border: 1px solid $primary;
+        border: 1px solid variables.$primary;
         background: white;
       }
       .br-current-rating {
-        color: $primary;
+        color: variables.$primary;
       }
     }
   }
@@ -378,14 +380,14 @@
       display: block;
       width: 120px;
       height: 5px;
-      background-color: $primary-rgba;
+      background-color: variables.$primary-rgba;
       margin: 1px;
     }
     a.br-active {
-      background-color: $primary;
+      background-color: variables.$primary;
     }
     a.br-selected {
-      background-color: $primary;
+      background-color: variables.$primary;
     }
     .br-current-rating {
       width: 120px;
@@ -393,7 +395,7 @@
       font-weight: 600;
       line-height: 2;
       text-align: center;
-      color: $primary;
+      color: variables.$primary;
     }
   }
   .br-readonly {
@@ -401,13 +403,13 @@
       cursor: default;
     }
     a.br-active {
-      background-color: $primary;
+      background-color: variables.$primary;
     }
     a.br-selected {
-      background-color: $primary;
+      background-color: variables.$primary;
     }
     .br-current-rating {
-      color: $primary;
+      color: variables.$primary;
     }
   }
 }
@@ -415,22 +417,22 @@
   .br-theme-bars-horizontal {
     .br-widget {
       a {
-        border: 1px solid $primary;
-        background: $white;
+        border: 1px solid variables.$primary;
+        background: variables.$white;
         -webkit-box-sizing: border-box;
         -moz-box-sizing: border-box;
         box-sizing: border-box;
       }
       a.br-active {
-        border: 1px solid $primary;
+        border: 1px solid variables.$primary;
         background: white;
       }
       a.br-selected {
-        border: 1px solid $primary;
+        border: 1px solid variables.$primary;
         background: white;
       }
       .br-current-rating {
-        color: $primary;
+        color: variables.$primary;
       }
     }
   }
@@ -449,17 +451,17 @@
       margin-right: 5px;
       &:after {
         content: "\2605";
-        color: $primary-rgba;
+        color: variables.$primary-rgba;
       }
     }
     a.br-active {
       &:after {
-        color: $primary;
+        color: variables.$primary;
       }
     }
     a.br-selected {
       &:after {
-        color: $primary;
+        color: variables.$primary;
       }
     }
     .br-current-rating {
@@ -478,19 +480,19 @@
       a {
         &:after {
           content: "\2606";
-          color: $primary;
+          color: variables.$primary;
         }
       }
       a.br-active {
         &:after {
           content: "\2605";
-          color: $primary;
+          color: variables.$primary;
         }
       }
       a.br-selected {
         &:after {
           content: "\2605";
-          color: $primary;
+          color: variables.$primary;
         }
       }
     }
@@ -509,17 +511,17 @@
       margin-right: 2px;
       &:after {
         content: '\f005';
-        color: $primary-rgba;
+        color: variables.$primary-rgba;
       }
     }
     a.br-active {
       &:after {
-        color: $primary;
+        color: variables.$primary;
       }
     }
     a.br-selected {
       &:after {
-        color: $primary;
+        color: variables.$primary;
       }
     }
     .br-current-rating {
@@ -538,19 +540,19 @@
       a {
         &:after {
           content: '\f006';
-          color: $primary;
+          color: variables.$primary;
         }
       }
       a.br-active {
         &:after {
           content: '\f005';
-          color: $primary;
+          color: variables.$primary;
         }
       }
       a.br-selected {
         &:after {
           content: '\f005';
-          color: $primary;
+          color: variables.$primary;
         }
       }
     }
@@ -569,25 +571,25 @@
       margin-right: 2px;
       &:after {
         content: '\f006';
-        color: $primary-rgba;
+        color: variables.$primary-rgba;
       }
     }
     a.br-active {
       &:after {
         content: '\f005';
-        color: $primary;
+        color: variables.$primary;
       }
     }
     a.br-selected {
       &:after {
         content: '\f005';
-        color: $primary;
+        color: variables.$primary;
       }
     }
     a.br-fractional {
       &:after {
         content: '\f123';
-        color: $primary;
+        color: variables.$primary;
       }
     }
     .br-current-rating {
@@ -616,25 +618,25 @@
       a {
         &:after {
           content: '\f006';
-          color: $primary;
+          color: variables.$primary;
         }
       }
       a.br-active {
         &:after {
           content: '\f005';
-          color: $primary;
+          color: variables.$primary;
         }
       }
       a.br-selected {
         &:after {
           content: '\f005';
-          color: $primary;
+          color: variables.$primary;
         }
       }
       a.br-fractional {
         &:after {
           content: '\f123';
-          color: $primary;
+          color: variables.$primary;
         }
       }
     }

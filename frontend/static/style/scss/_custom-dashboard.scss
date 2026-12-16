@@ -3,12 +3,14 @@
     : Custom - Dashboard css :
 ----------------------------------
 */
+@use "custom-variables" as variables;
+
 .dash-social-icon {
     margin-top: 15px;
     margin-bottom: 30px;
     i {
         background-color: rgba(255, 255, 255, 0.25);
-        color: $white;
+        color: variables.$white;
         border-radius: 50%;
         font-size: 24px;
         padding: 14px 15px;
@@ -22,7 +24,7 @@
     line-height: 35px;
     vertical-align: middle;
     text-align: center;
-    background-color: $white;
+    background-color: variables.$white;
     border-radius: 50%;
 }
 .dash-analytic-icon {
@@ -61,11 +63,11 @@
 .ecommerce-upload {
     .dropzone {
             min-height: 278px;
-            border-top: 1px dashed $primary;
-            border-right: 1px dashed $primary;
-            border-left: 1px dashed $primary;
+            border-top: 1px dashed variables.$primary;
+            border-right: 1px dashed variables.$primary;
+            border-left: 1px dashed variables.$primary;
             border-bottom: none;
-            background: $primary-rgba;
+            background: variables.$primary-rgba;
             border-radius: 0;
             margin: 0 1px 0 0;
         .dz-message {
@@ -97,7 +99,7 @@
             right: 15px;
         }
         &:hover {
-            color: $primary;
+            color: variables.$primary;
         }
     }
 }
@@ -117,7 +119,7 @@
             right: 60px;
         }
         &:hover {
-            color: $primary;
+            color: variables.$primary;
         }
     }
 }
@@ -129,7 +131,7 @@
     .nav-pills {
         .nav-link {
             &.active {
-                color: $primary;
+                color: variables.$primary;
                 background-color: transparent;
             }
         }
@@ -161,7 +163,7 @@
             right: auto;
         }
         &:hover {
-            color: $primary;
+            color: variables.$primary;
         }
     }
 }

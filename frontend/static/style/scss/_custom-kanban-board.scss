@@ -3,6 +3,8 @@
     : Custom - Kanban Board css :
 --------------------------------------
 */
+@use "custom-variables" as variables;
+
 .kanban-menu {
     text-align: right;
 }
@@ -24,7 +26,7 @@
             height: 100%;
             -o-object-fit: cover;
             object-fit: cover;
-            border: 2px solid $card-bg;
+            border: 2px solid variables.$card-bg;
         }
         &:hover {
             -webkit-mask-image: none;

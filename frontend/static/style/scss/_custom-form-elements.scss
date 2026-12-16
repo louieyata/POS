@@ -3,35 +3,38 @@
     : Custom - Form Elements css :
 --------------------------------------
 */
+@use "sass:color";
+@use "custom-variables" as variables;
+
 label {
   font-weight: 400;
 }
 input {
   &:-internal-autofill-selected {
     background-color: transparent !important;
-    color: $muted !important;
+    color: variables.$muted !important;
   }
 }
 .form-control {
-  background-color: $card-bg;
-  font-size: $base-font;
-  color: $muted;
-  border: 1px solid $border-color;
+  background-color: variables.$card-bg;
+  font-size: variables.$base-font;
+  color: variables.$muted;
+  border: 1px solid variables.$border-color;
   border-radius: 3px;
   &:focus { 
-    border-color: $primary;
+    border-color: variables.$primary;
     box-shadow: none !important;
   &:disabled {
-      background-color: $light;
+      background-color: variables.$light;
       opacity: 1;
     }
   }
   &:disabled {
-    background-color: $light;
+    background-color: variables.$light;
     opacity: 1;
   }
   &[readonly] {
-    background-color: $light;
+    background-color: variables.$light;
     opacity: 1;
   }
   .form-check-input {
@@ -39,13 +42,13 @@ input {
   }
 }
 .form-control-plaintext {
-  color: $muted;  
+  color: variables.$muted;
 }
 .custom-radio {
   .custom-control-input {
     &:checked~.custom-control-label {
       &::before {
-        background-color: $primary;
+        background-color: variables.$primary;
       }
     }
   }
@@ -54,7 +57,7 @@ input {
   .custom-control-input {
     &:checked~.custom-control-label {
       &::before {
-        background-color: $primary;
+        background-color: variables.$primary;
       }
     }
   }
@@ -62,29 +65,29 @@ input {
 .custom-control-input {
   &:checked~.custom-control-label {
     &::before {
-      color: $white;
-      background-color: $primary;
-      border-color: $primary;
+      color: variables.$white;
+      background-color: variables.$primary;
+      border-color: variables.$primary;
     }
   }
   &:focus~.custom-control-label {
     &::before {
-      box-shadow: 0 0 0 1px $white, 0 0 0 0.2rem lighten($primary, 25%);
+      box-shadow: 0 0 0 1px variables.$white, 0 0 0 0.2rem color.adjust(variables.$primary, $lightness: 25%);
     }
   }
   &:disabled~.custom-control-label {
     &::before {
-      background-color: $light;
-      border-color: $border-color;
+      background-color: variables.$light;
+      border-color: variables.$border-color;
     }    
   }
 }
 .custom-control-label {
   &::before {
     background-color: transparent;
-    border: 1px solid $muted;
+    border: 1px solid variables.$muted;
     &:focus {
-      border-color: $primary;
+      border-color: variables.$primary;
     }   
   }
   &::after {
@@ -95,173 +98,173 @@ input {
   border: none;
 }
 .input-group-text {
-  border: 1px solid $light;
-  background: lighten($light, 3%);
-  color: $muted;
+  border: 1px solid variables.$light;
+  background: color.adjust(variables.$light, $lightness: 3%);
+  color: variables.$muted;
 }
 .custom-select {
-  background-color: $white;
-  border: 1px solid $border-color;
-  color: $muted;
+  background-color: variables.$white;
+  border: 1px solid variables.$border-color;
+  color: variables.$muted;
   &:focus {
-    border-color: $primary;
+    border-color: variables.$primary;
     outline: 0;
     box-shadow: none;
   }
 }
 .custom-file-label {
-  color: $muted;
-  background-color: $white;
-  border: 1px solid $border-color;
+  color: variables.$muted;
+  background-color: variables.$white;
+  border: 1px solid variables.$border-color;
   line-height: 1.9;
   font-weight: 400;
   &::after {
-    background-color: $primary;
+    background-color: variables.$primary;
     border: none;
-    color: $white;
+    color: variables.$white;
     height: 36px;
     line-height: 24px;
   }
 }
 .custom-file-input {
   &:focus~.custom-file-label {
-    border-color: $primary;
+    border-color: variables.$primary;
     box-shadow: none !important;
   }
   &.is-invalid~.custom-file-label {
-    border-color: lighten($success, 30%);
-    color: $muted;
+    border-color: color.adjust(variables.$success, $lightness: 30%);
+    color: variables.$muted;
   }
 }
 .custom-file-input.is-invalid~.custom-file-label
 .form-control[readonly] {
-  background-color: $light;
+  background-color: variables.$light;
   opacity: 1;
 }
 .custom-select.is-valid {
-  border-color: lighten($success, 30%);
-  background-color: $white;
+  border-color: color.adjust(variables.$success, $lightness: 30%);
+  background-color: variables.$white;
   &:focus {
-    border-color: $success;
+    border-color: variables.$success;
   }
 }
 .form-control.is-valid {
-  border-color: lighten($success, 30%);
-  background-color: $white;
+  border-color: color.adjust(variables.$success, $lightness: 30%);
+  background-color: variables.$white;
   &:focus {
-    border-color: $success;
+    border-color: variables.$success;
   }
 }
 .was-validated {
   .custom-select {
     &:valid {
-      border-color: lighten($success, 30%);
-      background-color: $white;
+      border-color: color.adjust(variables.$success, $lightness: 30%);
+      background-color: variables.$white;
       &:focus {
-        border-color: $success;
+        border-color: variables.$success;
         box-shadow: none !important;
       }
     }
     &:invalid {
-      border-color: lighten($danger, 30%);
-      background-color: $white;
+      border-color: color.adjust(variables.$danger, $lightness: 30%);
+      background-color: variables.$white;
       &:focus {
-        border-color: $danger;
+        border-color: variables.$danger;
         box-shadow: none !important;
       }
     }
   }
   .form-control {
     &:valid {
-      border-color: lighten($success, 30%);
-      background-color: $white;
+      border-color: color.adjust(variables.$success, $lightness: 30%);
+      background-color: variables.$white;
       &:focus {
-        border-color: $success;
+        border-color: variables.$success;
       }
     }
     &:invalid {
-      border-color: lighten($danger, 30%);
-      background-color: $white;
+      border-color: color.adjust(variables.$danger, $lightness: 30%);
+      background-color: variables.$white;
       &:focus {
-        border-color: $danger;
+        border-color: variables.$danger;
       }
     }
   }
   .custom-control-input {
     &:valid~.custom-control-label {
-      color: $success;
+      color: variables.$success;
     }
     &:invalid~.custom-control-label {
-      color: $danger;
+      color: variables.$danger;
     }
     &:valid {
       &:checked~.custom-control-label {
         &::before {
-          background-color: $success;
+          background-color: variables.$success;
         }
       }
     }
   }
   .custom-file-input {
     &:invalid~.custom-file-label {
-      border-color: lighten($danger, 30%);
-      color: $muted;
+      border-color: color.adjust(variables.$danger, $lightness: 30%);
+      color: variables.$muted;
     }
     &:invalid:focus~.custom-file-label {
-      border-color: $danger;
+      border-color: variables.$danger;
     }
   }  
 }
 .valid-feedback {
-  color: $success;
+  color: variables.$success;
 }
 .custom-select.is-invalid {
-  border-color: lighten($danger, 30%);
-  background-color: $white;
+  border-color: color.adjust(variables.$danger, $lightness: 30%);
+  background-color: variables.$white;
 }
 .form-control.is-invalid {
-  border-color: lighten($danger, 30%);
-  background-color: $white;
+  border-color: color.adjust(variables.$danger, $lightness: 30%);
+  background-color: variables.$white;
   &:focus {
-    border-color: $danger;
+    border-color: variables.$danger;
   }
 }
 .valid-tooltip {
-  background-color: lighten($success, 5%);
+  background-color: color.adjust(variables.$success, $lightness: 5%);
 }
 .invalid-tooltip {
-  background-color: lighten($danger, 5%);
+  background-color: color.adjust(variables.$danger, $lightness: 5%);
 }
 .custom-control-input.is-valid~.custom-control-label {
-  color: $success;
+  color: variables.$success;
 }
 .custom-control-input.is-invalid~.custom-control-label {
-  color: $danger;
+  color: variables.$danger;
   &::before {
-    background-color: $danger;
+    background-color: variables.$danger;
   }
 }
 .custom-control-input.is-valid {
   &:checked~.custom-control-label {
     &::before {
-      background-color: $success;
+      background-color: variables.$success;
     }
   }
 }
 .invalid-feedback {
-  color: $danger;
+  color: variables.$danger;
 }
 .form-check-input.is-invalid~.form-check-label {
-    color: $danger;
+    color: variables.$danger;
 }
 .was-validated .form-check-input:invalid~.form-check-label {
-    color: $danger;
+    color: variables.$danger;
 }
 /*.editable-click, a.editable-click, a.editable-click:hover {
-  border-bottom: dashed 1px $primary;
+  border-bottom: dashed 1px variables.$primary;
 }*/
 .editable-empty, .editable-empty:hover, .editable-empty:focus {
-    color: $danger;
+    color: variables.$danger;
 }
 .editable-submit {
   padding: 4px 8px;
@@ -281,7 +284,7 @@ input {
   &:focus {
     outline: 0;
     &::-webkit-slider-thumb, &::-moz-range-thumb, &::-ms-thumb {
-      box-shadow: 0 0 0 1px $white, 0 0 0 0.2rem lighten($primary, 25%);
+      box-shadow: 0 0 0 1px variables.$white, 0 0 0 0.2rem color.adjust(variables.$primary, $lightness: 25%);
     }
   }
   &::-moz-focus-outer {
@@ -291,14 +294,14 @@ input {
     width: 1rem;
     height: 1rem;
     margin-top: -.25rem;
-    background-color: $primary;
+    background-color: variables.$primary;
     border: 0;
     border-radius: 1rem;
     transition: background-color .15s ease-in-out, border-color .15s ease-in-out, box-shadow .15s ease-in-out;
     -webkit-appearance: none;
     appearance: none;
     &:active {
-      background-color: $light;
+      background-color: variables.$light;
     }
   }
   &::-webkit-slider-runnable-track {
@@ -306,7 +309,7 @@ input {
     height: .5rem;
     color: transparent;
     cursor: pointer;
-    background-color: $light;
+    background-color: variables.$light;
     border-color: transparent;
     border-radius: 1rem;
   }
@@ -385,14 +388,14 @@ input {
 }
 input[type="range"] {
     -webkit-appearance: none;
-    color: $border-color;
-    background-color: $border-color;
+    color: variables.$border-color;
+    background-color: variables.$border-color;
     height: 5px;
     cursor: default;
     padding: initial;
     border: initial;
     margin: 2px;
     &:focus {
-      background-color: $border-color;
+      background-color: variables.$border-color;
     }
 }

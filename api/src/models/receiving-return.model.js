@@ -31,6 +31,21 @@ async function returnReceivingOrder(data) {
     const currentBranchState = BaseModel.currentBranchState || '';
 
     const receivingId = new ObjectId(data.id);
+    const walkIn = await collection.findOne({
+      _id: receivingId,
+      license: new ObjectId(license),
+      purchase_type: 'walk_in',
+    });
+    if (
+      walkIn &&
+      (String(walkIn.branch_id) !== String(currentBranch) ||
+        !['Received', 'PartialReturn'].includes(walkIn.receiving_status))
+    ) {
+      return {
+        status: false,
+        message: 'This walk-in purchase is unavailable for return in the active branch',
+      };
+    }
     const returnItems = data.items_return || [];
     const itemsReturn = [];
 

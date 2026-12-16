@@ -3,31 +3,33 @@
     : Custom - Chat css :
 -------------------------------
 */
+@use "custom-variables" as variables;
+
 .chat-list {
-    background-color: $card-bg;
+    background-color: variables.$card-bg;
     border-radius: 3px;   
     padding-bottom: 15px; 
     margin-bottom: 30px;
     .chat-search {
         padding: 21px 30px;
-        border-bottom: 1px solid $border-color;
+        border-bottom: 1px solid variables.$border-color;
         input[type="search"] {
-            background-color: $secondary-rgba;
-            color: $muted;
+            background-color: variables.$secondary-rgba;
+            color: variables.$muted;
             font-size: 16px;
             padding-left: 20px;
             border: none;
             border-radius: 3px 0 0 3px;
           }
           ::placeholder {
-            color: $muted;
+            color: variables.$muted;
           }
           .input-group-append {
             margin-left: 0px;
           }
           .btn {
-            background-color: $secondary-rgba;
-            color: $muted;
+            background-color: variables.$secondary-rgba;
+            color: variables.$muted;
             font-size: 18px;
             border-radius: 0 3px 3px 0;
             padding: 5px 15px 3px 5px;
@@ -45,7 +47,7 @@
             font-size: 16px;
             margin-bottom: 3px;
             .timing {
-                color: $muted;
+                color: variables.$muted;
                 float: right;
                 font-size: 12px;
                 margin-top: 3px;
@@ -55,17 +57,17 @@
             margin-bottom: 0;
         }
         &:hover {
-            background-color: $secondary-rgba;
+            background-color: variables.$secondary-rgba;
         }
     }
 }
 .chat-detail {
-    background-color: $card-bg;
+    background-color: variables.$card-bg;
     border-radius: 3px; 
     margin-bottom: 30px;
     .chat-head {
         padding: 15px 30px;
-        border-bottom: 1px solid $border-color;
+        border-bottom: 1px solid variables.$border-color;
     }
     &.order-chat-detail {
         .chat-body { 
@@ -77,8 +79,8 @@
         .chat-message {
             margin-bottom: 20px;
             .chat-message-text {
-                background-color: $light;
-                color: $black;
+                background-color: variables.$light;
+                color: variables.$black;
                 padding: 5px 15px;
                 display: inline-block;
                 border-radius: 3px;
@@ -100,16 +102,16 @@
                         right: auto;
                         top: auto;
                         bottom: 0;
-                        border: 6px solid $light;
-                        border-color: transparent $light $light transparent;
+                        border: 6px solid variables.$light;
+                        border-color: transparent variables.$light variables.$light transparent;
                     }
                 }
             }
             &.chat-message-right {
                 text-align: right;
                 .chat-message-text {
-                    background-color: $primary;
-                    color: $white;
+                    background-color: variables.$primary;
+                    color: variables.$white;
                     &:after {
                         content: ' ';
                         position: absolute;
@@ -119,8 +121,8 @@
                         right: -10px;
                         top: auto;
                         bottom: 0;
-                        border: 6px solid $primary;
-                        border-color: transparent transparent $primary $primary ;
+                        border: 6px solid variables.$primary;
+                        border-color: transparent transparent variables.$primary variables.$primary ;
                     }
                 }
                 .chat-message-meta {
@@ -131,17 +133,17 @@
     }
     .chat-bottom {
         padding: 15px 30px;
-        border-top: 1px solid $border-color;
+        border-top: 1px solid variables.$border-color;
         .chat-messagebar {
             input[type="text"] {
                     background-color: transparent;
-                    color: $muted;
+                    color: variables.$muted;
                     font-size: 16px;
                     border: none;
                     border-radius: 0;
             }
             ::placeholder {
-                color: $muted;
+                color: variables.$muted;
             }
             .input-group-append {
                 margin-left: 0px;

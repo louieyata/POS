@@ -73,12 +73,22 @@ test('header search resolves action wording, settings and role changes through t
     ['sales create', 'sales/new'],
     ['create a client', 'customers/new'],
     ['new purchase', 'receivings/new'],
+    ['walk-in purchase', 'receivings/new'],
     ['configure invoice', 'settings/invoices'],
+    ['cash tendered', 'settings/print'],
+    ['staff on receipt', 'settings/print'],
   ]) {
     matches(q)[0].click();
     assert.equal(routes.at(-1), route);
   }
   const addExpense = d.querySelector('#expenses .cashbook-heading a[href="#/expenses/new"]');
+  w.PosnicPro.userACL.receiving.write = false;
+  const routeCount = routes.length;
+  matches('walk-in purchase');
+  d.getElementById('cmdk-input').dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Enter' }));
+  assert.equal(routes.length, routeCount);
+  w.PosnicPro.palette.close();
+  w.PosnicPro.userACL.receiving.write = true;
   assert.equal(addExpense.dataset.access, 'write');
   assert.match(addExpense.textContent, /New Expense/);
   assert.ok(matches('add expense').some((row) => /expense/i.test(row.textContent)));
@@ -87,6 +97,26 @@ test('header search resolves action wording, settings and role changes through t
   w.PosnicPro.userACL.expense.write = false;
   assert.ok(!matches('add expense').some((row) => /Add Expense|New Expense/i.test(row.textContent)));
   w.PosnicPro.palette.close();
+  w.PosnicPro.userACL.category = { read: true, write: true };
+  for (const [phrase, route] of [['view category', 'categories'], ['add category', 'categories/new']]) {
+    assert.ok(matches(phrase).length);
+    d.getElementById('cmdk-input').dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Enter' }));
+    assert.equal(routes.at(-1), route);
+  }
+  w.PosnicPro.userACL.category.write = false;
+  assert.ok(!matches('add category').some((row) => /(?:Add|New) category/i.test(row.textContent)));
+  w.PosnicPro.palette.close();
+  w.PosnicPro.userACL.units = { read: true, write: true };
+  for (const [phrase, route] of [['view unit', 'units'], ['add unit', 'units/new']]) {
+    assert.equal(matches(phrase).length, 1, phrase);
+    d.getElementById('cmdk-input').dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Enter' }));
+    assert.equal(routes.at(-1), route);
+  }
+  w.PosnicPro.userACL.units = { read: false, write: false };
+  for (const phrase of ['view unit', 'add unit']) {
+    assert.ok(!matches(phrase).some((row) => /\bunits?\b/i.test(row.textContent)));
+    w.PosnicPro.palette.close();
+  }
   for (const phrase of ['view sales','show sale','list the sales','sales view','open sales history']) {
     const rows = matches(phrase);
     assert.equal(rows.length,1,phrase);
@@ -114,6 +144,33 @@ test('header search resolves action wording, settings and role changes through t
   w.PosnicPro.palette.close();
   isAdmin = false;
   assert.ok(!matches('enable custom shortcuts').some((row) => /Enable custom shortcuts/i.test(row.textContent)));
+  w.PosnicPro.palette.close();
+  w.electronAPI = { customerDisplay: {} };
+  w.PosnicPro.userACL.plan = { read: true };
+  d.getElementById('customer_display_settings_menu').hidden = false;
+  assert.match(matches('second monitor')[0].textContent, /Customer Display Settings/i);
+  d.getElementById('cmdk-input').dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Enter' }));
+  assert.equal(routes.at(-1), 'settings/customer-display');
+  assert.ok(matches('assign customer monitor').some(row => /Customer-facing monitor/i.test(row.textContent)));
+  w.PosnicPro.palette.close();
+  w.PosnicPro.userACL.plan.read = false;
+  assert.ok(!matches('second monitor').some(row => /Customer Display Settings/i.test(row.textContent)));
+  w.PosnicPro.palette.close();
+  w.PosnicPro.userACL.plan.read = true;
+  w.PosnicPro.userACL.branch.write = false;
+  assert.ok(!matches('assign customer monitor').some(row => /Customer-facing monitor/i.test(row.textContent)));
+  w.PosnicPro.palette.close();
+  assert.ok(!matches('cash tendered').some(row => /Receipt Design/i.test(row.textContent)));
+  w.PosnicPro.palette.close();
+  assert.ok(!matches('staff on receipt').some(row => /Receipt Design/i.test(row.textContent)));
+  w.PosnicPro.palette.close();
+  w.PosnicPro.userACL.branch.write = true;
+  w.PosnicPro.userACL.item = { write: true };
+  assert.match(matches('bulk item add')[0].textContent, /Bulk add/i);
+  d.getElementById('cmdk-input').dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Enter' }));
+  assert.equal(routes.at(-1), 'bulkitems');
+  w.PosnicPro.userACL.item.write = false;
+  assert.ok(!matches('bulk item add').some(row => /Bulk add/i.test(row.textContent)));
   w.PosnicPro.palette.close();
   assert.ok(matches('measurement id').some((r) => /Measurement id/i.test(r.textContent)));
   w.PosnicPro.palette.close();

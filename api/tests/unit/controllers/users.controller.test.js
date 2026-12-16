@@ -617,6 +617,18 @@ describe('getUserAccessDetails', () => {
   const lean = (v) => ({ lean: jest.fn().mockResolvedValue(v) });
 
   test.each([
+    [{ usertype: 'cashier', access: {} }, true],
+    [{ usertype: 'normal', access: { dashboard: { read: false } } }, true],
+    [{ usertype: 'normal', access: { branch: { write: true } } }, true],
+    [{ usertype: 'normal', access: { item: { read: true } } }, false],
+  ])('unit navigation matches the active account permissions for %j', async (user, allowed) => {
+    mockUserModel.findById.mockReturnValue(lean(user));
+    const res = mockRes();
+    await ctrl.getUserAccessDetails(mockReq(), res);
+    expect(res.json.mock.calls[0][0].data.units).toEqual({ read: allowed, write: allowed });
+  });
+
+  test.each([
     [
       { usertype: 'super_admin', access: {} },
       { read: true, write: true, manage: true },

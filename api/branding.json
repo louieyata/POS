@@ -12,7 +12,7 @@
     "enabled": false,
     "feedUrl": null,
     "assetFeedUrl": null,
-    "releaseNotesUrl": null,
+    "releaseNotesUrl": "https://github.com/louieyata/POS/releases",
     "downloads": {}
   }
 }

@@ -180,6 +180,21 @@ beforeEach(() => {
 // createModelWithContext — branch / license resolution
 // =============================================================================
 describe('createModelWithContext — branch resolution', () => {
+  test('unit creation uses the authorized tenant context ahead of legacy session values', async () => {
+    mockModel.addUnitModel.mockResolvedValue(ok());
+    await ctrl.addUnit(
+      mockReq({
+        body: { unit_name: 'Carton', unit_value: 'ctn' },
+        session: { selectedBranchId: 'stale_branch', branch_id: 'stale_branch' },
+        tenantContext: { branchId: 'active_branch', licenseId: 'active_license' },
+      }),
+      mockRes()
+    );
+    expect(mockModel.setContext).toHaveBeenCalledWith(
+      expect.objectContaining({ branchId: 'active_branch', licenseId: 'active_license' })
+    );
+  });
+
   test('resolves branchId from session.selectedBranchId first', async () => {
     mockModel.getDasboardSalesCountModel.mockResolvedValue(ok());
     const req = mockReq({

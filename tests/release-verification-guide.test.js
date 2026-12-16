@@ -35,8 +35,8 @@ test('the guide binds the SBOM to both artifact hash and filename', () => {
 });
 
 test('provenance is verified for the artifact and SBOM separately', () => {
-  assert.match(GUIDE, /gh attestation verify "\$artifact" -R Posnic\/POS/);
-  assert.match(GUIDE, /gh attestation verify "\$artifact\.cdx\.json" -R Posnic\/POS/);
+  assert.match(GUIDE, /gh attestation verify "\$artifact" -R louieyata\/POS/);
+  assert.match(GUIDE, /gh attestation verify "\$artifact\.cdx\.json" -R louieyata\/POS/);
 });
 
 test('release publishers attest the exact checksum subjects before upload', () => {
@@ -80,6 +80,6 @@ test('the guide does not promote inventory or provenance into a security claim',
 test('the release checklist blocks publication on missing trust artifacts', () => {
   assert.match(RUNBOOK, /Every `\.exe`, `\.dmg`, `\.zip`, `\.AppImage` and `\.deb` has a matching/);
   assert.match(RUNBOOK, /both files must appear in\s+`SHA256SUMS\.txt`/);
-  assert.match(RUNBOOK, /gh attestation verify <artifact> -R Posnic\/POS/);
+  assert.match(RUNBOOK, /gh attestation verify <artifact> -R louieyata\/POS/);
   assert.match(RUNBOOK, /missing provenance record means stop/);
 });

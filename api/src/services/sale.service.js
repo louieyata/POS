@@ -448,14 +448,32 @@ const processSale = async (
       existingSale,
       data.outlet_revision
     );
-    const customerPlan =
-      data.create_customer_on_save === true
-        ? await require('./sale-customer').plan(
-            await BaseModel.getDb(),
-            { branchId, license: licenseId },
-            data
-          )
-        : null;
+    let customerPlan = null;
+    if (data.create_customer_on_save === true) {
+      const saleCustomer = require('./sale-customer');
+      try {
+        customerPlan = await saleCustomer.plan(
+          await BaseModel.getDb(),
+          { branchId, license: licenseId },
+          data
+        );
+      } catch (error) {
+        if (
+          preview ||
+          id !== '' ||
+          typeof data.idempotencyKey !== 'string' ||
+          !data.idempotencyKey.trim() ||
+          !(error instanceof saleCustomer.InvalidCustomerEmailError)
+        )
+          throw error;
+        // A saved retry was checked above. This payload cannot reach a sale write.
+        return {
+          status: false,
+          data: { submission_outcome: 'not_saved', request_id: data.idempotencyKey },
+          message: error.message,
+        };
+      }
+    }
     if (customerPlan) data.customer_id = String(customerPlan.id);
     const pricingBranch = context.branchSettings || {};
     const pricingCustomer = data.customer_id
@@ -1527,6 +1545,35 @@ const processSale = async (
       denomination_values: data.denomination_values ?? (existingSale?.denomination_values || []),
     };
 
+    if (!existingSale || (existingSale.payment_status === 'Unpaid' && paymentStatus === 'Paid')) {
+      updateData.receipt_staff_name = require('../utils/recorded-user-name')
+        .recordedUserName(context.receiptStaffName, userName)
+        .slice(0, 160);
+    }
+    if (context.receiptApprovedBy)
+      updateData.receipt_approved_by = context.receiptApprovedBy.slice(0, 320);
+
+    // Capture a new cash settlement once. Later edits can adjust the bill but
+    // cannot tell us how much cash the customer originally handed over.
+    if (
+      data.cash_tendered != null &&
+      paymentStatus === 'Paid' &&
+      !partialCheck &&
+      data.wallet_check !== true &&
+      data.wallet_check !== 'true' &&
+      (!existingSale || existingSale.payment_status === 'Unpaid') &&
+      /^cash$/i.test(String(data.payment_mode || '').trim()) &&
+      require('../helpers/sale-payment-summary')
+        .rows(data)
+        .every((row) => row.method === 'Cash')
+    ) {
+      const receiptCash = require('../helpers/sale-payment-summary').cashReceipt(
+        data.cash_tendered,
+        effectiveDue
+      );
+      if (receiptCash) updateData.receipt_cash = receiptCash;
+    }
+
     updateData.receipt_quote = require('../helpers/receipt-quote').select(
       context.branchSettings?.receipt_designs?.quoteFooter,
       existingSale?.sales_id || prefixId,
@@ -1687,6 +1734,24 @@ const processSale = async (
               data.billing_transaction_id,
               decisionPricing
             );
+          try {
+            const approver = await (
+              await BaseModel.getDb()
+            )
+              .collection('users')
+              .findOne(
+                { _id: new ObjectId(proof.approverId), license: licenseId },
+                { projection: { firstname: 1, lastname: 1, name: 1, username: 1 }, maxTimeMS: 250 }
+              );
+            const name = require('../utils/recorded-user-name').recordedUserName(
+              [approver?.firstname, approver?.lastname].filter(Boolean).join(' '),
+              approver?.name,
+              approver?.username
+            );
+            if (name) finalSaleData.receipt_approved_by = name.slice(0, 160);
+          } catch {
+            // The verified approval already travels on the sale as decision proof.
+          }
         }
         // Bind seating only after stock and approval checks pass. A rejected
         // pre-commit request must not leave a bound table with no order.

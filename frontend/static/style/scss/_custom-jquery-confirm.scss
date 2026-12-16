@@ -3,11 +3,14 @@
     : Custom - jQuery Confirm css :
 ---------------------------------------
 */
+@use "sass:color";
+@use "custom-variables" as variables;
+
 .jconfirm {
 	&.jconfirm-white {
 		.jconfirm-box {
-			-webkit-box-shadow: $shadow;
-		    box-shadow: $shadow;
+			-webkit-box-shadow: variables.$shadow;
+		    box-shadow: variables.$shadow;
 		    border-radius: 3px;
 			.jconfirm-buttons {
 				button {
@@ -19,7 +22,7 @@
 					text-transform: capitalize;
 					&.btn-default {
 						&:hover {
-							background: darken($secondary, 5%);
+							background: color.adjust(variables.$secondary, $lightness: -5%);
 						}
 					}
 				}
@@ -30,8 +33,8 @@
 .jconfirm {
 	&.jconfirm-light {
 		.jconfirm-box {
-			-webkit-box-shadow: $shadow;
-		    box-shadow: $shadow;
+			-webkit-box-shadow: variables.$shadow;
+		    box-shadow: variables.$shadow;
 		    border-radius: 3px;
 			.jconfirm-buttons {
 				button {
@@ -43,7 +46,7 @@
 					text-transform: capitalize;
 					&.btn-default {
 						&:hover {
-							background: darken($secondary, 5%);
+							background: color.adjust(variables.$secondary, $lightness: -5%);
 						}
 					}
 				}
@@ -55,44 +58,44 @@
 	.jconfirm-box {
 		.jconfirm-buttons {
 			button.btn-default {
-				background-color: $secondary;
-				color: $white !important;
+				background-color: variables.$secondary;
+				color: variables.$white !important;
 			}
 			button.btn-blue {
-				background-color: $primary;
+				background-color: variables.$primary;
 				&:hover {
-					background-color: darken($primary, 5%);
+					background-color: color.adjust(variables.$primary, $lightness: -5%);
 				}
 			}
 			button.btn-green {
-				background-color: $success;
+				background-color: variables.$success;
 				&:hover {
-					background-color: darken($success, 5%);
+					background-color: color.adjust(variables.$success, $lightness: -5%);
 				}
 				&:focus {
-					background-color: darken($success, 5%);
-					box-shadow: 0 0 0 0.2rem lighten($success, 20%);
+					background-color: color.adjust(variables.$success, $lightness: -5%);
+					box-shadow: 0 0 0 0.2rem color.adjust(variables.$success, $lightness: 20%);
 				}
 			}
 			button.btn-red {
-				background-color: $danger;
+				background-color: variables.$danger;
 				&:hover {
-					background-color: darken($danger, 5%);
+					background-color: color.adjust(variables.$danger, $lightness: -5%);
 				}
 				&:focus {
-					background-color: darken($danger, 5%);
-					box-shadow: 0 0 0 0.2rem lighten($danger, 20%);
+					background-color: color.adjust(variables.$danger, $lightness: -5%);
+					box-shadow: 0 0 0 0.2rem color.adjust(variables.$danger, $lightness: 20%);
 				}
 			}
 		}
 		.jconfirm-title-c {
 			.jconfirm-title {
 				font-size: 20px !important;
-				color: $black;
+				color: variables.$black;
 			}
 		}
 		.jconfirm-content {
-			color: $muted;
+			color: variables.$muted;
 		}
 		&.jconfirm-type-red {
 	    	border-top: none;

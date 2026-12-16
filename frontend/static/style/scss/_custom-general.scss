@@ -3,22 +3,25 @@
     : Custom - General css :
 --------------------------------
 */
+@use "sass:color";
+@use "custom-variables" as variables;
+
 html {
   position: relative;
   min-height: 100%;
 }
 body {  
-  font-family: $font-primary;
+  font-family: variables.$font-primary;
   margin: 0;
-  background: $bg-body;
-  font-size: $base-font;
+  background: variables.$bg-body;
+  font-size: variables.$base-font;
   font-weight: 300;
-  color: $muted;
+  color: variables.$muted;
   line-height: 1.5;
 }
 .h1, .h2, .h3, .h4, .h5, .h6, h1, h2, h3, h4, h5, h6 {
     font-weight: 500;
-    color: $heading-color;
+    color: variables.$heading-color;
 }
 h1 {
   font-size: 38px; 
@@ -55,31 +58,31 @@ label {
   outline: none !important;
 }
 a {
-  color: $primary;
+  color: variables.$primary;
   &:hover {
-    color: darken($primary, 5%);
+    color: color.adjust(variables.$primary, $lightness: -5%);
     outline: 0;
     text-decoration: none;
   }
   &:active {
-    color: darken($primary, 5%);
+    color: color.adjust(variables.$primary, $lightness: -5%);
     outline: 0;
     text-decoration: none;
   }
   &:focus {
-    color: darken($primary, 5%);
+    color: color.adjust(variables.$primary, $lightness: -5%);
     outline: 0;
     text-decoration: none;
   }
 }
 code {
-  color: $primary;
+  color: variables.$primary;
 }
 .logobar {
   padding: 15px 0;
   margin-bottom: 0;
   text-align: center;
-  border-bottom: 1px solid $border-color;
+  border-bottom: 1px solid variables.$border-color;
   .logo {
     &.logo-small {
 
@@ -100,7 +103,7 @@ code {
   width: 280px;
   height: 100%;
   position: fixed;
-  background: $white;  
+  background: variables.$white;
   z-index: 99;
   transition: all 0.3s ease;
 }
@@ -121,8 +124,8 @@ code {
   left: 280px;
   padding: 20px 30px;
   text-align: center;
-  background-color: $white;
-  background-color: $card-bg;
+  background-color: variables.$white;
+  background-color: variables.$card-bg;
 }
 .toggle-menu .footerbar {
     left: 0;
@@ -150,7 +153,7 @@ code {
 }
 
 .vertical-menu-detail {
-    border-right: 1px solid $border-color;
+    border-right: 1px solid variables.$border-color;
     display: -webkit-box;
     display: -webkit-flex;
     display: -moz-box;
@@ -177,7 +180,7 @@ code {
   height: 100%;
   width: 60px;
   float: left;
-  background-color: $primary;
+  background-color: variables.$primary;
   display: -webkit-box;
   display: -webkit-flex;
   display: -moz-box;
@@ -235,8 +238,8 @@ code {
     margin-bottom: 10px;
     padding: 10px 15px;
     font-size: 18px;
-    color: $black;
-    border-bottom: 1px solid $border-color;
+    color: variables.$black;
+    border-bottom: 1px solid variables.$border-color;
 }
 
 /*
@@ -294,7 +297,7 @@ html.is-electron {
      * The fallbacks are the previous fixed values, so a page that somehow loads
      * without the theme variables looks as it always did rather than
      * transparent. */
-    background: var(--theme-topbar-bg, #{$white});
+    background: var(--theme-topbar-bg, #{variables.$white});
     /*
      * The rule along the bottom runs the full width, including under the
      * window buttons.

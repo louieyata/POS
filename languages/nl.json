@@ -5566,6 +5566,9 @@
   "lang_units_sold": "Verkochte eenheden",
   "lang_bulk_add_row": "Rij toevoegen",
   "lang_bulk_branch_changed": "De vestiging is gewijzigd tijdens het bulksgewijs toevoegen. Controleer de tabel voordat je opnieuw opslaat.",
+  "lang_bulk_cost_price_per_unit": "Kostprijs per eenheid",
+  "lang_bulk_selling_price_per_unit": "Verkoopprijs per eenheid",
+  "lang_bulk_stock_unit": "Voorraadeenheid",
   "lang_bulk_category_load_failed": "Categorieën konden niet worden geladen. Probeer Alles opslaan opnieuw.",
   "lang_bulk_category_picker_failed": "Categorieën konden niet worden geladen.",
   "lang_dashboard_best_metric": "Vergelijken op",
@@ -5596,5 +5599,10 @@
   "lang_shortcuts_branch_help": "Deze sneltoetsen gelden voor deze vestiging. Selecteer een veld en druk op je toetscombinatie.",
   "lang_shortcuts_enable": "Aangepaste sneltoetsen inschakelen",
   "lang_shortcuts_restore_preset": "Voorinstelling herstellen",
-  "lang_shortcuts_retry": "Sneltoetsen opnieuw laden"
+  "lang_shortcuts_retry": "Sneltoetsen opnieuw laden",
+  "lang_customer_display_settings": "Instellingen voor klantendisplay",
+  "lang_customer_display_monitor_help": "Open na het aanmelden het klantendisplay op de gekozen monitor. Deze instelling geldt voor deze kassa.",
+  "lang_customer_display_monitor": "Monitor voor klanten",
+  "lang_customer_display_identify": "Monitoren identificeren",
+  "lang_customer_display_disconnected": "Toegewezen monitor is niet aangesloten"
 }

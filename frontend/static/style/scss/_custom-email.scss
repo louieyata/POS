@@ -3,6 +3,8 @@
     : Custom - Emails css :
 -------------------------------
 */
+@use "custom-variables" as variables;
+
 .email-leftbar {
   .card-header .btn { 
   }
@@ -12,13 +14,13 @@
       padding: 12px 0 !important;
       background-color: transparent;
       a {
-        color: $muted;
+        color: variables.$muted;
         &:hover {
-          color: $primary;
+          color: variables.$primary;
         }
       }
       a.active {
-        color: $primary;
+        color: variables.$primary;
       }
     }
   }
@@ -30,11 +32,11 @@
         a {
           i {
             padding: 8px 5px;
-            color: $muted;
+            color: variables.$muted;
           }
           &:hover {
             i {
-              color: $primary;
+              color: variables.$primary;
             }
           }
         }
@@ -44,22 +46,22 @@
   .card-body {
     tr {
       td {
-        color: $muted;
+        color: variables.$muted;
         vertical-align: top;
         a {
-          color: $muted;
+          color: variables.$muted;
         }
       }
       &:hover {
-        background-color: $secondary-rgba;
+        background-color: variables.$secondary-rgba;
       }
     }
     tr.email-unread {
       td {
         font-weight: 600;
-        color: $dark;
+        color: variables.$dark;
         a {
-          color: $dark;
+          color: variables.$dark;
         }
       }
     }
@@ -75,10 +77,10 @@
        text-align: right;
      }
      .open-email-head ul li a i {
-       color: $muted;
+       color: variables.$muted;
      }
      .open-email-head ul li a:hover i {
-       color: $primary;
+       color: variables.$primary;
      }
     .open-email-head {
       ul {
@@ -86,11 +88,11 @@
         li {
           a {
             i {
-              color: $muted;
+              color: variables.$muted;
             }
             &:hover {
               i {
-                color: $primary;
+                color: variables.$primary;
               }
             }
           }

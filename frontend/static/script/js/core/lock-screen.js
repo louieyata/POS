@@ -414,6 +414,7 @@
      */
     function uncover() {
         if (typeof window.__posnicUncover === 'function') window.__posnicUncover();
+        PosnicPro.syncCustomerDisplay?.();
     }
 
     /*
@@ -439,6 +440,7 @@
             build();
             state.open = true;
             state.mode = 'unlock';
+            PosnicPro.syncCustomerDisplay?.();
             state.entered = '';
             document.getElementById('lock_password').textContent = 'Use password instead';
             /*

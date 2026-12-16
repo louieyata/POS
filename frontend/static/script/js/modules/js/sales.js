@@ -23,8 +23,10 @@ PosnicPro.sales = {
         }
         return PosnicPro.sales._orderRequestId;
     },
-    resetOrderRequest: function () {
-        PosnicPro.sales._orderRequestId = null;
+    resetOrderRequest: function (requestId) {
+        if (requestId === undefined || PosnicPro.sales._orderRequestId === requestId) {
+            PosnicPro.sales._orderRequestId = null;
+        }
     },
     submissionJournal: function () {
         return window.PosnicOrderJournal.create(window.localStorage, function () {
@@ -1076,10 +1078,14 @@ PosnicPro.sales = {
         if (ph || em) { seller += '<div class="q-muted">' + esc(ph) + (ph && em ? ' &middot; ' : '') + esc(em) + '</div>'; }
         if (gst) { seller += '<div class="q-muted">' + taxLabel + ': ' + esc(gst) + '</div>'; }
         seller += '</div>';
+        var staff = real(d.receipt_staff_name) || real(d.created_by) || real(d.origin?.actor_name) || real(d.user_name);
+        var approvedBy = real(d.receipt_approved_by);
         var title = '<div class="q-title-block">'
             + '<div class="q-doc-title">' + (PosnicPro.local.get('gst_action') === 'enable' ? PosnicPro.i18n.t('lang_tax_invoice', 'TAX INVOICE') : PosnicPro.i18n.t('lang_sales_receipt', 'SALES RECEIPT')) + '</div>'
             + '<div class="q-num">' + esc(d.sales_id) + '</div>'
             + '<div class="q-muted">Date: ' + esc(d.string_date ? String(d.string_date).slice(0, 10) : (d.date ? String(d.date).slice(0, 10) : '-')) + '</div>'
+            + (staff ? '<div class="q-muted"><lang class="lang_staff">Staff</lang>: ' + esc(staff) + '</div>' : '')
+            + (approvedBy ? '<div class="q-muted"><lang class="lang_approved_by">Approved by</lang>: ' + esc(approvedBy) + '</div>' : '')
             + '<div class="q-status" data-status="' + (cancelled ? 'cancelled' : /return/i.test(proc) ? 'returned' : unpaid ? 'unpaid' : 'paid') + '">' + esc(stamp) + '</div>'
             + '</div>';
         var billto = '<div class="q-billto"><div class="q-label"><lang class="lang_bill_to_2">Bill To</lang></div>'
@@ -1127,10 +1133,17 @@ PosnicPro.sales = {
             + '<tr class="q-grand"><th colspan="4" class="text-right"><lang class="lang_total">TOTAL</lang></th>'
             + '<th class="text-right">' + money(d.sales_total) + '</th></tr>'
             + '</tfoot></table></div>';
+        var paymentRows = PosnicSalePayments.rows(d);
+        if (Number.isFinite(d.receipt_cash?.tendered) && Number.isFinite(d.receipt_cash?.change)) {
+            paymentRows.push(
+                { method: PosnicPro.i18n.t('lang_rd_cash_tendered', 'Cash tendered'), amount: d.receipt_cash.tendered },
+                { method: PosnicPro.i18n.t('lang_change', 'Change'), amount: d.receipt_cash.change }
+            );
+        }
         var footer = '<div class="q-footer">';
         footer += '<div class="q-block"><div class="q-label"><lang class="lang_payment_2">Payment</lang></div>'
-            + (PosnicSalePayments.rows(d).length
-                ? '<table class="sale-payment-breakdown" style="width:auto;font-size:14px"><tbody>' + PosnicSalePayments.rows(d).map(function (row) {
+            + (paymentRows.length
+                ? '<table class="sale-payment-breakdown" style="width:auto;font-size:14px"><tbody>' + paymentRows.map(function (row) {
                     return '<tr><td style="padding:4px 20px 4px 0">' + esc(row.method) + '</td><td style="text-align:right;white-space:nowrap;font-weight:600">' + money(row.amount) + '</td></tr>';
                 }).join('') + '</tbody></table>'
                 : '<div>' + esc(d.payment_mode || '-') + '</div>')
@@ -2030,6 +2043,7 @@ PosnicPro.sales = {
         PosnicPro.sales.customerViewDisplay();
     },
     openTenderModel: function (methodsReady) {
+        if (!PosnicPro.sales.paymentOnlyMode && !PosnicPro.sales.validateNewCustomerEmail()) return;
         if (!PosnicPro.sales.paymentOnlyMode && PosnicPro.sales.saleProcess !== 'KOT' && PosnicPro.saleExtensions?.dispatch('checkout')) return;
 
         // Load methods from this till's API each time. Startup may still be
@@ -2187,7 +2201,8 @@ PosnicPro.sales = {
             $('#tendered_payment_method').text(PosnicPro.i18n.t('lang_cash_title', 'Cash'));
         }
         $(".infobar-settings-sidebar-overlay").css({ "background": "rgba(0,0,0,0.4)", "position": "fixed" });
-        $("#infobar-settings-sidebar-tender-details").addClass("sidebarview");
+        $("#infobar-settings-sidebar-tender-details")
+            .attr("data-opened-on-route", window.location.hash).addClass("sidebarview");
         $('#tenderpage').show();
         if (PosnicPro.sales.SaleAction === 'return') {
             $('.cancel-save-hide-show').hide();
@@ -3423,6 +3438,13 @@ PosnicPro.sales = {
 
         return paymentObj;
     },
+    cashTenderedForReceipt: function (paymentMode) {
+        var $amount = $('#tendered_amount:visible:enabled');
+        if ($amount.length && /^cash$/i.test(String(paymentMode || '').trim())) {
+            var amount = Number($amount.val());
+            if (Number.isFinite(amount) && amount > 0) return amount;
+        }
+    },
 
     /*
      * THE ONE NUMBER A PAYMENT IS MEASURED AGAINST.
@@ -4305,6 +4327,7 @@ PosnicPro.sales.guardDiscountApproval = function (params, proceed, checkedPendin
 PosnicPro.sales.addSale = {
     /*Save Sales Order*/
     cartOrderSubmit: function (payment) {
+        if (!PosnicPro.sales.paymentOnlyMode && !PosnicPro.sales.validateNewCustomerEmail()) return false;
         if (!PosnicPro.sales.paymentOnlyMode && PosnicPro.sales.saleProcess !== 'KOT' && PosnicPro.saleExtensions?.dispatch('submit')) return false;
         // // ✅ Prevent duplicate submissions
         // if (PosnicPro.sales.submissionInProgress || $("#save_btn").prop('disabled') || $("#save_submit").hasClass('disabled')) {
@@ -4334,7 +4357,6 @@ PosnicPro.sales.addSale = {
         var partial_check = (partial_check_value === 'true' || partial_check_value === 'Partial') ? 'true' : 'false';
         var partial = $('#Partial_amount').val();
         let payments = PosnicPro.sales.getPaymentObject();
-        var cashTendered = $('#unpaid_payment_toggle').is(':checked') && Number(payments.Cash) > 0;
         
         // Final validation: Check if multipayment total exceeds Pay amount
         if (PosnicPro.local.get('enable_multi_payment') === 'enable') {
@@ -4477,6 +4499,12 @@ PosnicPro.sales.addSale = {
             } else {
                 payment_mode_val = $('.payment_mode').val();
             }
+            var cashTendered = $('#unpaid_payment_toggle').is(':checked') && (
+                Object.entries(payments).some(function ([mode, amount]) {
+                    return mode.trim().toLowerCase() === 'cash' && Number(amount) > 0;
+                }) || (!modes && PosnicPro.local.get('enable_multi_payment') !== 'enable' &&
+                    String(payment_mode_val).trim().toLowerCase() === 'cash' && Number(partial) > 0)
+            );
             let register_id = PosnicPro.sales.saleRegisterId();
             var isKotNewSale = (PosnicPro.sales.saleProcess === 'KOT');
             var newSaleTableNumber = '';
@@ -4557,7 +4585,8 @@ PosnicPro.sales.addSale = {
                     person_count: newSalePersonCount,
                     sale_process: PosnicPro.sales.saleProcess,
                     dine_type: newSaleDineType,
-                    denomination_values: denominationData
+                    denomination_values: denominationData,
+                    cash_tendered: PosnicPro.sales.cashTenderedForReceipt?.(payment_mode_val)
                 })
             };
             PosnicPro.sales.guardDiscountApproval(params, function () {
@@ -4648,11 +4677,12 @@ PosnicPro.sales.addSale = {
                     var askPrint = PosnicPro.askposnic && PosnicPro.askposnic.checkout && PosnicPro.askposnic.checkout.print === true;
                     if (PosnicPro.askposnic) PosnicPro.askposnic.checkout = null;
                     $('#ask_checkout_payment').remove();
-                    if (PosnicPro.sales.saleProcess !== 'KOT' && !response.data.duplicate) {
-                        if (PosnicPro.sales.parkedMenu.printEnabled(response.data.print) || askPrint) {
-                            PosnicPro.sales.view.printSale(response.data.sales_id, 'sale', false, null, { openDrawer: cashTendered });
-                        } else if (cashTendered && PosnicPro.receiptDesigner) {
+                    if (!isKotNewSale && !response.data.duplicate) {
+                        if (cashTendered && PosnicPro.receiptDesigner) {
                             void PosnicPro.receiptDesigner.openSaleDrawer();
+                        }
+                        if (PosnicPro.sales.parkedMenu.printEnabled(response.data.print) || askPrint) {
+                            PosnicPro.sales.view.printSale(response.data.sales_id, 'sale');
                         }
                     }
                     if (isKotNewSale && PosnicPro.kotPrint) PosnicPro.kotPrint.afterSave(response.data.sales_id);
@@ -4710,7 +4740,7 @@ PosnicPro.sales.addSale = {
                 }
                 try {
                     if (PosnicPro.sales.submissionJournal().reject(savedSubmission, response)) {
-                        PosnicPro.sales.resetOrderRequest();
+                        PosnicPro.sales.resetOrderRequest(savedSubmission.id);
                         if (PosnicPro.orderRecovery) PosnicPro.orderRecovery.refresh();
                     }
                 } catch (error) { console.warn('Order rejection remains pending:', error.message); }
@@ -5236,7 +5266,8 @@ PosnicPro.sales.editSale = {
                 person_count: editPersonCount,
                 dine_type: editDineType,
                 was_kot_proceeded: wasKotProceeded,
-                denomination_values: denominationDataEdit
+                denomination_values: denominationDataEdit,
+                cash_tendered: PosnicPro.sales.cashTenderedForReceipt?.(payment_mode_val)
             };
 
             var paramsEdit = {
@@ -7303,8 +7334,10 @@ PosnicPro.sales.calculation = {
     },
     salesTableRowCart: function () {
         $('#RoundOff').html('');
+        var displayItemOrder = [];
         PosnicPro.sales.addLineTable = $('#sales_new_items_table tbody tr').map(function () {
             let itemid = $(this).find(':nth-child(9)').text();
+            if (itemid) displayItemOrder.push(itemid);
             $('#sales_new_total_amount').val($('#addSalesLineTotal_' + itemid).text());
             $("#sales_total_company_price").val($('#addSalesLineItemCompanyPrice_' + itemid).text());
             var canonicalLine = null;
@@ -7380,6 +7413,7 @@ PosnicPro.sales.calculation = {
             tenderData.extra_discount = extraDiscAmount.toFixed(2);
             tenderData.grand_total = grandTotal.toFixed(2);
         }
+        tenderData.itemOrder = displayItemOrder;
         tenderRecord.push(tenderData);
         db.customerDisplay.put({ id: '3', 'clear': 'yes', 'get': 'no', tender: tenderRecord });
         /*indian gst calculation */
@@ -12461,7 +12495,6 @@ PosnicPro.sales.refreshCustomerAccount = function () {
     }, failed);
 };
 PosnicPro.sales.applyCustomerPick = function (data) {
-    var customerRecord = [];
     PosnicPro.local.set('customerName', data.name);
     PosnicPro.local.set('customerPhone', data.phone);
     PosnicPro.local.set('customerEmail', data.email);
@@ -12489,8 +12522,6 @@ PosnicPro.sales.applyCustomerPick = function (data) {
             }
         }, function () { /* no category, no list */ });
     }
-    customerRecord.push({ name: data.name, phone: data.phone, email: data.email, address: data.address });
-    db.customerDisplay.put({ id: '1', clear: 'no', 'get': 'no', customer: customerRecord });
     PosnicPro.sales.calculation.salesTableRowCart();
     if (PosnicPro.loyalty) PosnicPro.loyalty.tillShow(data.id);
     if (PosnicPro.sales.updateCustomerChip) PosnicPro.sales.updateCustomerChip();
@@ -12963,6 +12994,15 @@ PosnicPro.sales.updateCustomerChip = function () {
     var id = ($('#sales_new_customer_id').val() || '').trim();
     var name = ($('#sales_new_customer_name').val() || '').trim();
     var phone = ($('#sales_new_customer_phone').val() || '').trim();
+    db.customerDisplay.put({
+        id: '1', clear: 'no', get: 'no',
+        customer: [{
+            name: name,
+            phone: phone,
+            email: $('#sales_new_customer_email').val() || '',
+            address: $('#sales_new_customer_address').val() || ''
+        }]
+    });
     var $icon = $btn.children('i.feather');
     // The branch's own Walk-in record is a real customer with a real id, so
     // reading the chip off the id alone showed its record name where the
@@ -13073,7 +13113,15 @@ PosnicPro.sales.setCustomerPopup = function (open, returnFocus) {
 $('.toggle-user-input').click(function () {
     PosnicPro.sales.setCustomerPopup($('#sales_customer_btn').attr('aria-expanded') !== 'true');
 });
+PosnicPro.sales.validateNewCustomerEmail = function () {
+    var email = document.getElementById('sales_new_customer_email');
+    if (!email || $('#sales_new_customer_id').val() || !$.trim($('#sales_new_customer_name').val()) ||
+        email.checkValidity()) return true;
+    PosnicPro.sales.setCustomerPopup(true);
+    return email.reportValidity();
+};
 $(document).on('click', '#sales_customer_done', function () {
+    if (!PosnicPro.sales.validateNewCustomerEmail()) return;
     PosnicPro.sales.updateCustomerChip();
     PosnicPro.sales.setCustomerPopup(false, true);
 });
@@ -14275,7 +14323,17 @@ $(function () {
             observer.observe(element);
         });
     }
-    window.addEventListener('hashchange', sizeRegister);
+    window.addEventListener('hashchange', function () {
+        var tender = $('#infobar-settings-sidebar-tender-details.sidebarview');
+        var openedOn = tender.attr('data-opened-on-route');
+        if (openedOn && openedOn !== window.location.hash) {
+            tender.removeClass('sidebarview sidebarshow').removeAttr('data-opened-on-route');
+            if (!$('.infobar-settings-sidebar.sidebarview, .infobar-settings-sidebar.sidebarshow').length) {
+                $('.infobar-settings-sidebar-overlay').css({ background: 'transparent', position: 'initial' });
+            }
+        }
+        sizeRegister();
+    });
     window.addEventListener('resize', sizeRegister);
     sale.addEventListener('animationend', function (event) {
         if (event.target === sale) sizeRegister();

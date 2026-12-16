@@ -191,7 +191,7 @@ PosnicPro.inventorycounts.openMobile = function (id) {
         if (r.state === 'prepared' || r.state === 'applying') $('<button class="btn btn-primary mobile-inventory-confirm">').text(r.approvalRequired ? PosnicPro.i18n.t('lang_approve_stock_changes', 'Approve stock changes') : PosnicPro.i18n.t('lang_confirm_stock_changes', 'Confirm stock changes')).attr('data-id', id).appendTo(root);
         root.trigger('focus');
         if (r.state === 'conflict') {
-            $('<p role="status">').text('Stock changed after this count was prepared. Recount the unresolved items using current stock, or cancel the remaining changes. Already applied rows will not be reversed.').appendTo(root);
+            $('<p role="status">').text('Some rows could not be applied. A change to the item or its stock can block a count. If you save a recount, return to this entry and cancel its remaining changes to close it. Applied rows stay applied.').appendTo(root);
             if (r.canRecount) $('<button class="btn btn-primary mr-2 mobile-inventory-recount">').text(PosnicPro.i18n.t('lang_recount_unresolved_items', 'Recount unresolved items')).on('click', function () { self.closePopup(); self.startAudit({ itemIds:r.lines.filter(function(l){return !(r.applied || []).includes(l.itemId);}).map(function(l){return l.itemId;}) }); }).appendTo(root);
             if (r.canCancel) $('<button class="btn btn-outline-danger mobile-inventory-cancel">').attr('data-id',id).text(PosnicPro.i18n.t('lang_cancel_remaining_changes', 'Cancel remaining changes')).appendTo(root);
             if (!r.canCancel && !r.canRecount) $('<p>').text(PosnicPro.i18n.t('lang_ask_a_user_with_stock_write_access_to_this', 'Ask a user with stock write access to this branch to resolve this entry.')).appendTo(root);
@@ -316,7 +316,7 @@ $(document).on('click', '.mobile-inventory-close', function () {
             branches = await api({ url: 'items/priceSheet', method: 'POST', data: JSON.stringify({ action: 'branches' }) }); check();
             branches.forEach(function (b) { $('#audit_branch').append($('<option>').val(b.id).text(b.name)); }); $('#audit_branch').val(branch).parent().toggleClass('d-none', branches.length < 2).toggleClass('d-flex', branches.length > 1);
             await load();
-            if (recountIds) $('#audit_status').text('Unresolved items only. Stock refreshed; enter the actual count again. Previous quantities have not been copied. The old entry remains in history.');
+            if (recountIds) $('#audit_status').text('Enter fresh counts for the unresolved items. After saving the recount, return to the original entry and cancel its remaining changes.');
         } catch (e) { fail(e); }
     };
     $(document).on('input', '.audit-new,.audit-reason', function () {
@@ -362,13 +362,13 @@ $(document).on('click', '.mobile-inventory-close', function () {
                 var previousPage=auditPage;
                 try{await load();auditPage=previousPage;render();}catch(e){fail(e);}
             });
-        }else $('<p class="text-muted">').text(PosnicPro.i18n.t('lang_check_the_quantities_below_then_confirm_to', 'Check the quantities below, then confirm to update stock.')).appendTo(panel);
-        var table = $('<table class="table"><thead><tr><th><lang class="lang_product">Product</lang></th><th><lang class="lang_current">Current</lang></th><th><lang class="lang_addvariant_title">New</lang></th><th><lang class="lang_stock_adjust_reason">Reason</lang></th><th><lang class="lang_userstatus">Status</lang></th></tr></thead><tbody></tbody></table>').appendTo($('<div class="table-responsive">').appendTo(panel));
+        }else if (['prepared','applying'].includes(r.state)) $('<p class="text-muted">').text(PosnicPro.i18n.t('lang_check_the_quantities_below_then_confirm_to', 'Check the quantities below, then confirm to update stock.')).appendTo(panel);
+        var table = $('<table class="table"><thead><tr><th><lang class="lang_product">Product</lang></th><th><lang class="lang_expected">Expected</lang></th><th><lang class="lang_counted">Counted</lang></th><th><lang class="lang_stock_adjust_reason">Reason</lang></th><th><lang class="lang_userstatus">Status</lang></th></tr></thead><tbody></tbody></table>').appendTo($('<div class="table-responsive">').appendTo(panel));
         r.lines.forEach(function (l) { var tr = $('<tr>').appendTo(table.find('tbody')); [l.name,l.expected / 1000,l.quantity / 1000,l.reason,r.applied.includes(l.itemId) ? 'Applied' : r.state].forEach(function (v) { $('<td>').text(v).appendTo(tr); }); });
         if (['prepared','applying'].includes(r.state)) panel.append($('<button id="audit_confirm" class="btn btn-primary">').text(r.approvalRequired ? PosnicPro.i18n.t('lang_approve_adjustments', 'Approve adjustments') : PosnicPro.i18n.t('lang_confirm_adjustments', 'Confirm adjustments')));
         panel.append(' ').append($('<button id="audit_report" class="btn btn-outline-primary">').text(PosnicPro.i18n.t('lang_download_results', 'Download results')));
         if (r.state === 'conflict') {
-            panel.append($('<p role="alert">').text('Stock changed after counting. Recount unresolved items or cancel remaining changes. Already applied rows remain applied.'));
+            panel.append($('<p role="alert">').text('Some rows could not be applied. A change to the item or its stock can block a count. If you save a recount, return to the original entry and cancel its remaining changes to close it. Applied rows stay applied.'));
             $('<button class="btn btn-primary mr-2">').text(PosnicPro.i18n.t('lang_recount_unresolved_items', 'Recount unresolved items')).on('click',async function(){
                 p.closePopup();recountIds=r.lines.filter(function(l){return !r.applied.includes(l.itemId);}).map(function(l){return l.itemId;});
                 $('#audit_file').val(''); try {check();await load();$('#audit_status').text(PosnicPro.i18n.t('lang_stock_refreshed_enter_actual_counts_for_th', 'Stock refreshed. Enter actual counts for the unresolved items.'));}catch(e){fail(e);}
@@ -401,7 +401,9 @@ $(document).on('click', '.mobile-inventory-close', function () {
                 if (!lines.length || lines.length > 200) throw new Error('Review between 1 and 200 changes at a time.');
                 result = await api({ url: scope('inventory-counts/audit'), method: 'POST', data: JSON.stringify({ id: operationId, mode: 'count', reason: 'Stock adjustment', lines: lines }) });
             }
-            check(); if (selected !== branch) return; review(result); if(result.state!=='complete')$('#audit_status').text(PosnicPro.i18n.t('lang_prepared_for_review_stock_has_not_changed', 'Prepared for review. Stock has not changed.'));
+            check(); if (selected !== branch) return; review(result);
+            if(result.state==='prepared')$('#audit_status').text(PosnicPro.i18n.t('lang_prepared_for_review_stock_has_not_changed', 'Prepared for review. Stock has not changed.'));
+            else if(result.state!=='complete')$('#audit_status').text(PosnicPro.i18n.t('lang_review_the_row_status_before_retrying', 'Review the row status before retrying.'));
         } catch (e) { fail(e); } finally { button.prop('disabled', false); }
     });
     $(document).on('click', '#audit_confirm', async function () {

@@ -26,6 +26,23 @@
                                      box... move expected date next to supplier") - the
                                      picker opens right here, above the lines it feeds. -->
                                 <div class="p-form-top receving-return-hide">
+                                    <div class="form-group" id="receiving_purchase_type_row">
+                                        <label for="receiving_purchase_type" data-t="lang_purchase_type">Purchase type</label>
+                                        <select class="form-control custom-select" id="receiving_purchase_type">
+                                            <option value="supplier" data-t="lang_supplier_purchase">Supplier purchase</option>
+                                            <option value="walk_in" data-t="lang_walk_in_purchase">Walk-in purchase</option>
+                                        </select>
+                                    </div>
+                                    <div class="form-row d-none" id="receiving_walk_in_fields">
+                                        <div class="form-group col-sm-6">
+                                            <label for="receiving_store_name" data-t="lang_walk_in_store_name">Store name (optional)</label>
+                                            <input class="form-control" id="receiving_store_name" maxlength="120">
+                                        </div>
+                                        <div class="form-group col-sm-6">
+                                            <label for="receiving_receipt_number" data-t="lang_walk_in_receipt_number">Receipt number (optional)</label>
+                                            <input class="form-control" id="receiving_receipt_number" maxlength="80">
+                                        </div>
+                                    </div>
                                     <div class="row">
                                         <div class="form-group col-lg-8 col-xl-8 clear-supplier-error mb-0">
                                             <label class="form-control-placeholder" for="receiving_add_supplier_name">
@@ -83,7 +100,7 @@
                                         </div>
                                         <!-- Loyverse study L2: fill the order from the chosen
                                              supplier instead of typing every line. -->
-                                        <small class="text-muted d-block mt-1" id="receiving_autofill_row">
+                                        <small class="text-muted mt-1" id="receiving_autofill_row">
                                             <lang class="lang_autofill_hint">Fill from supplier:</lang>
                                             <a href="javascript:void(0)" onclick="PosnicPro.receivings.autofillFromSupplier(false);">
                                                 <lang class="lang_autofill_all">all items</lang>

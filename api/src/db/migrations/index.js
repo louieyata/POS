@@ -36,4 +36,9 @@ module.exports = [
         require('../../services/search-providers').providers.filter((p) => p.route === 'users')
       ),
   },
+  {
+    id: '005-starter-units',
+    description: 'Backfill missing starter stock units for existing branches',
+    up: require('./starter-units'),
+  },
 ];

@@ -4639,6 +4639,24 @@
                                 </div>
                             </div>
                         </section>
+                        <section class="tab-pane fade" id="v-pills-customer-display" role="tabpanel"
+                            aria-labelledby="manage_sec_customer-display">
+                            <div class="card"><div class="card-body">
+                                <h4><lang class="lang_customer_display_settings">Customer Display Settings</lang></h4>
+                                <p><lang class="lang_customer_display_monitor_help">Open Customer Display on the selected monitor after sign-in. This setting applies to this till.</lang></p>
+                                <form id="customer_display_form">
+                                    <fieldset disabled>
+                                        <div class="form-group">
+                                            <label for="customer_display_monitor"><lang class="lang_customer_display_monitor">Customer-facing monitor</lang></label>
+                                            <select id="customer_display_monitor" class="form-control" data-search-aliases="auto-open customer display|assign customer monitor"></select>
+                                        </div>
+                                        <button type="submit" class="btn btn-primary"><lang class="lang_save_title">Save</lang></button>
+                                        <button type="button" id="customer_display_identify" class="btn btn-outline-secondary"><lang class="lang_customer_display_identify">Identify monitors</lang></button>
+                                    </fieldset>
+                                </form>
+                                <p class="mt-3 mb-0" id="customer_display_status" role="status"></p>
+                            </div></div>
+                        </section>
                         <div class="tab-pane fade show active" id="v-pills-general" role="tabpanel"
                             aria-labelledby="v-pills-general-tab">
                                                         <form class="form-validate" method="post" name="tax_discount_add" id="tax_discount_add">
@@ -5631,7 +5649,7 @@
                                             <div class="tab-pane fade" id="core-tab-print" role="tabpanel">
                                                 <ul class="nav nav-tabs print-settings-tabs mb-3" role="tablist" aria-label="Print settings" data-t-aria-label="lang_print_settings">
                                                     <li class="nav-item"><a class="nav-link active" id="print-printers-tab" data-toggle="tab" href="#print-printers" role="tab" aria-controls="print-printers" aria-selected="true"><i class="feather icon-printer mr-2" aria-hidden="true"></i><lang class="lang_printer_settings">Printer Settings</lang></a></li>
-                                                    <li class="nav-item"><a class="nav-link" id="print-design-tab" data-toggle="tab" href="#print-design" role="tab" aria-controls="print-design" aria-selected="false"><i class="feather icon-layout mr-2" aria-hidden="true"></i><lang class="lang_receipt_design">Receipt Design</lang></a></li>
+                                                    <li class="nav-item"><a class="nav-link" id="print-design-tab" data-toggle="tab" href="#print-design" role="tab" aria-controls="print-design" aria-selected="false" data-search-aliases="cash tendered|cash received|change on receipt|staff on receipt|cashier on receipt|approved by on receipt"><i class="feather icon-layout mr-2" aria-hidden="true"></i><lang class="lang_receipt_design">Receipt Design</lang></a></li>
                                                 </ul>
                                                 <div class="tab-content">
                                                     <div class="tab-pane fade show active" id="print-printers" role="tabpanel" aria-labelledby="print-printers-tab">

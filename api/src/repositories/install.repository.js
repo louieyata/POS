@@ -2,6 +2,7 @@
 const BaseModel = require('../models/base.model');
 require('mongodb');
 const { CLEANUP_COLLECTIONS } = require('../constants/install.constants');
+const { seedStarterUnits } = require('../helpers/starter-units');
 
 /**
  * Install Repository
@@ -168,6 +169,10 @@ class InstallRepository extends BaseModel {
     const unitCollection = await this.getCollection('unit');
     const result = await unitCollection.insertOne(unitData);
     return result.insertedId;
+  }
+
+  async seedStarterUnits(metadata) {
+    return seedStarterUnits(await this.getCollection('unit'), metadata);
   }
 
   /**

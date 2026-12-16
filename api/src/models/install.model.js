@@ -1,6 +1,7 @@
 // src/models/install_model.js
 const { ObjectId } = require('mongodb');
 const BaseModel = require('./base.model');
+const { seedStarterUnits } = require('../helpers/starter-units');
 const bcrypt = require('bcryptjs');
 const fs = require('fs');
 const path = require('path');
@@ -418,13 +419,11 @@ class InstallModel extends BaseModel {
         }
       );
 
-      // Create default unit
+      // Seed the stock units and keep Quantity as the default.
       const unitCollection = await this.getCollection('unit');
-      const unitInsertResult = await unitCollection.insertOne({
+      const unitId = await seedStarterUnits(unitCollection, {
         branch_id: branchId,
         branch_name: data.register_companyname.trim(),
-        name: 'Quantity',
-        value: 'qty',
         created_date: now,
         created_by: data.register_username,
         created_by_id: userId,
@@ -448,7 +447,7 @@ class InstallModel extends BaseModel {
           supplierName: 'General Supplier',
           taxId: insertTaxResult ? insertTaxResult.insertedId : null,
           taxData: insertTaxData,
-          unitId: unitInsertResult.insertedId,
+          unitId,
         });
       } else {
         // Insert single category and item
@@ -464,7 +463,7 @@ class InstallModel extends BaseModel {
           supplierName: 'General Supplier',
           taxId: insertTaxResult ? insertTaxResult.insertedId : null,
           taxData: insertTaxData,
-          unitId: unitInsertResult.insertedId,
+          unitId,
         });
       }
 

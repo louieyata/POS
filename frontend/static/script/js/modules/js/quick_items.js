@@ -290,6 +290,46 @@
      * ------------------------------------------------------------------ */
 
     var COLUMNS = ['name', 'selling_price', 'company_price', 'quantity', 'barcode', 'category'];
+    // Keep the existing spreadsheet paste order for the text and number cells.
+    var stockUnits = [];
+    var stockUnitsBranch;
+
+    function populateStockUnits($select) {
+        var previous = $select.val();
+        var quantity = stockUnits.find(function (unit) { return unit.unit_value === 'qty'; });
+        $select.empty().append($('<option>').val('').attr('data-unit-code', 'qty')
+            .attr('data-unit-id', quantity ? quantity.unit_id : '')
+            .text(PosnicPro.i18n.t('lang_quantity', 'Quantity') + ' (qty)'));
+        stockUnits.forEach(function (unit) {
+            if (unit.unit_value === 'qty') return;
+            $select.append($('<option>').val(unit.unit_id)
+                .attr('data-unit-code', unit.unit_value).attr('data-unit-id', unit.unit_id)
+                .text(unit.unit_name + ' (' + unit.unit_value + ')'));
+        });
+        $select.val(previous);
+        if ($select.val() === null) $select.val('');
+    }
+
+    function refreshStockUnits() {
+        var branch = PosnicPro.local.get('branch_id_set');
+        var $selects = $('#bulk_rows .bulk-stock-unit:not(:disabled)');
+        if (branch !== stockUnitsBranch) {
+            stockUnitsBranch = branch;
+            stockUnits = [];
+            $selects.each(function () { populateStockUnits($(this)); });
+        }
+        function loadFailed() {
+            if (branch !== PosnicPro.local.get('branch_id_set')) return;
+            PosnicPro.bulkitems.status('error', PosnicPro.i18n.t(
+                'lang_could_not_load_units_try_again', 'Could not load units - try again.'));
+        }
+        PosnicPro.get({ url: 'setting/getUnitAll' }, function (response) {
+            if (branch !== PosnicPro.local.get('branch_id_set')) return;
+            if (response?.type !== 'success') return loadFailed();
+            stockUnits = response.data || [];
+            $('#bulk_rows .bulk-stock-unit:not(:disabled)').each(function () { populateStockUnits($(this)); });
+        }, loadFailed);
+    }
 
     function loadCategories(onSuccess, onFailure) {
         var branch = PosnicPro.local.get('branch_id_set');
@@ -301,6 +341,7 @@
 
     var categorySuggestions = [];
     var categoryField;
+    var newCategoryField;
     var categoryNotice = '';
     var categoryQuery = '';
 
@@ -326,6 +367,10 @@
         });
         menu.append(startsWithQuery, containsQuery);
         if (!menu.children().length) menu.append($('<div role="status">').text(categoryNotice));
+        if (canCreateCategory()) {
+            menu.prepend($('<button type="button" class="bulk-category-option bulk-category-create">')
+                .text(PosnicPro.i18n.t('lang_new_category', 'New category')));
+        }
 
         var anchor = categoryField.closest('.bulk-category-field')[0].getBoundingClientRect();
         var width = Math.max(0, Math.min(384, window.innerWidth - 16));
@@ -345,6 +390,23 @@
         categoryQuery = query.trim().toLowerCase();
         categoryField.closest('.bulk-category-field').find('button').attr('aria-expanded', 'true');
         renderCategoryPicker();
+    }
+
+    function canCreateCategory() {
+        return PosnicPro.aclLoaded?.() && PosnicPro.checkAccess('category', 'write');
+    }
+
+    function refreshCategoryPicker() {
+        loadCategories(function (categories) {
+            categorySuggestions = categories.map(function (category) {
+                return { name: category.name, searchName: category.name.toLowerCase() };
+            });
+            categoryNotice = PosnicPro.i18n.t('lang_no_results', 'No results');
+            renderCategoryPicker();
+        }, function () {
+            categoryNotice = PosnicPro.i18n.t('lang_bulk_category_picker_failed', 'Could not load categories.');
+            renderCategoryPicker();
+        });
     }
 
     PosnicPro.bulkitems = {
@@ -372,16 +434,9 @@
             categorySuggestions = [];
             categoryNotice = PosnicPro.i18n.t('lang_loading', 'Loading…');
             closeCategoryPicker();
-            loadCategories(function (categories) {
-                categorySuggestions = categories.map(function (category) {
-                    return { name: category.name, searchName: category.name.toLowerCase() };
-                });
-                categoryNotice = PosnicPro.i18n.t('lang_no_results', 'No results');
-                renderCategoryPicker();
-            }, function () {
-                categoryNotice = PosnicPro.i18n.t('lang_bulk_category_picker_failed', 'Could not load categories.');
-                renderCategoryPicker();
-            });
+            newCategoryField = null;
+            refreshCategoryPicker();
+            refreshStockUnits();
             if (!$('#bulk_rows tr').length) PosnicPro.bulkitems.addRows(8);
             $('#bulk_rows tr:first input:first').focus();
         },
@@ -397,7 +452,7 @@
                 var r = start + i;
                 var hidden = PosnicPro.bulkitems.extraShown ? '' : ' style="display:none;"';
                 html += '<tr data-row="' + r + '">'
-                    + '<td class="text-muted">' + (r + 1) + '</td>'
+                    + '<td class="text-muted bulk-row-number">' + (r + 1) + '</td>'
                     + '<td><input type="text" class="form-control form-control-sm bulk-cell"'
                     + ' data-col="name" maxlength="100"></td>'
                     + '<td><input type="number" step="0.01" min="0" class="form-control form-control-sm bulk-cell"'
@@ -406,6 +461,8 @@
                     + ' class="form-control form-control-sm bulk-cell" data-col="company_price"></td>'
                     + '<td class="bulk-extra"' + hidden + '><input type="number" step="0.001" min="0"'
                     + ' class="form-control form-control-sm bulk-cell" data-col="quantity"></td>'
+                    + '<td class="bulk-extra"' + hidden + '><select class="form-control form-control-sm bulk-stock-unit"'
+                    + ' aria-label="Stock Unit" data-t-aria-label="lang_bulk_stock_unit"></select></td>'
                     + '<td class="bulk-extra"' + hidden + '><input type="text"'
                     + ' class="form-control form-control-sm bulk-cell" data-col="barcode" maxlength="100"></td>'
                     + '<td class="bulk-extra"' + hidden + '><div class="input-group bulk-category-field">'
@@ -415,9 +472,15 @@
                     + ' aria-label="Choose category" aria-expanded="false" data-t-aria-label="lang_choose_category">'
                     + '<i class="feather icon-chevron-down" aria-hidden="true"></i></button></div></div></td>'
                     + '<td class="bulk-status text-muted" style="font-size:12px;"></td>'
+                    + '<td><button type="button" class="btn btn-sm btn-outline-danger bulk-remove-row"'
+                    + ($('#bulk_save').prop('disabled') ? ' disabled' : '')
+                    + ' aria-label="Remove this line" title="Remove this line" data-t-aria-label="lang_remove_this_line" data-t-title="lang_remove_this_line">'
+                    + '<i class="feather icon-trash-2" aria-hidden="true"></i></button></td>'
                     + '</tr>';
             }
-            $('#bulk_rows').append(html);
+            var $rows = $(html).appendTo('#bulk_rows');
+            $rows.find('.bulk-stock-unit').each(function () { populateStockUnits($(this)); });
+            PosnicPro.i18n.apply?.($('#bulk_rows')[0]);
             PosnicPro.bulkitems.bind();
         },
 
@@ -429,6 +492,21 @@
             $('#bulk_add_row').on('click', function () {
                 PosnicPro.bulkitems.addRows(1);
                 $('#bulk_rows tr:last [data-col="name"]').focus();
+            });
+            $('#bulk_rows').on('click', '.bulk-remove-row', function () {
+                if ($('#bulk_save').prop('disabled')) return;
+                var $row = $(this).closest('tr');
+                if ($row.data('saved')) return;
+                var index = $row.index();
+                closeCategoryPicker();
+                $row.remove();
+                if (!$('#bulk_rows tr').length) PosnicPro.bulkitems.addRows(1);
+                var $rows = $('#bulk_rows tr');
+                $rows.each(function (i) {
+                    this.dataset.row = i;
+                    $(this).find('.bulk-row-number').text(i + 1);
+                });
+                $rows.eq(Math.min(index, $rows.length - 1)).find('[data-col="name"]').focus();
             });
             var menu = $('#bulk_category_menu').appendTo(document.body);
             if (menu[0].showPopover) menu.attr('popover', 'manual').prop('hidden', false);
@@ -452,6 +530,14 @@
             menu.on('click', 'button', function () {
                 var field = categoryField;
                 closeCategoryPicker();
+                if ($(this).hasClass('bulk-category-create')) {
+                    if (!canCreateCategory()) return;
+                    newCategoryField = field;
+                    PosnicPro.categories.categoryClearForm();
+                    PosnicPro.categories.showAdd();
+                    $('#category_name').val(field.val().trim()).focus();
+                    return;
+                }
                 field.val(this.textContent).focus();
                 if (!field.closest('tr').next().length) PosnicPro.bulkitems.addRows(1);
             }).on('keydown', 'button', function (event) {
@@ -554,6 +640,9 @@
             $tr.find('.bulk-cell').each(function () {
                 f[$(this).data('col')] = $.trim($(this).val());
             });
+            var $unit = $tr.find('.bulk-stock-unit option:selected');
+            f.unit = $unit.attr('data-unit-code') || 'qty';
+            f.unit_id = $unit.attr('data-unit-id') || '';
             return f;
         },
 
@@ -566,6 +655,7 @@
          * succeed are locked so a second press cannot enter them twice.
          */
         saveAll: function () {
+            if ($('#bulk_save').prop('disabled')) return;
             var pending = [];
             $('#bulk_rows tr').each(function () {
                 var $tr = $(this);
@@ -579,20 +669,28 @@
                 return;
             }
 
-            $('#bulk_save').prop('disabled', true);
+            $('#bulk_save, #bulk_clear').prop('disabled', true);
+            closeCategoryPicker();
+            $('#bulk_rows .bulk-remove-row').prop('disabled', true);
             PosnicPro.bulkitems.status('info', 'Saving ' + pending.length + ' items...');
 
             var branch = PosnicPro.local.get('branch_id_set');
             var categoryIndex = new Map();
             var saved = 0, failed = 0;
+            function finish() {
+                $('#bulk_save, #bulk_clear').prop('disabled', false);
+                $('#bulk_rows tr').each(function () {
+                    $(this).find('.bulk-remove-row').prop('disabled', Boolean($(this).data('saved')));
+                });
+            }
             function next(i) {
                 if (branch !== PosnicPro.local.get('branch_id_set')) {
-                    $('#bulk_save').prop('disabled', false);
+                    finish();
                     PosnicPro.bulkitems.status('error', PosnicPro.i18n.t('lang_bulk_branch_changed', 'The branch changed during Bulk Add. Review the grid before saving again.'));
                     return;
                 }
                 if (i >= pending.length) {
-                    $('#bulk_save').prop('disabled', false);
+                    finish();
                     PosnicPro.bulkitems.status(failed ? 'error' : 'success',
                         saved + ' saved' + (failed ? ', ' + failed + ' need attention - see the Status column' : '') + '.');
                     return;
@@ -616,6 +714,8 @@
                     selling_price: parseFloat(row.fields.selling_price) || 0,
                     company_price: parseFloat(row.fields.company_price) || 0,
                     quantity: parseFloat(row.fields.quantity) || 0,
+                    unit: row.fields.unit,
+                    unit_id: row.fields.unit_id,
                     barcode: row.fields.barcode || '',
                     category_id: category ? category.id : '',
                     category_name: category ? category.name : '',
@@ -626,6 +726,7 @@
                         row.$tr.data('saved', true);
                         row.$tr.find('.bulk-cell').prop('readonly', true).css('background', '#f6f6f6');
                         row.$tr.find('.bulk-category-toggle').prop('disabled', true);
+                        row.$tr.find('.bulk-stock-unit').prop('disabled', true);
                         row.$tr.find('.bulk-status').text('saved').css('color', '#155724');
                     } else {
                         failed++;
@@ -646,20 +747,30 @@
                 });
                 next(0);
             }, function () {
-                $('#bulk_save').prop('disabled', false);
+                finish();
                 PosnicPro.bulkitems.status('error', PosnicPro.i18n.t('lang_bulk_category_load_failed', 'Could not load categories. Try Save all again.'));
             });
         },
 
+        categoryCreated: function (name) {
+            var field = newCategoryField;
+            newCategoryField = null;
+            refreshCategoryPicker();
+            if (field && field[0].isConnected && !field.prop('readonly')) {
+                field.val(name).trigger('input');
+                closeCategoryPicker();
+                field.focus();
+            }
+        },
+
         clear: function () {
-            // Only the rows that have not been written yet: clearing the grid
-            // must never suggest that saved items were undone.
-            $('#bulk_rows tr').each(function () {
-                if ($(this).data('saved')) return;
-                $(this).find('.bulk-cell').val('');
-                $(this).find('.bulk-status').text('');
-            });
-            PosnicPro.bulkitems.status('info', 'Unsaved rows cleared. Items already saved are untouched.');
+            if ($('#bulk_save').prop('disabled')) return;
+            closeCategoryPicker();
+            newCategoryField = null;
+            $('#bulk_rows').empty();
+            PosnicPro.bulkitems.addRows(8);
+            $('#bulk_rows tr:first input:first').focus();
+            PosnicPro.bulkitems.status('info', 'Grid cleared.');
         }
     };
 

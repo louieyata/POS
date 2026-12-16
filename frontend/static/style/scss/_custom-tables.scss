@@ -3,58 +3,61 @@
     : Custom - Tables css :
 -------------------------------
 */
+@use "sass:color";
+@use "custom-variables" as variables;
+
 .table {
     margin-bottom: 10px;
-    color: $table-color;
+    color: variables.$table-color;
     th {
         font-size: 14px;
         font-weight: 600;        
         text-transform: capitalize;        
-        border-top: 1px solid $border-color;
+        border-top: 1px solid variables.$border-color;
         padding: .70rem;
     } 
     td {
-        color: $muted;
+        color: variables.$muted;
         vertical-align: middle;
-        border-top: 1px solid $border-color;
+        border-top: 1px solid variables.$border-color;
         padding: .60rem;
     }
     thead {
         th {
             vertical-align: bottom;
-            border-bottom: 2px solid $border-color;
+            border-bottom: 2px solid variables.$border-color;
         }
     }
     .thead-light {
         th {
-            color: $black;
-            background-color: $light;
-            border-color: $border-color;
+            color: variables.$black;
+            background-color: variables.$light;
+            border-color: variables.$border-color;
         }
     }
     .thead-dark {
         th {
-            color: $white;
-            background-color: $dark;
-            border-color: $border-color;
+            color: variables.$white;
+            background-color: variables.$dark;
+            border-color: variables.$border-color;
         }
     }
 }
 .table-bordered {
-    border: 1px solid $border-color;
+    border: 1px solid variables.$border-color;
     th {
-        border: 1px solid $border-color;
+        border: 1px solid variables.$border-color;
     }
     td {
-        border: 1px solid $border-color;
+        border: 1px solid variables.$border-color;
     }
 }
 .table-hover {
     tbody {
         tr {
             &:hover {
-                color: $black;
-                background-color: $light;
+                color: variables.$black;
+                background-color: variables.$light;
             }
         }
     }
@@ -63,22 +66,22 @@
     tbody {
         tr {
             &:nth-of-type(odd) {
-                background-color: $light;
+                background-color: variables.$light;
             }
         }
     }
 }
 .thead-default {
     th {
-        background-color: $light;
+        background-color: variables.$light;
     }
 }
 .table-dark {
-    color: $white;
-    background-color: $dark;
+    color: variables.$white;
+    background-color: variables.$dark;
     td {
         border-color: rgba(255, 255, 255, 0.05);            
-        color: $muted;
+        color: variables.$muted;
     }
     th {
         border-color: rgba(255, 255, 255, 0.05);
@@ -91,7 +94,7 @@
     &.table-hover {
         tbody {
             tr:hover {
-                color: $white;
+                color: variables.$white;
                 background-color: rgba(255, 255, 255, 0.05);
             }
         }
@@ -114,80 +117,80 @@
     } 
 }
 .table-primary {
-    background-color: $primary-rgba;
+    background-color: variables.$primary-rgba;
     >td {
-        background-color: $primary-rgba;
-        color: $primary;
+        background-color: variables.$primary-rgba;
+        color: variables.$primary;
     }
     >th {
-        background-color: $primary-rgba;
-        color: $primary;        
+        background-color: variables.$primary-rgba;
+        color: variables.$primary;
     }
 }
 .table-secondary {
-    background-color: $secondary-rgba;
+    background-color: variables.$secondary-rgba;
     >td {
-        background-color: $secondary-rgba;
-        color: $secondary;
+        background-color: variables.$secondary-rgba;
+        color: variables.$secondary;
     }
     >th {
-        background-color: $secondary-rgba;
-        color: $secondary;
+        background-color: variables.$secondary-rgba;
+        color: variables.$secondary;
     }
 }
 .table-success {
-    background-color: $success-rgba;
+    background-color: variables.$success-rgba;
     >td {
-        background-color: $success-rgba;
-        color: $success;
+        background-color: variables.$success-rgba;
+        color: variables.$success;
     }
     >th {
-        background-color: $success-rgba;
-        color: $success;
+        background-color: variables.$success-rgba;
+        color: variables.$success;
     }
 }
 .table-danger {
-    background-color: $danger-rgba;
+    background-color: variables.$danger-rgba;
     >td {
-        background-color: $danger-rgba;
-        color: $danger;
+        background-color: variables.$danger-rgba;
+        color: variables.$danger;
     }
     >th {
-        background-color: $danger-rgba;
-        color: $danger;
+        background-color: variables.$danger-rgba;
+        color: variables.$danger;
     }
 }
 .table-warning {
-    background-color: $warning-rgba;
+    background-color: variables.$warning-rgba;
     >td {
-        background-color: $warning-rgba;
-        color: $warning;
+        background-color: variables.$warning-rgba;
+        color: variables.$warning;
     }
     >th {
-        background-color: $warning-rgba;
-        color: $warning;
+        background-color: variables.$warning-rgba;
+        color: variables.$warning;
     }
 }
 .table-info {
-    background-color: $info-rgba;
+    background-color: variables.$info-rgba;
     >td {
-        background-color: $info-rgba;
-        color: $info;
+        background-color: variables.$info-rgba;
+        color: variables.$info;
     }
     >th {
-        background-color: $info-rgba;
-        color: $info;
+        background-color: variables.$info-rgba;
+        color: variables.$info;
     }
 }
 .table-light {
-    background-color: $light-rgba;
+    background-color: variables.$light-rgba;
     >td {
-        background-color: $light-rgba;
-        color: $muted;
+        background-color: variables.$light-rgba;
+        color: variables.$muted;
     }
     >th {
-        background-color: $light-rgba;
-        color: $muted;
+        background-color: variables.$light-rgba;
+        color: variables.$muted;
     }
 }
 /* -- Table Data Table -- */
@@ -203,7 +206,7 @@ table {
                 &>tbody {
                     &>tr {
                         &>td:first-child:before {
-                            background-color: $primary;
+                            background-color: variables.$primary;
                             border: none;
                             box-shadow: none;
                             height: 18px;
@@ -211,7 +214,7 @@ table {
                             line-height: 18px;
                         }   
                         &>th:first-child:before {
-                            background-color: $primary;
+                            background-color: variables.$primary;
                             border: none;
                             box-shadow: none;
                             height: 18px;
@@ -225,76 +228,76 @@ table {
     }
 }
 div.dt-button-info {
-    background-color: $card-bg;
-    box-shadow: $shadow;
+    background-color: variables.$card-bg;
+    box-shadow: variables.$shadow;
     border: none !important;
     border-radius: 3px !important;
     h2 {
-        color: $black;
-        background-color: $card-bg;
-        border-color: $border-color;
+        color: variables.$black;
+        background-color: variables.$card-bg;
+        border-color: variables.$border-color;
         font-size: 20px;
         border-radius: 3px 3px 0 0 !important;
     }  
     div {
-        color: $muted;
+        color: variables.$muted;
     }  
 }
 /* -- Table Editable -- */
 button.tabledit-edit-button {
-    background-color: $primary;
+    background-color: variables.$primary;
     border: none;
     border-radius: 3px !important;
     width: 35px;
     height: 35px;
     &:active {
-        background-color: darken($primary, 5%) !important;
+        background-color: color.adjust(variables.$primary, $lightness: -5%) !important;
         box-shadow: none !important;
     }
     &:hover {
-        background-color: darken($primary, 5%) !important;
+        background-color: color.adjust(variables.$primary, $lightness: -5%) !important;
         box-shadow: none !important;
     }
     &:focus {
-        background-color: darken($primary, 5%) !important;
+        background-color: color.adjust(variables.$primary, $lightness: -5%) !important;
         box-shadow: none !important;
     }
     &:visited {
-        background-color: darken($primary, 5%) !important;
+        background-color: color.adjust(variables.$primary, $lightness: -5%) !important;
         box-shadow: none !important;
     }
     &:not(:disabled) {
         &:not(.disabled).active {
-            background-color: darken($primary, 5%) !important;
+            background-color: color.adjust(variables.$primary, $lightness: -5%) !important;
             box-shadow: none !important;
         }
     }
 }
 button.tabledit-delete-button {
-    background-color: $danger;
+    background-color: variables.$danger;
     border: none !important;
     border-radius: 3px !important;
     width: 35px;
     height: 35px;
     &:active {
-        background-color: darken($danger, 5%) !important;
+        background-color: color.adjust(variables.$danger, $lightness: -5%) !important;
         box-shadow: none !important;
     }
     &:hover {
-        background-color: darken($danger, 5%) !important;
+        background-color: color.adjust(variables.$danger, $lightness: -5%) !important;
         box-shadow: none !important;
     }
     &:focus {
-        background-color: darken($danger, 5%) !important;
+        background-color: color.adjust(variables.$danger, $lightness: -5%) !important;
         box-shadow: none !important;
     }
     &:visited {
-        background-color: darken($danger, 5%) !important;
+        background-color: color.adjust(variables.$danger, $lightness: -5%) !important;
         box-shadow: none !important;
     }
     &:not(:disabled) {
         &:not(.disabled).active {
-            background-color: darken($danger, 5%) !important;
+            background-color: color.adjust(variables.$danger, $lightness: -5%) !important;
             box-shadow: none !important;
         }
     }
@@ -310,24 +313,24 @@ table.focus-on {
     tbody {
         tr.focused {
             th {
-                background-color: $primary;
-                color: $white;
+                background-color: variables.$primary;
+                color: variables.$white;
             }
             td {
-                background-color: $primary;
-                color: $white;
+                background-color: variables.$primary;
+                color: variables.$white;
             }
         }
     }
     tfoot {
         tr.focused {
             th {
-                background-color: $primary;
-                color: $white;
+                background-color: variables.$primary;
+                color: variables.$white;
             }
             td {
-                background-color: $primary;
-                color: $white;
+                background-color: variables.$primary;
+                color: variables.$white;
             }
         }
     }
@@ -337,7 +340,7 @@ table.focus-on {
     margin-bottom: 15px;
 }
 .table-responsive[data-pattern="priority-columns"] {
-    border: 1px solid $border-color;
+    border: 1px solid variables.$border-color;
 }
 /* -- Footable -- */
 .footable-paging {
@@ -354,9 +357,9 @@ table.focus-on {
                     padding: .5rem .75rem;
                     margin-left: -1px;
                     line-height: 1.25;
-                    color: $primary;
+                    color: variables.$primary;
                     background-color: transparent;
-                    border: 1px solid $border-color;
+                    border: 1px solid variables.$border-color;
                 }
             }
             &:first-child {
@@ -379,17 +382,17 @@ table.focus-on {
             &.active {
                 a {
                     &.footable-page-link {
-                        color: $white;
-                        background-color: $primary;
-                        border: 1px solid $primary;
+                        color: variables.$white;
+                        background-color: variables.$primary;
+                        border: 1px solid variables.$primary;
                     }
                 }
             }
         }
     }
     .label {
-        background-color: $light;
-        color: $muted;
+        background-color: variables.$light;
+        color: variables.$muted;
         padding: 2px 10px;
         border-radius: 3px;
     }
@@ -403,7 +406,7 @@ table.focus-on {
         >.dropdown-menu {
             display: block;
             padding: 15px;
-            color: $muted;
+            color: variables.$muted;
             li {
                 a {
                     &.checkbox {

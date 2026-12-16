@@ -3,11 +3,13 @@
     : Custom - Form Validation css :
 ----------------------------------------
 */
+@use "custom-variables" as variables;
+
 .error {
   color: ff0000;
 }
 .parsley-error {
-  border-color: $danger;
+  border-color: variables.$danger;
 }
 .parsley-errors-list {
   display: none;
@@ -16,7 +18,7 @@
   >li {
     font-size: 12px;
     list-style: none;
-    color: $danger;
+    color: variables.$danger;
     margin-top: 5px;
   }
 }

@@ -844,11 +844,9 @@ class InstallService {
   }
 
   async _createDefaultUnit(data, branchId, userId, licenseId, now) {
-    const unitData = {
+    return this.repository.seedStarterUnits({
       branch_id: branchId,
       branch_name: data.register_companyname.trim(),
-      name: 'Quantity',
-      value: 'qty',
       created_date: now,
       created_by: data.register_username,
       created_by_id: userId,
@@ -856,9 +854,7 @@ class InstallService {
       updated_by: data.register_username,
       updated_by_id: userId,
       license: licenseId,
-    };
-
-    return await this.repository.insertUnit(unitData);
+    });
   }
 
   /*

@@ -30,6 +30,99 @@ function setup() {
     return { dom, w, $: w.$, branch, design, sale, engine: w.PosnicPro.receiptDesigner };
 }
 
+test('cash rows default to both paper templates, align their amounts and respect saved removal', () => {
+    const { dom, $, engine, sale, design, branch } = setup();
+    try {
+        const render = (data) => $('<div>').html(engine.render(data, '80', false));
+        const cash = { tendered: 26, change: 0 };
+        for (const format of Object.keys(contract.formats)) {
+            for (const layout of [engine.defaults(branch).layouts[format], engine.standardLayout(format)]) {
+                const totals = layout.blocks.findIndex(block => block.type === 'totals');
+                assert.deepEqual(Array.from(layout.blocks.slice(totals + 1, totals + 3), block => block.field),
+                    ['cash_tendered', 'cash_change']);
+            }
+        }
+        const { receiptDocument } = require('../api/src/helpers/bill-payload').buildBillPayload(
+            { ...sale, receipt_cash: cash },
+            { branch: { receipt_designs: sale.receipt_designs } }
+        );
+        assert.deepEqual(receiptDocument.receipt_cash, cash);
+        const output = render({ ...sale, receipt_designs: null, receipt_cash: cash });
+        const tenderRow = output.find('.rd-field-cash_tendered .rd-total-row');
+        assert.equal(tenderRow.children().first().text(), 'Cash tendered:');
+        assert.match(tenderRow.children().last().text(), /26\.00$/);
+        const changeRow = output.find('.rd-field-cash_change .rd-total-row');
+        assert.equal(changeRow.children().first().text(), 'Change:');
+        assert.match(changeRow.children().last().text(), /0\.00$/);
+        assert.equal(render(sale).find('.rd-field-cash_tendered, .rd-field-cash_change').length, 0);
+        assert.equal(render({ ...sale, receipt_cash: cash, pending_goods_receipt: true }).find('.rd-field-cash_change').length, 0);
+        design.layouts['80'].blocks = design.layouts['80'].blocks.filter(block => block.field !== 'cash_change');
+        sale.receipt_designs = contract.normalize(design);
+        assert.equal(render({ ...sale, receipt_cash: cash }).find('.rd-field-cash_change').length, 0);
+    } finally {
+        dom.window.close();
+    }
+});
+
+test('saved legacy designs gain missing cash rows and keep removals after saving', () => {
+    const { dom, w, $, engine, sale, branch, design } = setup();
+    try {
+        delete design.cashRowsInitialized;
+        const blocks = design.layouts['80'].blocks;
+        design.layouts['80'].blocks = blocks.filter(b => !['cash_tendered', 'cash_change'].includes(b.field));
+        const previous = JSON.stringify(design);
+        const output = $('<div>').html(engine.render({ ...sale, receipt_cash: { tendered: 30, change: 4 } }, '80', false));
+        assert.equal(output.find('.rd-cash-row').length, 2);
+        assert.equal(JSON.stringify(design), previous);
+
+        let savedDesign;
+        w.PosnicPro.put = (request, done) => {
+            savedDesign = contract.normalize(JSON.parse(request.data).receipt_designs);
+            done({ type: 'success', data: { receipt_designs: savedDesign } });
+        };
+        const editor = w.PosnicPro.receiptDesignerEditor;
+        editor.load({ ...branch, receipt_designs: design });
+        const card = (label) => $('.rd-block-card').filter((_, el) => $(el).find('.rd-select').text().includes(label));
+        assert.equal(card('Cash tendered').length, 1);
+        assert.equal(card('Change').length, 1);
+        card('Change').find('[data-action="remove"]').trigger('click');
+        $('[data-action="save"]').trigger('click');
+        assert.equal(savedDesign.cashRowsInitialized, true);
+        editor.load({ ...branch, receipt_designs: savedDesign });
+        assert.equal(card('Cash tendered').length, 1);
+        assert.equal(card('Change').length, 0);
+        assert.equal(savedDesign.layouts['58'].blocks.filter(b => b.field === 'cash_tendered').length, 1);
+    } finally {
+        dom.window.close();
+    }
+});
+
+test('staff and recorded approver render by default and respect saved removal', () => {
+    const { dom, $, engine, sale, design } = setup();
+    try {
+        const fields = ['staff', 'authorized_by'];
+        const include = layout => fields.every(field => layout.blocks.some(b => b.field === field));
+        assert.ok(Object.values(design.layouts).every(include));
+        assert.ok(Object.keys(contract.formats).every(format => include(engine.standardLayout(format))));
+        delete design.staffRowsInitialized;
+        design.layouts['80'].blocks = design.layouts['80'].blocks.filter(b => !fields.includes(b.field));
+        const data = { ...sale, created_by: 'Original cashier', updated_by: 'Later editor', receipt_approved_by: 'Manager <Lee>' };
+        const { receiptDocument } = require('../api/src/helpers/bill-payload').buildBillPayload(data, {});
+        assert.equal(receiptDocument.receipt_approved_by, 'Manager <Lee>');
+        const render = (payload) => $('<div>').html(engine.render(payload, '80', false));
+        const output = render(data);
+        assert.match(output.find('.rd-field-staff').text(), /Original cashier/);
+        assert.match(output.find('.rd-field-authorized_by').text(), /Manager <Lee>/);
+        assert.equal(output.find('lee').length, 0);
+        assert.equal(render({ ...data, receipt_approved_by: undefined }).find('.rd-field-authorized_by').length, 0);
+        data.receipt_designs = contract.normalize(engine.initializeDefaultRows(design));
+        data.receipt_designs.layouts['80'].blocks = data.receipt_designs.layouts['80'].blocks.filter(b => b.field !== 'staff');
+        assert.equal(render(data).find('.rd-field-staff').length, 0);
+    } finally {
+        dom.window.close();
+    }
+});
+
 test('template defaults inherit wording but explicit custom headings remain literal', () => {
     const { dom, w, engine, sale, $ } = setup();
     w.eval(read('frontend/static/script/js/core/receipt-design-labels.js'));
@@ -801,6 +894,9 @@ test('sheets compose page sections while thermal keeps its compact receipt layou
     }
     sale.customer_phone = '+44 117 555 0123';
     sale.invoice_terms = 'Keep this invoice.';
+    sale.receipt_cash = { tendered: 30, change: 4 };
+    sale.receipt_staff_name = 'Sam Rivera';
+    sale.receipt_approved_by = 'Jordan Lee';
     const original = JSON.stringify(design);
     for (const format of ['a4', 'a5', 'letter']) {
         const output = $('<div>').html(engine.render(sale, format, false));
@@ -831,6 +927,9 @@ test('sheets compose page sections while thermal keeps its compact receipt layou
 test('sheet grouping preserves custom boundaries, wide artwork and long item lists', () => {
     const { dom, engine, design, sale, $ } = setup();
     const blocks = design.layouts.a5.blocks;
+    sale.receipt_cash = { tendered: 30, change: 4 };
+    sale.receipt_staff_name = 'Sam Rivera';
+    sale.receipt_approved_by = 'Jordan Lee';
     blocks.splice(1, 0, engine.block('text', { text: 'Custom opening message' }));
     blocks.push(engine.block('divider'), engine.block('image', { src: pixel, width: 85 }), engine.block('logo'), engine.block('logo'));
     sale.items = Array.from({ length: 70 }, (_, i) => ({ item_name: 'Item ' + i + ' with a long descriptive name', item_price: 12, item_quantity: 2, total_amount: 24 }));
@@ -956,6 +1055,8 @@ test('sample prints a snapshot of the selected unsaved format, resolves QR and n
     const printed = $('<div>').html(sent.html);
     assert.match(printed.find('article').text(), /SAMPLE.*Not a sale.*SAMPLE-001/s);
     assert.match(printed.text(), /A5 unsaved offer/);
+    assert.match(printed.find('.rd-field-cash_tendered').text(), /50\.00/);
+    assert.match(printed.find('.rd-field-cash_change').text(), /2\.75/);
     assert.equal(printed.find('img[alt="QR code"]').length, 2);
     assert.equal(saves, 0);
     assert.equal($('[data-default-format="80"]').attr('aria-disabled'), 'true');

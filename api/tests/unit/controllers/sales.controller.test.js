@@ -606,6 +606,25 @@ describe('SalesController', () => {
       expect(res.status).toHaveBeenCalledWith(403);
     });
 
+    test('passes the signed approver name to the receipt instead of the supplied name', async () => {
+      const approval_token = signApproval({
+        action: 'discount_apply',
+        cashier_user_id: VALID_ID,
+        approved_by_name: 'Duty manager',
+      });
+      const res = mockRes();
+      await ctrl.create(
+        mockReq({
+          user: cashier(),
+          body: discountedBody({ approval_token, receipt_approved_by: 'Wrong name' }),
+        }),
+        res,
+        mockNext()
+      );
+      expect(res.status).toHaveBeenCalledWith(200);
+      expect(salesService.processSale.mock.calls[0][3].receiptApprovedBy).toBe('Duty manager');
+    });
+
     test('no gate when the cashier may apply discounts', async () => {
       const res = mockRes();
       await ctrl.create(

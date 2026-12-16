@@ -90,13 +90,15 @@ PosnicPro.settings = {
         }
         var $pill = $('#v-pills-' + key + '-tab');
         if (!$pill.length) { $pill = $('#v-pills-' + key); }
-        if (key === 'keyboard') {
-            $pill = $('#manage_sec_keyboard');
+        if (key === 'keyboard' || key === 'customer-display') {
+            $pill = $('#manage_sec_' + key);
             if (!PosnicPro.aclLoaded()) {
                 PosnicPro.settings.pendingProtectedSection = { key: key, hash: window.location.hash };
                 return;
             }
-            if (!PosnicPro.keyboardShortcuts?.canManage()) {
+            var allowed = key === 'keyboard' ? PosnicPro.keyboardShortcuts?.canManage() :
+                PosnicPro.settings.canConfigureCustomerDisplay();
+            if (!allowed) {
                 hasher.replaceHash('settings/general');
                 return;
             }
@@ -124,7 +126,7 @@ PosnicPro.settings = {
         // Manage sidebar replaced it), which made every pill "invisible"
         // and silently refused every section switch. Module gating sets
         // INLINE display:none on individual pills; that is the real gate.
-        if (key !== 'keyboard' && $pill.length && $pill.css('display') !== 'none') { $pill[0].click(); }
+        if (key !== 'keyboard' && key !== 'customer-display' && $pill.length && $pill.css('display') !== 'none') { $pill[0].click(); }
         /*
          * The click ASKS Bootstrap to switch panes; this ENFORCES it.
          *
@@ -150,6 +152,7 @@ PosnicPro.settings = {
         $('#manage_sec_' + key).addClass('active');
         if (key === 'general') { PosnicPro.settings.restoreCoreTab(); }
         if (key === 'keyboard') { PosnicPro.keyboardShortcuts.openSettings(); }
+        if (key === 'customer-display') { PosnicPro.settings.loadCustomerDisplay('list'); }
         if (openWording) {
             $('#core-wording-tab').tab('show');
         }
@@ -10501,4 +10504,49 @@ $(document).on('click', '#save_restaurant_requirements', function() {
     PosnicPro.post({url:'captain/v1/table-settings',processData:false,data:JSON.stringify({tableRequired:$('#restaurant_table_required').is(':checked'),guestsRequired:$('#restaurant_guests_required').is(':checked')})},function(){
         button.prop('disabled',false);$('#restaurant_requirements_message').text(PosnicPro.i18n.t('lang_saved', 'Saved.'));
     },function(){button.prop('disabled',false);$('#restaurant_requirements_message').text(PosnicPro.i18n.t('lang_could_not_save_settings_please_retry', 'Could not save settings. Please retry.'));});
+});
+
+PosnicPro.settings.canConfigureCustomerDisplay = function () {
+    return Boolean(window.electronAPI?.customerDisplay && PosnicPro.checkAccess('plan', 'read') &&
+        PosnicPro.checkAccess('branch', 'write'));
+};
+
+PosnicPro.settings.loadCustomerDisplay = async function (operation) {
+    if (!PosnicPro.settings.canConfigureCustomerDisplay()) return;
+    var fieldset = $('#customer_display_form fieldset');
+    var select = $('#customer_display_monitor');
+    var status = $('#customer_display_status');
+    var bridge = window.electronAPI.customerDisplay;
+    var previousChoice = select.val();
+    fieldset.prop('disabled', true);
+    status.text('');
+    try {
+        var result = operation === 'configure'
+            ? await bridge.configure(previousChoice === '' ? null : Number(previousChoice))
+            : await bridge[operation]();
+        select.empty().append(new Option(PosnicPro.i18n.t('lang_off', 'Off'), ''));
+        result.displays.forEach(function (display) {
+            var dimensions = display.width + ' × ' + display.height;
+            select.append(new Option(display.number + ' · ' + (display.label ? display.label + ' · ' : '') + dimensions, display.id));
+        });
+        if (result.selected !== null && !result.displays.some(function (display) { return display.id === result.selected; })) {
+            select.append(new Option(PosnicPro.i18n.t('lang_customer_display_disconnected', 'Assigned monitor disconnected'), result.selected));
+        }
+        var choice = operation === 'identify' && previousChoice !== null ? previousChoice : String(result.selected ?? '');
+        select.val(choice);
+        if (select.val() === null) select.val(String(result.selected ?? ''));
+        if (operation === 'configure') status.text(PosnicPro.i18n.t('lang_settings_saved', 'Settings saved'));
+    } catch (error) {
+        status.text(PosnicPro.i18n.t('lang_request_failed', 'Request failed'));
+        console.warn('Customer Display:', error.message);
+    } finally {
+        fieldset.prop('disabled', false);
+    }
+};
+
+$(document).on('submit', '#customer_display_form', function (event) {
+    event.preventDefault();
+    PosnicPro.settings.loadCustomerDisplay('configure');
+}).on('click', '#customer_display_identify', function () {
+    PosnicPro.settings.loadCustomerDisplay('identify');
 });

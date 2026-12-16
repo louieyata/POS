@@ -134,6 +134,33 @@ test('new branch exposes regional inputs and Units use a compact dialog', () => 
   assert.ok(d.getElementById('infobar-settings-sidebar-unit').classList.contains('record-dialog-small'));
   dom.window.close();
 });
+
+test('cashier unit access opens New and submits a create request', () => {
+  const { w, d, dom } = fixture();
+  const requests = [];
+  const opened = [];
+  w.PosnicPro.checkAccess = (module, action) => module === 'units' && ['read', 'write'].includes(action);
+  w.PosnicPro.showAddModal = (name) => opened.push(name);
+  w.PosnicPro.post = (request) => requests.push(request);
+  w.eval(read('frontend/static/script/js/modules/js/units.js'));
+  w.PosnicPro.units._chrome = () => {};
+  w.PosnicPro.units.loadList = (_page, done) => done();
+
+  const add = d.querySelector('#units a[href="#/units/new"]');
+  assert.equal(w.PosnicPro.checkAccess(add.dataset.module, add.dataset.access), true);
+  w.PosnicPro.units.showAdd();
+  assert.deepEqual(opened, ['unit']);
+  d.getElementById('unit_page_name').value = 'Carton';
+  d.getElementById('unit_page_value').value = 'ctn';
+  w.jQuery('#unit_editor').trigger('submit');
+  assert.equal(requests[0].url, 'setting/addUnit');
+  assert.deepEqual(JSON.parse(requests[0].data), { unit_name: 'Carton', unit_value: 'ctn' });
+
+  w.PosnicPro.units.showEdit('existing-unit');
+  assert.deepEqual(opened, ['unit']);
+  dom.window.close();
+});
+
 test('unrelated checked settings cannot grant user permissions; error opens Access tab', () => {
   const {w,d,dom}=fixture();
   w.eval(read('frontend/static/script/js/core/record-workspace.js')); w.PosnicPro.recordWorkspace.init();

@@ -3,6 +3,9 @@
     : Custom - Summernote css :
 -----------------------------------
 */
+@use "sass:color";
+@use "custom-variables" as variables;
+
 .note-btn-group {
   .dropdown-menu {
     > li {
@@ -12,10 +15,10 @@
         clear: both;
         font-weight: normal;
         line-height: 1.42857143;
-        color: $black;
+        color: variables.$black;
         white-space: nowrap;
         &:hover {
-          background-color: lighten($light,2%);
+          background-color: color.adjust(variables.$light, $lightness: 2%);
         }
       }
     }
@@ -53,11 +56,11 @@
   }
   .note-toolbar {
     background-color: transparent;
-    border-bottom: 1px solid $border-color;
+    border-bottom: 1px solid variables.$border-color;
     margin: 0;
     .btn-light {
-        color: $muted;
-        background-color: $light;
+        color: variables.$muted;
+        background-color: variables.$light;
         border-color: transparent;
         box-shadow: none;
     }
@@ -73,11 +76,11 @@
 }
 .note-editor {
   &.note-frame {
-    border: 1px solid $border-color;
+    border: 1px solid variables.$border-color;
     .note-editing-area {
       .note-editable {
         background-color: transparent;
-        color: $muted;
+        color: variables.$muted;
       }
     }
   }

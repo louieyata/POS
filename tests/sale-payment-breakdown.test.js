@@ -55,6 +55,21 @@ test('sale sheet and designed receipts display the same split and escape method 
     assert.match(content, /Cash\s*₹\s*200\.00/);
     assert.doesNotMatch(content, /UPI\s*₹\s*500\.00/);
   });
+  const paymentText = (sale) => w.$('<div>').html(w.PosnicPro.sales.buildSaleSheet(sale)).find('.sale-payment-breakdown').text();
+  const cashSale = { ...data, payment_mode: 'Cash', multi_payment: { Cash: 500 } };
+  assert.doesNotMatch(paymentText(cashSale), /Cash tendered|Change/);
+  assert.match(paymentText({ ...cashSale, receipt_cash: { tendered: 600, change: 100 } }),
+    /Cash\s*₹\s*500\.00\s*Cash tendered\s*₹\s*600\.00\s*Change\s*₹\s*100\.00/);
+  assert.match(paymentText({ ...cashSale, receipt_cash: { tendered: 500, change: 0 } }), /Change\s*₹\s*0\.00/);
+  const staffDetails = (sale) => w.$('<div>').html(w.PosnicPro.sales.buildSaleSheet(sale)).find('.q-title-block');
+  const approved = staffDetails({ ...cashSale, receipt_staff_name: 'Sam Rivera', created_by: 'Legacy operator',
+    updated_by: 'Later editor', receipt_approved_by: 'Jordan <Lee>' });
+  assert.match(approved.text(), /Staff: Sam Rivera.*Approved by: Jordan <Lee>/);
+  assert.doesNotMatch(approved.text(), /Legacy operator|Later editor/);
+  assert.equal(approved.find('lee').length, 0);
+  const legacy = staffDetails({ ...cashSale, created_by: 'Legacy operator', updated_by: 'Later editor' });
+  assert.match(legacy.text(), /Staff: Legacy operator/);
+  assert.equal(legacy.find('.lang_approved_by').length, 0);
   data.multi_payment = {'ROOM PENDING':500};
   data.captain_payments = [{method:'ROOM PENDING',amount:500,reference:'234 <script>bad</script>',printReference:true}];
   for (const format of ['a4','80','58']) {

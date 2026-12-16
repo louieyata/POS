@@ -185,7 +185,7 @@
                             onclick="PosnicPro.bulkitems.toggleColumns();">
                         <i class="feather icon-columns mr-2"></i><lang class="lang_more_columns">More columns</lang>
                     </button>
-                    <button type="button" class="btn btn-danger-rgba" onclick="PosnicPro.bulkitems.clear();">
+                    <button type="button" class="btn btn-danger-rgba" id="bulk_clear" onclick="PosnicPro.bulkitems.clear();">
                         <i class="feather icon-trash-2 mr-2"></i><lang class="lang_clear_title">Clear</lang>
                     </button>
                     <button type="button" class="btn btn-primary" id="bulk_save"
@@ -210,18 +210,21 @@
                     <div id="bulk_status"></div>
                     <div id="bulk_category_menu" class="bulk-category-menu" aria-label="Categories" data-t-aria-label="lang_categories" hidden></div>
 
-                    <div class="table-responsive">
+                    <div class="table-responsive" style="overflow-x:auto;" tabindex="0"
+                         role="region" aria-label="Bulk Item Add" data-t-aria-label="lang_item_bulk">
                         <table class="table table-bordered" id="bulk_table">
                             <thead>
                                 <tr>
                                     <th style="width:32px;">#</th>
-                                    <th><lang class="lang_item_name">Item name</lang> <span class="text-danger">*</span></th>
-                                    <th style="width:130px;"><lang class="lang_selling_price">Selling Price</lang></th>
-                                    <th class="bulk-extra" style="width:120px;display:none;"><lang class="lang_cost_price">Cost Price</lang></th>
-                                    <th class="bulk-extra" style="width:110px;display:none;"><lang class="lang_quantity">Quantity</lang></th>
-                                    <th class="bulk-extra" style="width:150px;display:none;"><lang class="lang_barcode_title">Barcode</lang></th>
-                                    <th class="bulk-extra" style="width:150px;display:none;"><lang class="lang_newcategory_title">Category</lang></th>
+                                    <th style="min-width:180px;"><lang class="lang_item_name">Item name</lang> <span class="text-danger">*</span></th>
+                                    <th style="min-width:130px;"><lang class="lang_bulk_selling_price_per_unit">Selling Price per Unit</lang></th>
+                                    <th class="bulk-extra" style="min-width:120px;display:none;"><lang class="lang_bulk_cost_price_per_unit">Cost Price per Unit</lang></th>
+                                    <th class="bulk-extra" style="min-width:110px;display:none;"><lang class="lang_opening_stock">Opening Stock</lang></th>
+                                    <th class="bulk-extra" style="min-width:165px;display:none;"><lang class="lang_bulk_stock_unit">Stock Unit</lang></th>
+                                    <th class="bulk-extra" style="min-width:150px;display:none;"><lang class="lang_barcode_title">Barcode</lang></th>
+                                    <th class="bulk-extra" style="min-width:150px;display:none;"><lang class="lang_newcategory_title">Category</lang></th>
                                     <th style="width:150px;"><lang class="lang_userstatus">Status</lang></th>
+                                    <th scope="col" style="width:48px;"><span class="sr-only"><lang class="lang_remove">Remove</lang></span></th>
                                 </tr>
                             </thead>
                             <tbody id="bulk_rows"></tbody>

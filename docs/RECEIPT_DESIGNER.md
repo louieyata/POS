@@ -12,6 +12,19 @@ dividers from the left. Select a block to edit its content and alignment.
 Drag its handle to reorder it, or use Move up / Move down. Undo restores recent
 edits. Items and totals are required, and totals must follow the items.
 
+Every default layout includes **Cash tendered** and **Change** after totals.
+The labels sit on the left, with the amounts on the right. The rows appear
+when the sale has recorded cash tender and change, including zero change.
+You can move, resize or remove either block for each paper format and save
+the design. Older saved layouts gain missing cash blocks after totals if
+there is room within the 40-block limit. Saving a design preserves any
+removals on future visits.
+
+Default designs include **Staff** and **Approved by** after the receipt
+details. Staff identifies the recorded sale operator. Approved by appears
+when the sale has a recorded approval name. Both fields can be moved or
+removed for each paper format.
+
 **Default text size** sets the base font for the paper format being edited,
 measured in CSS pixels. Select any text-bearing block (including sale fields,
 store details, items and totals) to choose its **Block text size** and **Bold text**.

@@ -3,6 +3,8 @@
     : Custom - Security Pages css :
 ---------------------------------------
 */
+@use "custom-variables" as variables;
+
 .authenticate-bg {    
     background: url(../static/images/authentication/authentication-bg.svg);
     background-size: cover;
@@ -61,7 +63,7 @@
                 line-height: 1.2;
             }
             padding-bottom: 20px;
-            border-bottom: 1px solid $border-color;
+            border-bottom: 1px solid variables.$border-color;
             img {
                 width: 150px;
             }
@@ -74,7 +76,7 @@
             margin-bottom: 20px;
             &:before {
                 content: '';
-                background: $border-color;
+                background: variables.$border-color;
                 height: 1px;
                 width: 45%;
                 top: 45%;
@@ -83,7 +85,7 @@
             }
             &:after {
                 content: '';
-                background: $border-color;
+                background: variables.$border-color;
                 height: 1px;
                 width: 45%;
                 top: 45%;

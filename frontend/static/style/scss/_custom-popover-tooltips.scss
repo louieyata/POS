@@ -3,49 +3,51 @@
     : Custom - Popovers & Tooltips css :
 --------------------------------------------
 */
+@use "custom-variables" as variables;
+
 /* -- Popovers -- */
 .popover {
-  font-family: $font-primary;
+  font-family: variables.$font-primary;
   border-radius: 3px;
   border: none;
-  box-shadow: $shadow;
-  background-color: $card-bg;
+  box-shadow: variables.$shadow;
+  background-color: variables.$card-bg;
 }
 .popover-header {
   margin-top: 0;
-  background-color: $white;
+  background-color: variables.$white;
   font-size: 16px;
-  color: $black;
-  border-bottom: 1px solid $border-color;
+  color: variables.$black;
+  border-bottom: 1px solid variables.$border-color;
 }
 .popover-body {
     padding: .5rem .75rem;
-    color: $muted;
-    background-color: $card-bg;
+    color: variables.$muted;
+    background-color: variables.$card-bg;
 }
 .bs-popover-auto[x-placement^=top] .arrow::before, .bs-popover-top .arrow::before {
-    border-top-color: $white;
+    border-top-color: variables.$white;
 }
 .bs-popover-auto[x-placement^=right]>.arrow::before, .bs-popover-right>.arrow::before {
-    border-right-color: $white;
+    border-right-color: variables.$white;
 }
 .bs-popover-auto[x-placement^=bottom]>.arrow::before, .bs-popover-bottom>.arrow::before {
-  border-bottom-color: $white;
+  border-bottom-color: variables.$white;
 }
 .bs-popover-auto[x-placement^=left]>.arrow::before, .bs-popover-left>.arrow::before {
-  border-left-color: $white;
+  border-left-color: variables.$white;
 }
 .bs-popover-auto[x-placement^=top] .arrow::after, .bs-popover-top .arrow::after {
-    border-top-color: $white;
+    border-top-color: variables.$white;
 }
 .bs-popover-auto[x-placement^=right]>.arrow::after, .bs-popover-right>.arrow::after {
-    border-right-color: $white;
+    border-right-color: variables.$white;
 }
 .bs-popover-auto[x-placement^=bottom]>.arrow::after, .bs-popover-bottom>.arrow::after {
-  border-bottom-color: $white;
+  border-bottom-color: variables.$white;
 }
 .bs-popover-auto[x-placement^=left]>.arrow::after, .bs-popover-left>.arrow::after {
-  border-left-color: $white;
+  border-left-color: variables.$white;
 }
 .popover-title {
   margin-top: 0;

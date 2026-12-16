@@ -3,6 +3,7 @@ const { loginCookieDays } = require('../utils/token-lifetime');
 const { redact } = require('../utils/redact');
 const { clientIp } = require('../utils/client-ip');
 const { isCashier } = require('../utils/cashier-role');
+const { unitAccess } = require('../utils/unit-access');
 const { currentConnection } = require('../db/tenant-context');
 const { remember: rememberHandset } = require('../utils/handsets');
 const { searchPattern } = require('../utils/safe-search');
@@ -960,6 +961,8 @@ class UsersController extends BaseController {
       }
 
       const access = { ...(user.access || {}) };
+      const cashier = await isCashier(user);
+      access.units = unitAccess(user, cashier);
       access.messaging = require('../utils/messaging-access').matrix(user);
       // Match extension route authorization, including existing owner/manager
       // accounts whose stored ACL predates the extension module. Otherwise
@@ -982,7 +985,7 @@ class UsersController extends BaseController {
         type: 'success',
         message: 'successfully loaded',
         data: access,
-        cashier: await isCashier(user),
+        cashier,
       });
     } catch (error) {
       console.error('Error in UsersController.getUserAccessDetails:', error);

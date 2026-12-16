@@ -20,7 +20,9 @@ test('navigation ignores dialogs and focused editors, but works on the page', ()
   const vm = require('node:vm');
   const document = { activeElement: null, querySelector: () => null };
   const mousetrap = { stopCallback: (_event, element) => element.tagName === 'INPUT' };
-  const context = { document, Mousetrap: mousetrap, PosnicPro: { userACL: { branch: { write: true } } } };
+  const context = {
+    document, $: () => ({ attr: () => undefined, length: 0 }), Mousetrap: mousetrap, PosnicPro: { userACL: { branch: { write: true } } },
+  };
   const start = source.indexOf('function aclCan(');
   const end = source.indexOf('Mousetrap.bind', start);
   vm.runInNewContext(source.slice(start, end), context);
@@ -66,9 +68,6 @@ test('documented Ctrl+1 navigates from a focused search field', async () => {
   w.document.dispatchEvent(new w.Event('DOMContentLoaded', { bubbles: true }));
   await new Promise((resolve) => w.setTimeout(resolve, 0));
   try {
-    w.Mousetrap.trigger('ctrl+1');
-    assert.equal(route, 'sales/new', 'navigation binding loaded');
-    route = undefined;
     w.document.getElementById('search').focus();
     const event = new w.KeyboardEvent('keydown', { key: '1', code: 'Digit1', ctrlKey: true, bubbles: true, cancelable: true });
     Object.defineProperty(event, 'which', { value: 49 });
@@ -83,6 +82,7 @@ test('documented Ctrl+1 navigates from a focused search field', async () => {
     assert.equal(route, undefined, 'a bare letter must remain available for typing');
     const modal = w.document.createElement('div');
     modal.className = 'modal show';
+    Object.defineProperty(modal, 'offsetWidth', { value: 100 });
     w.document.body.appendChild(modal);
     w.document.getElementById('search').dispatchEvent(event);
     assert.equal(route, undefined, 'a dialog must suppress navigation');
@@ -129,21 +129,24 @@ test('the till actions are function keys, not letters', () => {
   // shortcut that eats a keystroke from a product name is worse than no
   // shortcut. Function keys insert nothing.
   for (const key of ['F2', 'F4', 'F8', 'F9']) {
-    assert.ok(source.includes(key + ':'), 'no binding for ' + key);
+    assert.ok(source.includes("'" + key + "'"), 'no binding for ' + key);
   }
 });
 
 test('custom shortcut presses open Tender, honor unbinds and never submit', async () => {
   const { JSDOM } = require('jsdom');
+  const saleMarkup = fs.readFileSync(path.join(__dirname, '../frontend/modules/sales_write.html'), 'utf8');
+  const payControl = saleMarkup.match(/<span class="salesBalanceAmount"[\s\S]*?<\/span>/)[0];
   const dom = new JSDOM(
-    '<div class="salesBalanceAmount"><button class="custom_balance">Pay</button></div>' +
+    payControl + '<input id="sales_new_item_name" value="fer">' +
+    '<div class="swal2-container"><div class="swal2-modal" hidden></div></div>' +
     '<form id="keyboard_shortcuts_form"><input id="capturing"></form>',
-    { url: 'https://shop.example/dashboard.html#/sales/new', runScripts: 'outside-only' });
+    { url: 'https://shop.example/dashboard.html#/sales/new', runScripts: 'dangerously' });
   const w = dom.window;
   w.$ = w.jQuery = require('jquery')(w);
   w.$.expr.pseudos.visible = (element) => !element.hidden;
   let opens = 0;
-  let profile = { enabled: true, bindings: { pay: 'Ctrl+Alt+Shift+P' } };
+  let profile = { enabled: true, bindings: { pay: 'Ctrl+P' } };
   let branchId = '64b000000000000000000001';
   w.PosnicPro = {
     local: { get: (key) => key === 'branch_id_set' ? branchId : 'cashier' },
@@ -153,39 +156,139 @@ test('custom shortcut presses open Tender, honor unbinds and never submit', asyn
       assert.ok(request.quietStatuses.includes(404), 'an older API must not show a reload toast');
       done({ type: 'success', data: { branch_id: branchId, profile } });
     },
-    sales: { addSale: { cartOrderSubmit: () => assert.fail('a shortcut must never directly submit') } },
+    sales: {
+      openTenderModel: () => opens++,
+      addSale: { cartOrderSubmit: () => assert.fail('a shortcut must never directly submit') },
+    },
   };
-  w.document.querySelector('.custom_balance').onclick = () => opens++;
+  w.document.querySelector('.salesBalanceAmount').style.display = '';
   w.eval(fs.readFileSync(path.join(__dirname, '..', 'frontend/static/script/js/plugins/mousetrap.min.js'), 'utf8'));
   w.eval(source);
   await new Promise((resolve) => w.setTimeout(resolve, 20));
   const press = (key, options = {}, target = w.document.body) => target.dispatchEvent(
     new w.KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...options }));
-  const modifiers = { ctrlKey: true, altKey: true, shiftKey: true };
+  const modifiers = { ctrlKey: true };
   try {
     assert.equal(w.PosnicPro.keyboardShortcuts.canManage(), false);
     assert.equal(w.PosnicPro.keyboardShortcuts.enabled(), true);
-    assert.equal(w.document.querySelector('.custom_balance').getAttribute('aria-keyshortcuts'), 'Control+Alt+Shift+P');
+    assert.equal(w.document.querySelector('.custom_balance').getAttribute('aria-keyshortcuts'), 'Control+P');
     press('p');
     press('P', { ...modifiers, repeat: true });
     press('P', modifiers, w.document.querySelector('#capturing'));
     assert.equal(opens, 0);
-    press('P', modifiers);
-    assert.equal(opens, 1);
+    const search = w.document.querySelector('#sales_new_item_name');
+    search.focus();
+    assert.equal(press('p', modifiers, search), false, 'checkout handles Ctrl+P before browser print');
+    assert.equal(opens, 1, 'a dismissed alert must not swallow shortcuts');
+    assert.equal(press('Unidentified', { ...modifiers, code: 'KeyP' }, search), false);
+    assert.equal(opens, 2, 'keyboard code works when the desktop omits the character');
+    const alert = w.document.querySelector('.swal2-modal');
+    alert.hidden = false;
+    press('p', modifiers, search);
+    assert.equal(opens, 2, 'an open alert still blocks checkout shortcuts');
+    alert.hidden = true;
     w.PosnicPro.userACL.sales.write = false;
     press('P', modifiers);
-    assert.equal(opens, 1);
+    assert.equal(opens, 2);
     w.PosnicPro.userACL.sales.write = true;
     profile = { enabled: true, bindings: { pay: null } };
     w.dispatchEvent(new w.Event('online'));
     press('P', modifiers);
     press('F9');
-    assert.equal(opens, 1);
+    assert.equal(opens, 2);
     branchId = '64b000000000000000000002';
     assert.equal(w.PosnicPro.keyboardShortcuts.enabled(), false);
     press('F9');
-    assert.equal(opens, 2, 'legacy F9 opens Tender on a branch without a custom profile');
+    assert.equal(opens, 3, 'legacy F9 opens Tender on a branch without a custom profile');
   } finally { w.close(); }
+});
+
+test('all documented defaults and custom shortcuts keep working across checkout navigation', async (t) => {
+  const { JSDOM } = require('jsdom');
+  const dom = new JSDOM(
+    '<section id="sales_new"><input id="sales_new_item_name"><button id="holdSaleButton"></button>' +
+    '<button id="clearSaleButton"></button><span class="salesBalanceAmount"><button class="custom_balance"></button></span>' +
+    '<table><tbody><tr id="touch_row_item"><td>Cart item</td></tr></tbody></table></section>' +
+    '<div id="infobar-settings-sidebar-tender-details"></div>',
+    { url: 'http://localhost/dashboard.html#/sales/new', runScripts: 'outside-only' });
+  const w = dom.window;
+  t.after(() => w.close());
+  w.$ = w.jQuery = require('jquery')(w);
+  w.$.expr.pseudos.visible = (element) => !element.closest('[hidden]');
+  w.eval(fs.readFileSync(path.join(__dirname, '../frontend/static/script/js/plugins/mousetrap.min.js'), 'utf8'));
+  const branch = '64b000000000000000000001';
+  const actions = [];
+  const cart = w.document.querySelector('#sales_new');
+  const tender = w.document.querySelector('#infobar-settings-sidebar-tender-details');
+  const search = w.document.querySelector('#sales_new_item_name');
+  let profile = { enabled: false, bindings: {} };
+  const routeTo = (route) => {
+    w.history.replaceState(null, '', '#/' + route);
+    cart.hidden = route !== 'sales/new';
+    w.dispatchEvent(new w.Event('hashchange'));
+  };
+  w.hasher = { setHash: (route) => { actions.push(route); routeTo(route); } };
+  w.PosnicPro = {
+    local: { get: () => branch },
+    userACL: Object.fromEntries(['sales', 'report', 'receiving', 'customer', 'item']
+      .map((module) => [module, { read: true, write: true }])),
+    get: (_request, done) => done({ type: 'success', data: { branch_id: branch, profile } }),
+    searchEnabled: true,
+    palette: { open: () => actions.push('search'), toggle: () => actions.push('search') },
+  };
+  w.document.querySelector('#holdSaleButton').onclick = () => actions.push('park');
+  w.document.querySelector('#clearSaleButton').onclick = () => actions.push('clear');
+  w.document.querySelector('.custom_balance').onclick = () => actions.push('pay');
+  search.onfocus = () => actions.push('item search');
+  w.eval(source);
+  await new Promise((resolve) => w.setTimeout(resolve, 20));
+  const press = (key, options) => (w.document.activeElement || w.document.body).dispatchEvent(
+    new w.KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...options }));
+  const cases = [
+    ['F2', 'F', 'itemSearch', 'item search'],
+    ['F4', 'E', 'park', 'park'],
+    ['F8', 'X', 'clear', 'clear'],
+    ['F9', 'P', 'pay', 'pay'],
+    ['Ctrl+1', 'S', 'newSale', 'sales/new'],
+    ['Ctrl+2', 'A', 'salesHistory', 'sales'],
+    ['Ctrl+3', 'J', 'reports', 'salereport'],
+    ['Ctrl+5', 'M', 'purchases', 'receivings'],
+    ['Ctrl+8', 'C', 'customers', 'customers'],
+    ['Ctrl+Shift+2', 'I', 'items', 'items'],
+    ['Ctrl+K', 'K', 'universalSearch', 'search'],
+  ];
+  for (const customized of [false, true]) {
+    profile = { enabled: customized, bindings: Object.fromEntries(
+      cases.map(([, letter, id]) => [id, 'Ctrl+' + letter])) };
+    w.dispatchEvent(new w.Event('online'));
+    for (const [binding, letter, , expected] of cases) {
+      routeTo(expected === 'sales/new' ? 'dashboard' : 'sales/new');
+      const key = binding.split('+').at(-1);
+      const shiftKey = !customized && binding.includes('Shift');
+      const options = customized
+        ? { ctrlKey: true, code: 'Key' + letter }
+        : { ctrlKey: binding.includes('Ctrl'), shiftKey, code: shiftKey ? 'Digit2' : undefined };
+      const count = actions.length;
+      assert.equal(press(customized ? 'Unidentified' : shiftKey ? '@' : key, options), false, binding);
+      assert.equal(actions.length, count + 1, binding);
+      assert.equal(actions.at(-1), expected, binding);
+      search.blur();
+    }
+    routeTo('sales/new');
+    assert.ok(cart.querySelector('#touch_row_item'));
+    tender.classList.add('sidebarview');
+    tender.dataset.openedOnRoute = '#/sales/new';
+    const goToCustomers = () => press(customized ? 'c' : '8', { ctrlKey: true });
+    assert.equal(goToCustomers(), true, 'the active tender protects checkout');
+    routeTo('items');
+    assert.equal(goToCustomers(), false, 'tender from the prior route cannot block navigation');
+    assert.equal(actions.at(-1), 'customers');
+    tender.classList.remove('sidebarview');
+    assert.equal(press(customized ? 's' : '1', { ctrlKey: true }), false);
+    assert.equal(actions.at(-1), 'sales/new');
+    assert.equal(press(customized ? 'p' : 'F9', { ctrlKey: customized }), false);
+    assert.equal(actions.at(-1), 'pay');
+  }
 });
 
 test('server rejects bare keys, reserved shortcuts and collisions', () => {
@@ -193,12 +296,12 @@ test('server rejects bare keys, reserved shortcuts and collisions', () => {
   const ids = [...source.matchAll(/^        (\w+): \[/gm)].map((match) => match[1]);
   const bindings = Object.fromEntries(ids.map((id) => [id, null]));
   assert.deepEqual(validateProfile({ enabled: false, bindings }), { enabled: false, bindings });
-  for (const key of ['P', 'Shift+P', 'Ctrl+R', 'Ctrl+L', 'Alt+F', 'Ctrl+Meta+P']) {
+  for (const key of ['P', 'Shift+P', 'Ctrl+R', 'Ctrl+L', 'Ctrl+1', 'Ctrl+G', 'Ctrl+Shift+I', 'Ctrl+N', 'Meta+Q', 'Alt+F', 'Ctrl+Meta+P']) {
     assert.throws(() => validateProfile({ enabled: true, bindings: { ...bindings, pay: key } }));
   }
   const pay = 'Ctrl+Alt+Shift+P';
   assert.throws(() => validateProfile({ enabled: true, bindings: { ...bindings, pay, park: pay } }), /once/);
-  for (const newSale of ['Ctrl+S', 'Ctrl+Alt+N', 'Ctrl+Alt+Shift+N', 'Ctrl+Shift+F']) {
+  for (const newSale of ['Ctrl+S', 'Ctrl+P', 'Ctrl+F', 'Ctrl+M', 'Ctrl+K', 'Ctrl+Alt+N', 'Ctrl+Alt+Shift+N', 'Ctrl+Shift+F']) {
     assert.equal(validateProfile({ enabled: true, bindings: { ...bindings, newSale } }).bindings.newSale, newSale);
   }
   assert.equal(validateProfile({ enabled: true, bindings: { ...bindings, pay } }).bindings.pay, pay);
@@ -292,6 +395,8 @@ test('shortcut editor explains an older API and enables editing after retry', as
     w.document.querySelector('[data-unbind-shortcut="' + input.id + '"]').click();
     assert.equal(w.document.activeElement, input);
     assert.equal(input.value, '');
+    press(input, 'p', { ctrlKey: true });
+    assert.equal(input.value, 'Ctrl+P', 'Ctrl-only works for ' + input.dataset.shortcutAction);
     press(input, preset.slice(-1), { ctrlKey: true, altKey: preset.includes('Alt+') });
     assert.equal(input.value, preset);
   }
@@ -301,7 +406,9 @@ test('shortcut editor explains an older API and enables editing after retry', as
   assert.equal(newSale.value, '');
   assert.match(w.document.getElementById('shortcut_newSale_feedback').textContent, /already assigned to Sales history/);
   press(newSale, 'n', { ctrlKey: true });
-  assert.match(w.document.getElementById('shortcut_newSale_feedback').textContent, /reserved/);
+  assert.match(w.document.getElementById('shortcut_newSale_feedback').textContent, /Ctrl\+N is reserved for the browser/);
+  press(newSale, 'b', { ctrlKey: true });
+  assert.match(w.document.getElementById('shortcut_newSale_feedback').textContent, /Ctrl\+B is reserved for the POS desktop menu/);
   press(newSale, '!', { ...modifiers, code: 'Digit1' });
   assert.equal(newSale.value, 'Ctrl+Alt+Shift+1');
   press(newSale, 's', { ctrlKey: true });

@@ -3,6 +3,8 @@
     : Custom - Widgets css :
 --------------------------------
 */
+@use "custom-variables" as variables;
+
 /* -- Widget - Basic -- */
 .widget-icon-bg {
     height: 60px;
@@ -18,7 +20,7 @@
 		border: none;
 	}	
     .custom-control-label {
-        color: $black;
+        color: variables.$black;
     }
 }
 .to-do-list-remove {
@@ -26,7 +28,7 @@
     vertical-align: middle;
     cursor: pointer;
     &:hover {
-    	color: $danger !important;
+        color: variables.$danger !important;
     }
 }
 /* -- Widget - Action History -- */
@@ -34,7 +36,7 @@
     position: relative;
     i {
         position: absolute;
-        color: $primary;
+        color: variables.$primary;
         top: 9px;
         left: 9px;
         font-size: 18px;
@@ -47,7 +49,7 @@
         height: 15px;
         border-radius: 50%;
         background-color: transparent;
-        border: 2px solid $light;
+        border: 2px solid variables.$light;
     }
     &:after {
         content: "";
@@ -56,7 +58,7 @@
         width: 3px;
         top: 20px;
         left: 6px;
-        background: $secondary-rgba;
+        background: variables.$secondary-rgba;
     }
     .activities-history-item {
         margin-left: 30px;
@@ -76,20 +78,20 @@
 }
 .widget-newsletter {
     .form-control {
-        background-color: $white;
+        background-color: variables.$white;
         border-radius: 50px;
         &:focus {
-            background-color: $white;
+            background-color: variables.$white;
         }
     }
     .input-group-append {
         padding: 3px;
-        background: $white;
+        background: variables.$white;
         border-radius: 0 50px 50px 0;
         .btn {
             border-radius: 50px;
-            background-color: $danger;
-            color: $white;
+            background-color: variables.$danger;
+            color: variables.$white;
             padding: 4px 10px;
             font-weight: 700;
         }
@@ -112,14 +114,14 @@
 .dash-widget {
     .nav-pills {
         .nav-link {
-            border: 1px solid $border-color;
+            border: 1px solid variables.$border-color;
             border-radius: 0;
             font-size: 12px;
             font-weight: 600;
             padding: 3px 10px;
             &.active {
-                color: $primary;
-                background-color: $secondary-rgba;
+                color: variables.$primary;
+                background-color: variables.$secondary-rgba;
             }
         }
     }
@@ -127,7 +129,7 @@
 .storage-num {
     font-size: 18px;
     font-weight: 600;
-    color: $white;
+    color: variables.$white;
     position: absolute;
     top: 50%;
     left: 0;
@@ -141,7 +143,7 @@
         text-align: right;
         font-size: 80px;
         line-height: 80px;
-        color: $primary;
+        color: variables.$primary;
         opacity: 0.2;
     }
 }
@@ -152,7 +154,7 @@
         right: 10px;
         font-size: 20px;
         z-index: 9;
-        color: $white;
+        color: variables.$white;
         &:first-child {
             right: 35px;
         }

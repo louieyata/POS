@@ -8,28 +8,58 @@
     var copy = function (v) { return JSON.parse(JSON.stringify(v)); };
     function label(value) { return PosnicPro.receiptDesignLabel ? PosnicPro.receiptDesignLabel(value) : value; }
     function block(type, extra) { return Object.assign({ id: 'b' + Math.random().toString(36).slice(2), type: type, align: 'left' }, extra || {}); }
+    function fieldBlocks(fields) {
+        return fields.map(function (field) { return block('field', { field: field }); });
+    }
+    var cashFields = ['cash_tendered', 'cash_change'];
+    var staffFields = ['staff', 'authorized_by'];
+    function initializeDefaultRows(design) {
+        if (design.cashRowsInitialized === true && design.staffRowsInitialized === true) return design;
+        // Upgrade older saved layouts in memory. Saving the marker preserves
+        // subsequent removals, and printing never writes to branch settings.
+        var updated = Object.assign({}, design, { cashRowsInitialized: true, staffRowsInitialized: true, layouts: {} });
+        Object.keys(contract.formats).forEach(function (format) {
+            var layout = contract.layoutFor(design, format);
+            if (!layout) return;
+            var blocks = layout.blocks.slice();
+            function insertMissing(anchor, fields) {
+                var at = blocks.findIndex(function (b) { return b.type === anchor; });
+                var missing = fields.filter(function (field) {
+                    return !blocks.some(function (b) { return b.type === 'field' && b.field === field; });
+                });
+                if (at !== -1 && blocks.length + missing.length <= 40) blocks.splice(at + 1, 0, ...fieldBlocks(missing));
+            }
+            if (!design.cashRowsInitialized) insertMissing('totals', cashFields);
+            if (!design.staffRowsInitialized) insertMissing('transaction', staffFields);
+            updated.layouts[format] = Object.assign({}, layout, { blocks: blocks });
+        });
+        return updated;
+    }
     // A clean starting template, separate from migrating a shop's legacy settings.
     function standardLayout(format) {
         var sheet = !!contract.formats[format].height;
         var align = contract.formats[format].height ? 'left' : 'center';
         return { fontSize: contract.formats[format].font, blocks: [block('logo', { align: align }), block('store', { align: align, fssaiInHeader: !sheet }), block('transaction', sheet ? {} : { showTitle: false, fontSize: 10 })]
+            .concat(fieldBlocks(staffFields))
             .concat(['customer_name', 'customer_phone', 'customer_address', 'customer_tax_number'].map(function (field) { return block('field', { field: field }); }))
-            .concat([block('items', sheet ? {} : { itemLayout: 'columns', nameMaxChars: 20, lineStyle: 'dotted', fontSize: format === '58' ? 9 : 11 })].concat(sheet ? [] : [block('field', { field: 'total_quantity' })]).concat([block('totals'), block('text', { text: 'Thank you! Visit again.', align: 'center' })])) };
+            .concat([block('items', sheet ? {} : { itemLayout: 'columns', nameMaxChars: 20, lineStyle: 'dotted', fontSize: format === '58' ? 9 : 11 })].concat(sheet ? [] : [block('field', { field: 'total_quantity' })]).concat([block('totals')], fieldBlocks(cashFields), [block('text', { text: 'Thank you! Visit again.', align: 'center' })])) };
     }
     function defaults(branch) {
-        var result = { version: 1, defaultFormat: branch.print_type === 'a4' ? 'a4' : ['58', '80', '112'].indexOf(branch.print_width) !== -1 ? branch.print_width : '80', layouts: {} };
+        var result = { version: 1, cashRowsInitialized: true, staffRowsInitialized: true, defaultFormat: branch.print_type === 'a4' ? 'a4' : ['58', '80', '112'].indexOf(branch.print_width) !== -1 ? branch.print_width : '80', layouts: {} };
         Object.keys(contract.formats).forEach(function (format) {
             var sheet = !!contract.formats[format].height;
             var blocks = [];
             if (on(branch.print_logoimg)) blocks.push(block('logo', { align: sheet ? 'left' : 'center' }));
             if (branch.header_print && branch.header_print !== 'default') blocks.push(block('text', { text: plain(branch.header_print), align: 'center' }));
             blocks.push(block('store', { align: sheet ? 'left' : 'center', fssaiInHeader: !sheet }), block('transaction', sheet ? {} : { showTitle: false, fontSize: 10 }));
+            blocks.push(...fieldBlocks(staffFields));
             if (branch.customer_print == null || on(branch.customer_print)) ['customer_name', 'customer_phone', 'customer_address'].forEach(function (field) { blocks.push(block('field', { field: field })); });
             Object.keys({ table: 1, order_type: 1, covers: 1, steward: 1, session: 1, fssai: 1, source: 1 }).forEach(function (field) {
                 var key = { order_type: 'dine_type' }[field] || field;
                 if (contract.fieldAvailable(field, branch) && on(branch['bill_print_' + key])) blocks.push(block('field', { field: field }));
             });
             blocks.push(block('items', { hsn: contract.fieldAvailable('hsn', branch) && on(branch.bill_print_hsn), itemLayout: sheet ? 'detailed' : 'columns', nameMaxChars: 20, lineStyle: 'dotted', fontSize: sheet ? undefined : format === '58' ? 9 : 11 }), block('totals'));
+            blocks.push(...fieldBlocks(cashFields));
             if (on(branch.bill_print_total_qty) || (!sheet && branch.bill_print_total_qty == null)) blocks.push(block('field', { field: 'total_quantity' }));
             if (on(branch.print_sale_notes)) blocks.push(block('field', { field: 'sale_note' }));
             if (branch.footer_print == null) blocks.push(block('text', { text: 'Thank you! Visit again.', align: 'center' }));
@@ -177,6 +207,7 @@
             '.rd-document:not(.rd-sheet) .rd-amount{padding-right:0;}.rd-unit{padding-left:6px!important;}' +
             '.rd-number{text-align:right!important;white-space:normal;}.rd-line-detail{font-size:.88em;color:#444;}' +
             '.rd-total-row{display:flex;justify-content:space-between;gap:12px;margin:3px 0;}.rd-grand-total{font-size:1.3em;font-weight:bold;border-top:2px solid #111;padding-top:7px;margin-top:8px;}' +
+            '.rd-cash-row{text-align:left;}.rd-cash-row>span{text-align:right;}' +
             '.rd-totals{width:' + (sheet ? '48%' : '100%') + ';margin-left:auto;}.rd-transaction{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 12px;border-bottom:1px solid #bbb;padding-bottom:8px;}' +
             '.rd-transaction>strong,.rd-transaction-date{flex:0 0 auto;min-width:0;max-width:100%;}.rd-transaction-date{margin-left:auto;text-align:right;}' +
             '.rd-header-value{display:inline-block;max-width:100%;vertical-align:top;overflow-wrap:anywhere;}' +
@@ -206,7 +237,7 @@
         };
         if (!data.receipt_designs?.layouts) data = Object.assign({}, data, { receipt_designs: defaults(data) });
         format = formatFor(data, format);
-        var designs = data.receipt_designs;
+        var designs = initializeDefaultRows(data.receipt_designs);
         var layout = contract.layoutFor(designs, format);
         var sheet = !!contract.formats[format].height;
         var currency = (typeof data.currency_type === 'string' ? data.currency_type : '') || PosnicPro.local.get('currencySign') || '';
@@ -228,6 +259,10 @@
         var documentTitle = pendingGoods ? label('Bill') : beforePayment ? (present(data.branch_gstin_number) || on(data.gst) ? label('Tax invoice') : label('Bill')) : label('Receipt');
         var hasField = function (field) { return layout.blocks.some(function (b) { return b.type === 'field' && b.field === field; }); };
         var values = {
+            staff: data.receipt_staff_name || data.created_by || data.origin?.actor_name || data.user_name,
+            authorized_by: data.receipt_approved_by,
+            cash_tendered: !pendingGoods && data.receipt_cash?.tendered,
+            cash_change: !pendingGoods && data.receipt_cash?.change,
             customer_name: data.customer_name, customer_phone: data.customer_phone, customer_email: data.customer_email,
             customer_tax_number: taxNumber,
             customer_address: data.customer_address, sale_note: data.sales_description, brand_url: data.website || PosnicPro.BRAND_URL,
@@ -346,7 +381,11 @@
             } else if (b.type === 'field') {
                 var value = values[b.field];
                 if (!present(value)) return '';
-                content = '<div class="rd-text">' + (b.field === 'brand_url' ? '' : '<strong class="rd-field-label">' + esc(fieldLabel(b.field)) + ':</strong> ') + esc(String(value).trim()) + '</div>';
+                if (b.field === 'cash_tendered' || b.field === 'cash_change') {
+                    content = '<div class="rd-total-row rd-cash-row"><strong class="rd-field-label">' + esc(fieldLabel(b.field)) + ':</strong> <span>' + money(value) + '</span></div>';
+                } else {
+                    content = '<div class="rd-text">' + (b.field === 'brand_url' ? '' : '<strong class="rd-field-label">' + esc(fieldLabel(b.field)) + ':</strong> ') + esc(String(value).trim()) + '</div>';
+                }
             } else if (b.type === 'text') {
                 if (!String(b.text || '').trim()) return '';
                 content = '<div class="rd-text">' + esc(b.text) + '</div>';
@@ -560,5 +599,5 @@
         } catch (error) { diagnostic({ stage: 'sale-print-failed', success: false, message: error.message }); if (options.propagateFailure) throw error; PosnicPro.alert('error', error.message || label('Print failed')); }
         finally { activeSale = false; finish(); }
     }
-    PosnicPro.receiptDesigner = { contract: contract, defaults: defaults, standardLayout: standardLayout, render: render, css: css, print: print, printSale: printSale, block: block, openSaleDrawer: openSaleDrawer, fastLines: fastLines, label: label, copy: copy, formatFor: formatFor };
+    PosnicPro.receiptDesigner = { contract: contract, defaults: defaults, initializeDefaultRows: initializeDefaultRows, standardLayout: standardLayout, render: render, css: css, print: print, printSale: printSale, block: block, openSaleDrawer: openSaleDrawer, fastLines: fastLines, label: label, copy: copy, formatFor: formatFor };
 }());

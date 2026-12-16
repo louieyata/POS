@@ -43,7 +43,7 @@ const { AuditService, AUDIT_EVENTS } = require('../services/audit.service');
 const transcribeService = require('../services/transcribe.service');
 const voiceIntent = require('../services/voice-intent.service');
 const { canPos } = require('../utils/pos-permission.util');
-const { isApprovedFor } = require('../utils/approval-token.util');
+const { isApprovedFor, verifyApproval } = require('../utils/approval-token.util');
 const sessionFilterUtil = require('../utils/session-filter.util');
 const { SALE_STATUS } = require('../constants');
 const {
@@ -706,6 +706,27 @@ class SalesController extends BaseController {
     );
   }
 
+  receiptApprovers(req, payload, auditChanges) {
+    const cashierId = req.user?._id;
+    if (!cashierId) return '';
+    const names = [
+      auditChanges.discounts.length &&
+        !payload.business_decision_id && [payload.approval_token, 'discount_apply'],
+      auditChanges.priceChanges.length && [
+        payload.price_override_approval_token || payload.approval_token,
+        'price_override',
+      ],
+    ]
+      .filter(Boolean)
+      .map(([token, action]) => {
+        const proof = verifyApproval(token);
+        return proof?.action === action && proof.cashier_user_id === String(cashierId)
+          ? proof.approved_by_name
+          : '';
+      });
+    return [...new Set(names.filter(Boolean))].join(', ');
+  }
+
   async buildSaleContext(req) {
     const { branch_id, branch_name } = this.resolveBranchContext(req);
     const user = req.user || {};
@@ -715,6 +736,7 @@ class SalesController extends BaseController {
       licenseId: BaseModel.license || user.license || user.license_id,
       userId: user._id,
       userName: user.username || user.name || 'System',
+      receiptStaffName: [user.firstname, user.lastname].filter(Boolean).join(' ') || user.name,
       deviceId: getRequestDeviceId(req),
       salesPrefix: 'INV',
       stockManagement: true,
@@ -818,6 +840,7 @@ class SalesController extends BaseController {
         processValue === 'Hold'
           ? { priceChanges: [], discounts: [] }
           : await collectSaleAuditChanges(payload);
+      context.receiptApprovedBy = this.receiptApprovers(req, payload, auditChanges);
 
       if (payload.business_decision_id && processValue !== 'Add') {
         return res.status(422).json({ error: { code: 'unsupported_discount_combination' } });
@@ -1013,6 +1036,9 @@ class SalesController extends BaseController {
       // Enrich the context with branch-specific settings via the service
       context = await salesService.enrichSaleContext(context);
       context.allowCounterPriceOverride = this.canOverrideCounterPrice(req, payload);
+      context.receiptApprovedBy = this.receiptApprovers(req, payload, auditChanges);
+      context.receiptStaffName =
+        [req.user?.firstname, req.user?.lastname].filter(Boolean).join(' ') || req.user?.name;
 
       const result = payload.paid_bill_correction
         ? await require('../services/paid-bill-edit').amend(req, payload, context)

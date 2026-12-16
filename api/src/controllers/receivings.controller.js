@@ -167,7 +167,10 @@ class ReceivingsController extends BaseController {
       const data = req.body;
 
       // Validate required fields
-      if (!data.supplier_name || data.supplier_name.trim().length < 3) {
+      if (
+        data.purchase_type !== 'walk_in' &&
+        (!data.supplier_name || data.supplier_name.trim().length < 3)
+      ) {
         return this.error(res, 'Validation Error', 400, {
           supplier_name: 'Supplier name is required and must be at least 3 characters',
         });
@@ -769,6 +772,7 @@ class ReceivingsController extends BaseController {
         return this.error(res, 'Receiving ID is required', 400);
       }
 
+      await this.ensureContext(req);
       const result = await Receiving.getReceivingOrder(id);
       if (result.status === true) {
         // Restructure data to put specific fields at the top
@@ -1627,7 +1631,8 @@ class ReceivingsController extends BaseController {
            words silently dropped them from every purchase report and
            dashboard number - the owner's "purchase not showing report".
            Goods are IN unless the status says they never arrived. */
-            receiving_status: { $nin: ['Open', 'Cancelled', 'FullReturn'] },
+            receiving_status: { $nin: ['Open', 'Cancelled', 'FullReturn', 'Applying', 'Voiding'] },
+            purchase_type: { $ne: 'walk_in' },
           },
           {
             updated_date: { $gte: fromDate, $lte: toDate },

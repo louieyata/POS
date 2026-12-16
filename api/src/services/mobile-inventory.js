@@ -390,13 +390,19 @@ async function list(req) {
     mobile.fail('Invalid inventory status filter.', 400);
   if (status === 'attention') filter.state = { $nin: ['complete', 'cancelled'] };
   else if (status) filter.state = status;
-  if (req.query?.after) filter._id = { $gt: String(req.query.after) };
-  const rows = await req.db
-    .collection('inventory_operations')
-    .find(filter)
-    .sort({ _id: 1 })
-    .limit(51)
-    .toArray();
+  const operations = req.db.collection('inventory_operations');
+  if (req.query?.after) {
+    const cursor = await operations.findOne(
+      { ...wall(c), _id: String(req.query.after) },
+      { projection: { createdAt: 1 } }
+    );
+    if (!cursor) mobile.fail('Invalid inventory activity cursor. Refresh the list.', 400);
+    filter.$or = [
+      { createdAt: { $lt: cursor.createdAt } },
+      { createdAt: cursor.createdAt, _id: { $lt: cursor._id } },
+    ];
+  }
+  const rows = await operations.find(filter).sort({ createdAt: -1, _id: -1 }).limit(51).toArray();
   return { rows: rows.slice(0, 50).map(result), next: rows.length > 50 ? rows[49]._id : null };
 }
 async function cancel(req) {

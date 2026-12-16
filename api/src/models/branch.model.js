@@ -14,6 +14,7 @@ const onlineOrdering = require('../utils/online-ordering');
 const { defineModel } = require('../db/model-registry');
 const { featureToggleRepairs } = require('../services/settings-groups');
 const BaseModel = require('./base.model');
+const { seedStarterUnits } = require('../helpers/starter-units');
 const User = require('./user.model');
 const CustomerModel = require('./customer.model');
 const SupplierModel = require('./supplier-legacy.model');
@@ -1491,13 +1492,11 @@ class BranchModel {
 
       await this.model.updateOne({ _id: branchId }, { $push: { email_fields: mailArrayData } });
 
-      // 10. Create Unit (Quantity)
+      // 10. Seed stock units
       const unitCollection = db.collection('unit');
-      await unitCollection.insertOne({
+      await seedStarterUnits(unitCollection, {
         branch_id: branchId,
         branch_name: data.name,
-        name: 'Quantity',
-        value: 'qty',
         license: user.license,
         created_by: user.username,
         created_by_id: user._id,

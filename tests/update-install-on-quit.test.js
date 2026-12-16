@@ -35,9 +35,8 @@ const UI = read("src/update-manager.html");
 const INTEGRATION = read("src/update-integration.js");
 const PRELOAD = read("src/preload.js");
 
-test('Point of Sale cannot load the native updater or install a queued upstream update', async () => {
+test('Disabling installer updates prevents loading the updater or installing a queued update', async () => {
   const vm = require('node:vm');
-  const { updates } = require('../api/branding.json');
   const app = { isPackaged: true, getPath: () => ROOT, getVersion: () => '1.9.2' };
   const module = { exports: {} };
   vm.runInNewContext(SERVICE, {
@@ -49,7 +48,7 @@ test('Point of Sale cannot load the native updater or install a queued upstream 
       throw new Error('Unexpected dependency: ' + name);
     },
   });
-  const service = new module.exports({ enabled: updates.enabled === true });
+  const service = new module.exports({ enabled: false });
   service.extensionUpdateHold = () => null;
   service.loadConfig = () => ({ autoCheck: true, installOnQuit: true });
   assert.strictEqual(service.getStatus().status, 'disabled');
@@ -57,8 +56,15 @@ test('Point of Sale cannot load the native updater or install a queued upstream 
   service._status = 'downloaded';
   assert.strictEqual(service.shouldInstallOnQuit(), false);
   assert.strictEqual((await service.checkForUpdates()).success, false);
+});
+
+test('Point of Sale keeps its own installer feed configured without an asset feed', () => {
+  const { updates } = require('../api/branding.json');
   assert.strictEqual(updates.assetFeedUrl, null);
-  assert.strictEqual(require('../package.json').build.publish, null);
+  assert.deepStrictEqual(require('../package.json').build.publish, {
+    provider: 'github', owner: 'louieyata', repo: 'POS', private: false,
+  });
+  assert.match(read('dev-app-update.yml'), /^owner: louieyata$/m);
 });
 
 test("electron-updater's own quit installer stays off", () => {

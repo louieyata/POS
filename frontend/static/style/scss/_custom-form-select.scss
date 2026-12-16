@@ -3,6 +3,9 @@
     : Custom - Form Selects css :
 -------------------------------------
 */
+@use "sass:color";
+@use "custom-variables" as variables;
+
 .select2-container {
   width: 100% !important;
   .select2-search--inline {
@@ -11,7 +14,7 @@
       line-height: 38px;
       margin-top: 0;
       line-height: 38px;
-      color: $black;
+      color: variables.$black;
     }
   }
   .select2-selection--single {
@@ -20,7 +23,7 @@
     .select2-selection__rendered {
       line-height: 38px;
       padding-left: 15px;
-      color: $muted;
+      color: variables.$muted;
     }
   }
   .select2-selection--multiple {
@@ -30,9 +33,9 @@
 }
 .select2-container--default.select2-container--focus {
   .select2-selection--multiple {
-    border: 1px solid $primary;
+    border: 1px solid variables.$primary;
     outline: 0;
-    background-color: $white;
+    background-color: variables.$white;
   }
 }
 .select2-container--default {
@@ -41,13 +44,13 @@
       padding: 0 15px;
       vertical-align: bottom;      
     }
-    background-color: $white;
-    border: 1px solid $border-color;
+    background-color: variables.$white;
+    border: 1px solid variables.$border-color;
     border-radius: 3px;
     cursor: text;
     .select2-selection__choice {
-      background-color: $primary;
-      color: $white;
+      background-color: variables.$primary;
+      color: variables.$white;
       border: none;
       border-radius: 50px;
       cursor: default;
@@ -57,15 +60,15 @@
       padding: 2px 10px;
     }
     .select2-selection__choice__remove {
-      color: $white;
+      color: variables.$white;
       margin-right: 5px;
     }
   }
   .select2-selection--single {
-    background-color: $white;
+    background-color: variables.$white;
     font-size: 16px;
-    color: $muted;
-    border: 1px solid $border-color;
+    color: variables.$muted;
+    border: 1px solid variables.$border-color;
     border-radius: 3px;
     .select2-selection__arrow {
       height: 38px;
@@ -79,69 +82,69 @@
     font-size: 14px;
   }
   .select2-results__option--highlighted[aria-selected] {
-    background-color: $primary !important;
-    color: $white;
+    background-color: variables.$primary !important;
+    color: variables.$white;
   }
   .select2-results__option[aria-selected=true] {
-    background-color: $border-color;
+    background-color: variables.$border-color;
   }
   .select2-search--dropdown {
     .select2-search__field {
-      border: 1px solid $border-color;
+      border: 1px solid variables.$border-color;
       border-radius: 5px;
-      color: $black;
+      color: variables.$black;
     }
   }
 }
 .select2-dropdown {
-    background-color: $white;
+    background-color: variables.$white;
     border: none;
     border-radius: 3px;
-    box-shadow: $shadow;
+    box-shadow: variables.$shadow;
 }
 
 /* --- Tags Input -- */
 .bootstrap-tagsinput {
-    background-color: $white;
+    background-color: variables.$white;
     font-size: 12px;
-    color: $muted;
-    border: 1px solid $border-color;
+    color: variables.$muted;
+    border: 1px solid variables.$border-color;
     border-radius: 5px;
     padding: .375rem .75rem;
     line-height: 24px;
     box-shadow: none;
     width: 100%;
     &.focus {
-      border: 1px solid $primary;
+      border: 1px solid variables.$primary;
     }
 }
 .bootstrap-tagsinput .tag {
     margin-right: 2px;
-    color: $white;
-    background-color: $primary;
+    color: variables.$white;
+    background-color: variables.$primary;
     border-radius: 5px;
     padding: 4px 10px;
     line-height: 25px;
 }
 .bootstrap-tagsinput .tag.label.label-success {
-    background-color: $success;
+    background-color: variables.$success;
 }
 .bootstrap-tagsinput .tag.label.label-danger {
-    background-color: $danger;
+    background-color: variables.$danger;
 }
 .bootstrap-tagsinput .tag.label.label-warning {
-    background-color: $warning;
+    background-color: variables.$warning;
 }
 .bootstrap-tagsinput .tag.label.label-default {
-    background-color: $info;
+    background-color: variables.$info;
 }
 .tt-menu {
-  border: 1px solid lighten($light, 5%);
-  box-shadow: $shadow;
+  border: 1px solid variables.$light-highlight;
+  box-shadow: variables.$shadow;
 }
 .tt-suggestion {
-    color: $black;
+    color: variables.$black;
 }
 .tt-suggestion:hover, .tt-suggestion:focus {
-    background-color: $primary;
+    background-color: variables.$primary;
 }

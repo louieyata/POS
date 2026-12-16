@@ -3,6 +3,8 @@
     : Custom - Alerts css :
 -------------------------------
 */
+@use "custom-variables" as variables;
+
 .alert {
     border: 0;
     .alert-heading {
@@ -13,90 +15,90 @@
     }
 }
 .alert-primary {
-	color: $primary;
-    background-color: $primary-rgba;
-    border-color: $primary-rgba;
+	color: variables.$primary;
+    background-color: variables.$primary-rgba;
+    border-color: variables.$primary-rgba;
     .alert-link {
-        color: $primary;
+        color: variables.$primary;
     }
     hr {
-        border-top-color: $primary;
+        border-top-color: variables.$primary;
     }
 }
 .alert-secondary {
-	color: $secondary;
-    background-color: $secondary-rgba;
-    border-color: $secondary-rgba;
+	color: variables.$secondary;
+    background-color: variables.$secondary-rgba;
+    border-color: variables.$secondary-rgba;
     .alert-link {
-        color: $secondary;
+        color: variables.$secondary;
     }
     hr {
-        border-top-color: $secondary;
+        border-top-color: variables.$secondary;
     }
 }
 .alert-success {
-	color: $success;
-    background-color: $success-rgba;
-    border-color: $success-rgba;
+	color: variables.$success;
+    background-color: variables.$success-rgba;
+    border-color: variables.$success-rgba;
     .alert-link {
-        color: $success;
+        color: variables.$success;
     }
     hr {
-        border-top-color: $success;
+        border-top-color: variables.$success;
     }
 }
 .alert-danger {
-	color: $danger;
-    background-color: $danger-rgba;
-    border-color: $danger-rgba;
+	color: variables.$danger;
+    background-color: variables.$danger-rgba;
+    border-color: variables.$danger-rgba;
     .alert-link {
-        color: $danger;
+        color: variables.$danger;
     }
     hr {
-        border-top-color: $danger;
+        border-top-color: variables.$danger;
     }
 }
 .alert-warning {
-	color: $warning;
-    background-color: $warning-rgba;
-    border-color: $warning-rgba;
+	color: variables.$warning;
+    background-color: variables.$warning-rgba;
+    border-color: variables.$warning-rgba;
     .alert-link {
-        color: $warning;
+        color: variables.$warning;
     }
     hr {
-        border-top-color: $warning;
+        border-top-color: variables.$warning;
     }
 }
 .alert-info {
-	color: $info;
-    background-color: $info-rgba;
-    border-color: $info-rgba;
+	color: variables.$info;
+    background-color: variables.$info-rgba;
+    border-color: variables.$info-rgba;
     .alert-link {
-        color: $info;
+        color: variables.$info;
     }
     hr {
-        border-top-color: $info;
+        border-top-color: variables.$info;
     }
 }
 .alert-light {
-	color: $muted;
-    background-color: $light-rgba;
-    border-color: $light-rgba;
+	color: variables.$muted;
+    background-color: variables.$light-rgba;
+    border-color: variables.$light-rgba;
     .alert-link {
-        color: $muted;
+        color: variables.$muted;
     }
     hr {
-        border-top-color: $muted;
+        border-top-color: variables.$muted;
     }
 }
 .alert-dark {
-	color: $dark;
-    background-color: $dark-rgba;
-    border-color: $dark-rgba;
+	color: variables.$dark;
+    background-color: variables.$dark-rgba;
+    border-color: variables.$dark-rgba;
     .alert-link {
-        color: $dark;
+        color: variables.$dark;
     }
     hr {
-        border-top-color: $dark;
+        border-top-color: variables.$dark;
     }
 }

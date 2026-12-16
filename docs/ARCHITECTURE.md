@@ -41,7 +41,7 @@ The API is **not** a separate process. `main.js` calls `startServer()`, which
 Electron main process and shares its lifetime. Killing the window kills the
 API, which is what you want on a till.
 
-MongoDB *is* a separate process, launched and supervised by
+MongoDB _is_ a separate process, launched and supervised by
 `mongodb-manager.js`. It is bundled with the installer rather than expected on
 the machine, because a shopkeeper should not have to install a database.
 
@@ -63,19 +63,19 @@ lands on 47114/42114, and the two coexist.
 
 ### Layout
 
-| Path | What it is |
-|---|---|
-| `main.js` | Electron main: windows, lifecycle, IPC, starting everything else |
-| `server.js` | Boots the API in-process and fixes up module resolution paths |
-| `api/` | The REST API — see below |
-| `frontend/` | The user interface, built with gulp |
-| `mongodb-manager.js` | Starts, stops and health-checks the bundled database |
-| `sync-agent-manager.js` | Runs the cloud sync agent when the shop has Cloud |
-| `backup-manager.js` | Local backups |
-| `hardware-*.js`, `kot-manager.js` | Printers, scales, drawers, kitchen tickets |
-| `local-ports.js` | Per-installation port derivation |
-| `scripts/` | Build, packaging and white-label tooling |
-| `brands/` | White-label brand definitions (`brand.json` plus logos) |
+| Path                              | What it is                                                       |
+| --------------------------------- | ---------------------------------------------------------------- |
+| `main.js`                         | Electron main: windows, lifecycle, IPC, starting everything else |
+| `server.js`                       | Boots the API in-process and fixes up module resolution paths    |
+| `api/`                            | The REST API — see below                                         |
+| `frontend/`                       | The user interface, built with gulp                              |
+| `mongodb-manager.js`              | Starts, stops and health-checks the bundled database             |
+| `sync-agent-manager.js`           | Runs the cloud sync agent when the shop has Cloud                |
+| `backup-manager.js`               | Local backups                                                    |
+| `hardware-*.js`, `kot-manager.js` | Printers, scales, drawers, kitchen tickets                       |
+| `local-ports.js`                  | Per-installation port derivation                                 |
+| `scripts/`                        | Build, packaging and white-label tooling                         |
+| `brands/`                         | White-label brand definitions (`brand.json` plus logos)          |
 
 ## The API
 
@@ -122,7 +122,7 @@ Optional, paid, and deliberately not required for the app to function.
 desktop app. Nineteen collections sync, each with a scope:
 
 - **`branch`** — documents carry `branch_id`; a device provisioned for specific
-  branches receives only those. Documents *without* `branch_id` are treated as
+  branches receives only those. Documents _without_ `branch_id` are treated as
   shared and always sync.
 - **`global`** — tenant-wide data every device needs: logins, branch list,
   settings, taxes, units.
@@ -131,6 +131,14 @@ The gateway's collection list must stay in agreement with the agent's
 `sync-config.json`. They are two halves of one contract, and a device in the
 field cannot be force-updated, so changing either one is a compatibility
 question rather than a refactor.
+
+New branches start with common stock units, with Quantity as the default.
+Migration `005-starter-units` adds missing codes once for existing branches
+and keeps existing IDs and labels. The rows use the existing `unit` lane, with
+license, branch and update timestamps. Their IDs match when the same missing
+code is seeded independently on cloud and a till. For cloud shops, sync
+existing unit catalogs before running the cloud API migration and upgrading
+the tills, so the backfill can see units previously added on another device.
 
 Devices authenticate with a token stored as a SHA-256 hash, migrated from
 plaintext on first use.
@@ -158,24 +166,24 @@ public releases never go near it.
 
 Not required to run Posnic, and not part of the open-source desktop app.
 
-| Service | Role |
-|---|---|
-| `web-api` | Signup, subscriptions, tenant provisioning, invoices |
-| `Gateway` | Device sync |
-| `Intranet` | Staff console: tenants, pricing, builds, support |
-| `web-frontend` | Marketing site, checkout, customer account |
+| Service        | Role                                                 |
+| -------------- | ---------------------------------------------------- |
+| `web-api`      | Signup, subscriptions, tenant provisioning, invoices |
+| `Gateway`      | Device sync                                          |
+| `Intranet`     | Staff console: tenants, pricing, builds, support     |
+| `web-frontend` | Marketing site, checkout, customer account           |
 
 Each paying shop gets its own database, `posnic_t_<subdomain>`; a control
 database named `Web` holds the tenant registry.
 
 ## Testing
 
-| Layer | Where | Scale |
-|---|---|---|
-| Unit | `api/tests/unit` | 7,744 tests, 64.8% statements |
-| Functional | [Posnic/Automation](https://github.com/Posnic/Automation) | 244 Playwright tests |
-| Desktop | `tests/` | 11 tests, Node's built-in runner |
-| Packaging | `scripts/check-packaged-modules.js` | asserts every require is shipped |
+| Layer      | Where                                                     | Scale                            |
+| ---------- | --------------------------------------------------------- | -------------------------------- |
+| Unit       | `api/tests/unit`                                          | 7,744 tests, 64.8% statements    |
+| Functional | [Posnic/Automation](https://github.com/Posnic/Automation) | 244 Playwright tests             |
+| Desktop    | `tests/`                                                  | 11 tests, Node's built-in runner |
+| Packaging  | `scripts/check-packaged-modules.js`                       | asserts every require is shipped |
 
 CI runs the unit, desktop and packaging checks on every push and pull request.
 The Playwright suite needs a running application and is not yet wired in; see

@@ -3,8 +3,10 @@
     : Custom - Switchery css :
 ----------------------------------
 */
+@use "custom-variables" as variables;
+
 .switchery {
-    background-color: $white;
+    background-color: variables.$white;
     border: 1px solid tranparent;
     border-radius: 20px;
     cursor: pointer;
