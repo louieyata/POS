@@ -51,7 +51,7 @@
             customer_gstin: '', customer_tax_number: layout().blocks.some(function (b) { return b.field === 'customer_tax_number'; }) ? 'TAX-123456' : '',
             items: [item('Everyday notebook', 12, 2), item('Reusable travel cup', 18, 1), item('Gift wrap', 3, 1)],
             items_subtotal: 45, items_total: 45 + tax, tax: tax, receipt_tax_rows: taxRows, discount: 0, sale_extra_discount: 0, round_off: 0, charges: [],
-            sales_description: t('Please keep this receipt for your records.'), payment_mode: sampleCash ? 'Cash' : 'Card', partial_check: 'false',
+            sales_description: t('Please keep this receipt for your records.'), payment_mode: sampleCash ? PosnicPro.i18n.t('lang_cash_title', 'Cash') : PosnicPro.i18n.t('lang_card', 'Card'), partial_check: 'false',
             receipt_cash: sampleCash ? PosnicSalePayments.cashReceipt(50, 45 + tax) : undefined,
             receipt_staff_name: 'Sam Rivera', receipt_approved_by: 'Jordan Lee',
             table_number: '12', dine_type: 'Dine in', covers: 2, steward_name: 'Sam', serving_session: 'Lunch', order_source: 'Counter' });

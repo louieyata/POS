@@ -194,22 +194,22 @@ test('the docs describe the commands that exist', () => {
   }
 });
 
-test('every package points support and source at this repository', () => {
-  /* frontend/package.json pointed at Posnic/posnicpro, a repository this is
-     not, so "report a bug" on npm metadata sent people somewhere else. The
-     other two had no repository, bugs or homepage at all. */
-  const REPO = 'github.com/Posnic/POS';
+test('desktop and upstream packages point to their respective source and support', () => {
+  const desktopRepo = require('../api/branding.json').updates.releaseNotesUrl.replace(/\/releases$/, '');
+  const upstreamRepo = require('../codemeta.json').codeRepository;
 
   for (const dir of ['.', 'api', 'frontend']) {
     const pkg = JSON.parse(
       fs.readFileSync(path.join(ROOT, dir, 'package.json'), 'utf8'));
     const where = dir === '.' ? 'root' : dir;
 
+    const repo = dir === '.' ? desktopRepo : upstreamRepo;
     for (const field of ['repository', 'bugs']) {
       assert.ok(pkg[field], `${where}/package.json has no ${field}`);
       const value = typeof pkg[field] === 'string' ? pkg[field] : pkg[field].url;
-      assert.ok(value.includes(REPO),
-        `${where}/package.json ${field} points at ${value}, not this repository`);
+      const expected = field === 'bugs' ? `${repo}/issues` : repo;
+      assert.equal(value.replace(/^git\+|\.git$/g, ''), expected,
+        `${where}/package.json ${field} points at ${value}`);
     }
 
     assert.ok(pkg.homepage, `${where}/package.json has no homepage`);

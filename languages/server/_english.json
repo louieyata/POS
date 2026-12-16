@@ -1813,6 +1813,9 @@
   "Purchase not found": [
     "src/models/receiving.model.js"
   ],
+  "Purchase not found in the active branch": [
+    "src/models/receiving.model.js"
+  ],
   "Purchase order not found": [
     "src/repositories/purchase-order.repository.js"
   ],
@@ -1935,6 +1938,9 @@
   ],
   "Request body is too complex or invalid": [
     "src/middleware/no-mongo-operators.js"
+  ],
+  "Retry saving the walk-in purchase before voiding it": [
+    "src/models/receiving.model.js"
   ],
   "Return id is required": [
     "src/repositories/sale.repository.js"
@@ -2595,6 +2601,15 @@
   "This user details already exist in our system": [
     "src/models/user.model.js"
   ],
+  "This walk-in purchase has item returns and cannot be voided": [
+    "src/models/receiving.model.js"
+  ],
+  "This walk-in purchase has no pending stock to apply": [
+    "src/models/receiving.model.js"
+  ],
+  "This walk-in purchase is unavailable for return in the active branch": [
+    "src/models/receiving-return.model.js"
+  ],
   "Token created. Store it now - it is not shown again.": [
     "app.js"
   ],
@@ -2854,6 +2869,9 @@
   "Voice ordering is not set up for this shop": [
     "src/services/transcribe.service.js"
   ],
+  "Walk-in purchase saved successfully": [
+    "src/models/receiving.model.js"
+  ],
   "Webhook registered. Store the secret now - it is not shown again.": [
     "app.js"
   ],
@@ -2902,6 +2920,9 @@
   ],
   "You do not have permission to manage this shop's handsets": [
     "src/routes/handsets.routes.js"
+  ],
+  "You do not have permission to perform this unit action.": [
+    "src/utils/unit-access.js"
   ],
   "You do not have permission to view active orders": [
     "src/controllers/sales.controller.js"

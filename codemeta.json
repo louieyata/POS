@@ -23,7 +23,7 @@
     "url": "https://github.com/sridharkalaibala"
   },
   "codeRepository": "https://github.com/Posnic/POS",
-  "issueTracker": "https://github.com/Posnic/POS/issues",
+  "issueTracker": "https://github.com/louieyata/POS/issues",
   "continuousIntegration": "https://github.com/Posnic/POS/actions",
   "version": "1.9.2",
   "developmentStatus": "active",

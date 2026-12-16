@@ -95,7 +95,7 @@ test('gulp publishes discovery files into frontend/public', () => {
     assert.match(gulpIndex, new RegExp(`['"]${file.replace('.', '\\.')}['"]`));
   }
   assert.match(gulpIndex, /exports\.rootPublicFiles = copyRootPublicFiles/);
-  assert.match(gulpIndex, /parallel\(copyRootPublicFiles,/);
+  assert.match(gulpIndex, /exports\.build\s*=\s*series\(\s*parallel\(\s*copyRootPublicFiles,/);
 
   if (!fs.existsSync(PUBLIC)) return;
   for (const file of ROOT_FILES) {

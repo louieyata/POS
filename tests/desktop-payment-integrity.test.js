@@ -22,6 +22,10 @@ function setup(status = 'Unpaid', payments = { Upi: 250 }) {
     assert.ok(start >= 0 && end > start);
     win.eval('PosnicPro.sales.' + name + ' = ' + source.slice(source.indexOf('function', start), end + 6) + ';');
   }
+  const validationStart = source.indexOf('PosnicPro.sales.validateNewCustomerEmail = function');
+  const validationEnd = source.indexOf('\n};', validationStart);
+  assert.ok(validationStart >= 0 && validationEnd > validationStart);
+  win.eval(source.slice(validationStart, validationEnd + 3));
   return { dom, win, $, sales: win.PosnicPro.sales };
 }
 

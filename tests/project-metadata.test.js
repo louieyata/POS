@@ -48,7 +48,7 @@ test('CodeMeta states a version, and it cannot drift from package.json', () => {
 
   assert.equal(
     metadata.releaseNotes,
-    `https://github.com/Posnic/POS/releases/tag/v${packageJson.version}`,
+    `${packageJson.repository.url.replace(/^git\+|\.git$/g, '')}/releases/tag/v${packageJson.version}`,
   );
 
   const cffLicense = /^license:\s*(.+)$/m.exec(citation);

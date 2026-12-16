@@ -358,7 +358,7 @@ PosnicPro.receivings = {
             $('#addReceivingLineItemPrice_' + id).empty().append($cost);
             $('#addReceivingLineItemName_' + id).append($('<small class="d-block text-muted receiving-stock-preview">'));
             $('#addReceivingLineItemTax_' + id).text('0');
-            $('#addReceivingLineTaxtype_' + id).text('Exc');
+            $('#addReceivingLineTaxtype_' + id).text(PosnicPro.i18n.t('lang_exc', 'Exc'));
             $cost.trigger('input');
         } else if (!PosnicPro.receivings.receivingAddAction) {
             $('#receiving_purchase_type').prop('disabled', true);

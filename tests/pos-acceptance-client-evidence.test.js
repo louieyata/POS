@@ -217,7 +217,7 @@ function bootPreCompletionVoid() {
   };
 
   PosnicPro.sales._orderRequestId = 'cancelled-basket-request';
-  const reset = blockAt(SALES_SOURCE, 'resetOrderRequest: function () {');
+  const reset = blockAt(SALES_SOURCE, 'resetOrderRequest: function (requestId) {');
   new dom.window.Function('PosnicPro', `PosnicPro.sales.${reset.replace(': function', ' = function')};`)(PosnicPro);
   const source = blockAt(
     SALES_SOURCE,
