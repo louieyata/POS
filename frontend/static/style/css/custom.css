@@ -718,7 +718,9 @@
 .bulk-grid-scroll::-webkit-scrollbar-corner {
     background: var(--bulk-scroll-track);
 }
-.bulk-grid-scroll::-webkit-scrollbar-thumb {
+.bulk-grid-scroll::-webkit-scrollbar-thumb,
+.bulk-grid-scroll::-webkit-scrollbar-thumb:hover,
+.bulk-grid-scroll::-webkit-scrollbar-thumb:active {
     background: var(--bulk-scroll-thumb);
     border: 2px solid var(--bulk-scroll-track);
     border-radius: 6px;
