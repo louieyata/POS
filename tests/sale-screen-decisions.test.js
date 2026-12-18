@@ -33,10 +33,16 @@ test('New Sale starts with Pay and waits for branch settings before showing opti
         branch_id_set: 'current',
         general_settings: JSON.stringify({ quotes_enable: true, invoices_enable: true, module_marketing_enable: true })
     };
-    const posnic = { sales: {}, settings: {}, local: { get: key => cache[key] } };
+    const requests = [];
+    const posnic = {
+        sales: {},
+        settings: {},
+        local: { get: key => cache[key] },
+        get: (params, success, failure) => requests.push({ params, success, failure })
+    };
     const start = sales.indexOf('PosnicPro.sales.applyOptionalActions = function');
-    const end = sales.indexOf('\n};', start) + 3;
-    new Function('PosnicPro', '$', sales.slice(start, end))(posnic, $);
+    const end = sales.indexOf('/******** END SALES RECENT', start);
+    new Function('PosnicPro', '$', 'document', sales.slice(start, end))(posnic, $, dom.window.document);
 
     const displays = () => [
         $('#saveQuoteButton').parent().css('display'),
@@ -48,18 +54,40 @@ test('New Sale starts with Pay and waits for branch settings before showing opti
     assert.deepStrictEqual(displays(), ['none', 'none', 'none']);
 
     posnic.settings.saleFeaturesBranch = 'current';
-    cache.general_settings = JSON.stringify({ quotes_enable: false, invoices_enable: false, module_marketing_enable: false });
     posnic.sales.applyOptionalActions();
-    assert.deepStrictEqual(displays(), ['none', 'none', 'none']);
+    assert.deepStrictEqual(displays().slice(0, 2), ['none', 'none']);
 
-    cache.general_settings = JSON.stringify({ quotes_enable: true, invoices_enable: true, module_marketing_enable: true });
-    posnic.sales.applyOptionalActions();
-    assert.ok(displays().every(display => display !== 'none'));
+    const respond = (index, flags, branch = 'current') => requests[index].success({
+        type: 'success', data: { _id: branch, ...flags }
+    });
+    posnic.sales.refreshDocumentActions();
+    assert.deepStrictEqual(requests[0].params, { url: 'branches/getOneStore', data: { id: 'current' }, cache: false });
+    respond(0, { quotes_enable: false, invoices_enable: 'false' });
+    assert.deepStrictEqual(displays().slice(0, 2), ['none', 'none']);
+
+    posnic.sales.refreshDocumentActions();
+    respond(1, { quotes_enable: true, invoices_enable: false });
+    assert.notStrictEqual(displays()[0], 'none');
+    assert.strictEqual(displays()[1], 'none');
+
+    posnic.sales.refreshDocumentActions();
+    assert.deepStrictEqual(displays().slice(0, 2), ['none', 'none']);
+    respond(2, { quotes_enable: false, invoices_enable: true });
+    assert.strictEqual(displays()[0], 'none');
+    assert.notStrictEqual(displays()[1], 'none');
+
+    posnic.sales.refreshDocumentActions();
+    posnic.sales.refreshDocumentActions();
+    respond(3, { quotes_enable: true, invoices_enable: true });
+    assert.deepStrictEqual(displays().slice(0, 2), ['none', 'none']);
+    requests[4].failure();
     cache.branch_id_set = 'another';
-    posnic.sales.applyOptionalActions();
+    $(dom.window.document).trigger('posnic:branch-changed');
+    respond(4, { quotes_enable: true, invoices_enable: true });
     assert.deepStrictEqual(displays(), ['none', 'none', 'none']);
 
     const showAdd = sales.slice(sales.indexOf('    showAdd: function'), sales.indexOf('// Bind dine type toggle'));
+    assert.match(showAdd, /PosnicPro\.sales\.refreshDocumentActions\(\)/);
     assert.match(showAdd, /\$\('\.salesBalanceAmount'\)\.show\(\);\s*\$\('#sales_save_button'\)\.hide\(\);/);
     assert.doesNotMatch(showAdd, /balance_view/);
     dom.window.close();

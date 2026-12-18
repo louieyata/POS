@@ -68,6 +68,7 @@ PosnicPro.sales = {
         return sub;
     },
     showAdd: function () {
+        PosnicPro.sales.refreshDocumentActions();
         PosnicPro.sales.resetOrderRequest();
         if (PosnicPro.askposnic) PosnicPro.askposnic.checkout = null;
         $('#ask_checkout_payment').remove();
@@ -11152,17 +11153,41 @@ PosnicPro.sales.applyOptionalActions = function () {
         catch (e) { /* Hide optional actions while settings are unavailable. */ }
     }
     $('#sales_coupon_panel').toggle(Boolean(settings && settings.module_marketing_enable !== false));
+};
+PosnicPro.sales.showDocumentActions = function (settings) {
     [
         ['#saveQuoteButton', 'quotes_enable'],
         ['#saveInvoiceButton', 'invoices_enable']
     ].forEach(function (entry) {
         var wrapper = $(entry[0]).closest('span[data-toggle="tooltip"]');
-        var enabled = Boolean(settings && settings[entry[1]] !== false);
+        var value = settings?.[entry[1]];
+        var enabled = Boolean(settings && value !== false && value !== 'false');
         if (!enabled && wrapper.data('bs.tooltip')) wrapper.tooltip('hide');
         wrapper.toggle(enabled);
     });
 };
-$(document).on('posnic:branch-changed', PosnicPro.sales.applyOptionalActions);
+PosnicPro.sales.refreshDocumentActions = function () {
+    var branch = PosnicPro.local.get('branch_id_set');
+    var request = {};
+    PosnicPro.sales.documentActionsRequest = request;
+    PosnicPro.sales.showDocumentActions();
+    if (!branch) return;
+    PosnicPro.get({
+        url: 'branches/getOneStore',
+        data: { id: branch },
+        cache: false
+    }, function (response) {
+        if (request !== PosnicPro.sales.documentActionsRequest || branch !== PosnicPro.local.get('branch_id_set')) return;
+        if (response.type === 'success' && String(response.data?._id) === String(branch)) {
+            PosnicPro.sales.showDocumentActions(response.data);
+        }
+    }, function () { /* Keep document actions hidden until settings can be read. */ });
+};
+$(document).on('posnic:branch-changed', function () {
+    PosnicPro.sales.documentActionsRequest = null;
+    PosnicPro.sales.showDocumentActions();
+    PosnicPro.sales.applyOptionalActions();
+});
 /******** END SALES RECENT ADD EDIT SALES MENU & RECENT ADDED ITEMS MENU ********/
 
 /******** START SALES RECENT ADD EDIT SALES MENU & RECENT ADDED ITEMS MENU ********/
