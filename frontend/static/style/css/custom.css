@@ -704,6 +704,36 @@
     border-bottom: 1px solid #f9f6f6;
 }
 
+.bulk-grid-scroll {
+    --bulk-scroll-track: var(--theme-table-header-bg, #eef0f2);
+    --bulk-scroll-thumb: var(--theme-text-muted, #7b828a);
+    max-height: min(560px, max(260px, 58vh));
+    overflow: auto;
+}
+.bulk-grid-scroll::-webkit-scrollbar {
+    width: 12px;
+    height: 12px;
+}
+.bulk-grid-scroll::-webkit-scrollbar-track,
+.bulk-grid-scroll::-webkit-scrollbar-corner {
+    background: var(--bulk-scroll-track);
+}
+.bulk-grid-scroll::-webkit-scrollbar-thumb {
+    background: var(--bulk-scroll-thumb);
+    border: 2px solid var(--bulk-scroll-track);
+    border-radius: 6px;
+}
+.bulk-grid-scroll #bulk_table {
+    margin-bottom: 0;
+}
+.bulk-grid-scroll #bulk_table thead th {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background: var(--theme-table-header-bg, #f4f6f8);
+    box-shadow: inset 0 -1px var(--theme-border-color, #9b9797);
+}
+
 .bulk-category-field .bulk-category-toggle {
     flex: 0 0 2rem;
     min-height: 30px;
