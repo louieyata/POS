@@ -34,6 +34,8 @@
             available_quantity: f.quantity || 0,
             barcode_id: f.barcode || '',
             sku_id: f.sku || '',
+            items_purchase_date: f.purchase_date,
+            items_expiry_date: f.expiry_date,
             category_id: f.category_id || '',
             category_name: f.category_name || '',
             unit: f.unit || '',
@@ -289,7 +291,8 @@
      * Bulk Item Add: a grid that grows, and takes a paste from a spreadsheet.
      * ------------------------------------------------------------------ */
 
-    var COLUMNS = ['name', 'selling_price', 'company_price', 'quantity', 'barcode', 'category'];
+    var COLUMNS = ['name', 'selling_price', 'company_price', 'quantity', 'barcode', 'category',
+        'sku', 'purchase_date', 'expiry_date'];
     // Keep the existing spreadsheet paste order for the text and number cells.
     var stockUnits = [];
     var stockUnitsBranch;
@@ -448,6 +451,14 @@
         addRows: function (n) {
             var start = $('#bulk_rows tr').length;
             var html = '';
+            var now = new Date();
+            var timeZone = PosnicPro.timeZone();
+            var purchaseDate;
+            try {
+                purchaseDate = now.toLocaleDateString('sv-SE', { timeZone: timeZone || undefined });
+            } catch (e) {
+                purchaseDate = now.toLocaleDateString('sv-SE');
+            }
             for (var i = 0; i < n; i++) {
                 var r = start + i;
                 var hidden = PosnicPro.bulkitems.extraShown ? '' : ' style="display:none;"';
@@ -471,6 +482,16 @@
                     + '<div class="input-group-append"><button type="button" class="btn btn-sm btn-outline-secondary bulk-category-toggle"'
                     + ' aria-label="Choose category" aria-expanded="false" data-t-aria-label="lang_choose_category">'
                     + '<i class="feather icon-chevron-down" aria-hidden="true"></i></button></div></div></td>'
+                    + '<td class="bulk-extra"' + hidden + '><input type="text"'
+                    + ' class="form-control form-control-sm bulk-cell" data-col="sku" maxlength="20"'
+                    + ' aria-label="SKU" data-t-aria-label="lang_sku_title"'
+                    + ' placeholder="Automatic" data-t-placeholder="lang_automatic"></td>'
+                    + '<td class="bulk-extra"' + hidden + '><input type="date"'
+                    + ' class="form-control form-control-sm bulk-cell" data-col="purchase_date"'
+                    + ' aria-label="Purchase Date" data-t-aria-label="lang_purchase_date" value="' + purchaseDate + '"></td>'
+                    + '<td class="bulk-extra"' + hidden + '><input type="date"'
+                    + ' class="form-control form-control-sm bulk-cell" data-col="expiry_date"'
+                    + ' aria-label="Expiry Date" data-t-aria-label="lang_expiry_date"></td>'
                     + '<td class="bulk-status text-muted" style="font-size:12px;"></td>'
                     + '<td><button type="button" class="btn btn-sm btn-outline-danger bulk-remove-row"'
                     + ($('#bulk_save').prop('disabled') ? ' disabled' : '')
@@ -598,6 +619,7 @@
                 $.each(rows, function (r, line) {
                     var cells = line.split('\t');
                     var $tr = $('#bulk_rows tr').eq(startRow + r);
+                    if ($tr.data('saved')) return;
                     $.each(cells, function (c, value) {
                         var col = COLUMNS[startCol + c];
                         if (!col) return;
@@ -717,6 +739,9 @@
                     unit: row.fields.unit,
                     unit_id: row.fields.unit_id,
                     barcode: row.fields.barcode || '',
+                    sku: row.fields.sku,
+                    purchase_date: row.fields.purchase_date,
+                    expiry_date: row.fields.expiry_date,
                     category_id: category ? category.id : '',
                     category_name: category ? category.name : '',
                     inventory: true
@@ -724,6 +749,9 @@
                     if (result.ok) {
                         saved++;
                         row.$tr.data('saved', true);
+                        if (result.data?.itemid != null) {
+                            row.$tr.find('[data-col="sku"]').val(result.data.itemid);
+                        }
                         row.$tr.find('.bulk-cell').prop('readonly', true).css('background', '#f6f6f6');
                         row.$tr.find('.bulk-category-toggle').prop('disabled', true);
                         row.$tr.find('.bulk-stock-unit').prop('disabled', true);

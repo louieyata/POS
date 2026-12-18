@@ -61,7 +61,7 @@
       hash: 'bulkitems',
       group: 'Inventory',
       create: true,
-      keywords: 'bulk item add multiple products spreadsheet',
+      keywords: 'bulk item add multiple products spreadsheet sku purchase date expiry date',
       visible: () => aclCan('item', 'write'),
     },
     {

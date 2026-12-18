@@ -1693,6 +1693,7 @@ PosnicPro.items = {
         }
         var updateMfgDate = mfgDateValue ? PosnicPro.convertDate(mfgDateValue) : 'N/A';
         $('#items_view_mfg_date').text(updateMfgDate);
+        $('#items_view_purchase_date').text(data.items_purchase_date || 'N/A');
         // Handle MongoDB date object format for expiry date
         var expDateValue = response.data.items_expiry_date;
         if (expDateValue && typeof expDateValue === 'object' && expDateValue.$date && expDateValue.$date.$numberLong) {

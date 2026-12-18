@@ -2041,6 +2041,9 @@ class ItemRepository extends BaseModel {
         negative_stock: Boolean(data.negative_stock),
         item_weight_machine_based: Boolean(data.item_weight_machine_based),
         items_mfg_date: data.items_mfg_date || null,
+        ...(Object.prototype.hasOwnProperty.call(data, 'items_purchase_date')
+          ? { items_purchase_date: data.items_purchase_date }
+          : {}),
         items_expiry_date: data.items_expiry_date || null,
         updated_date: now,
         updated_by: loggedUserName || 'System',

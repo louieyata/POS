@@ -328,6 +328,7 @@ class ItemModel {
     /* IC0: the form wrote these long before the map knew them - any read
        projecting through this map silently dropped them. */
     items_mfg_date: { type: 'String', select: true },
+    items_purchase_date: { type: 'String', select: true },
     items_expiry_date: { type: 'String', select: true },
     parcel_details: { type: Object, default: undefined },
     item_weight_machine_based: { type: 'Boolean', select: true },

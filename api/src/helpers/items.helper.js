@@ -17,6 +17,22 @@ const itemText = require('../utils/item-localization');
  */
 const sanitizeItemData = (data = {}) => {
   const sanitized = { ...data };
+  if (Object.prototype.hasOwnProperty.call(data, 'items_purchase_date')) {
+    const value = data.items_purchase_date;
+    if (value == null || value === '') {
+      sanitized.items_purchase_date = null;
+    } else {
+      const date = new Date(typeof value === 'string' ? value : '');
+      if (
+        typeof value !== 'string' ||
+        !/^\d{4}-\d{2}-\d{2}$/.test(value) ||
+        !Number.isFinite(date.getTime()) ||
+        date.toISOString().slice(0, 10) !== value
+      ) {
+        throw new Error('Enter a valid purchase date in YYYY-MM-DD format.');
+      }
+    }
+  }
   if (Object.prototype.hasOwnProperty.call(data, 'translations')) {
     sanitized.translations = itemText.normalize(data.translations);
   }

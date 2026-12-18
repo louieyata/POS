@@ -32,6 +32,7 @@ function boot() {
   const categories = [{ id: CATEGORY_ID, name: 'Grocery' }];
   const PosnicPro = {
     local: { get: () => null },
+    timeZone: () => Intl.DateTimeFormat().resolvedOptions().timeZone,
     alert: (type, message) => alerts.push(type + ': ' + message),
     /* The words a module writes now come through i18n. Answer the way the
        real t() answers with no pack loaded: the English it was handed. */
@@ -56,7 +57,7 @@ function boot() {
     },
     request: (params, ok) => {
       sent.push(JSON.parse(params.data));
-      ok({ type: 'success', data: { id: 'id' + sent.length } });
+      ok({ type: 'success', data: { id: 'id' + sent.length, itemid: sent.at(-1).sku_id || String(sent.length) } });
     },
   };
 
@@ -125,6 +126,30 @@ test('the grid grows a row as the last one is filled', () => {
 
   $('#bulk_rows tr').last().find('[data-col="name"]').val('Tea').trigger('input');
   assert.strictEqual($('#bulk_rows tr').length, before + 1);
+});
+
+test('Bulk Add saves optional SKUs and dates and displays the SKU assigned by the server', () => {
+  const { dom, $, PosnicPro, sent } = boot();
+  PosnicPro.bulkitems.showDataTablePage();
+  const first = $('#bulk_rows tr').eq(0);
+  const second = $('#bulk_rows tr').eq(1);
+  const today = new Date().toLocaleDateString('sv-SE');
+  assert.equal(first.find('[data-col="purchase_date"]').val(), today);
+  assert.equal(first.find('[data-col="expiry_date"]').val(), '');
+  first.find('[data-col="name"]').val('Tea');
+  second.find('[data-col="name"]').val('Coffee');
+  paste($, dom, second.find('[data-col="sku"]'), '0008\t2026-04-01\t2027-04-01');
+
+  PosnicPro.bulkitems.saveAll();
+
+  assert.equal(sent.length, 2);
+  assert.equal(sent[0].sku_id, '');
+  assert.equal(sent[0].items_purchase_date, today);
+  assert.equal(sent[0].items_expiry_date, '');
+  assert.equal(first.find('[data-col="sku"]').val(), '1');
+  assert.equal(sent[1].sku_id, '0008');
+  assert.equal(sent[1].items_purchase_date, '2026-04-01');
+  assert.equal(sent[1].items_expiry_date, '2027-04-01');
 });
 
 test('Bulk Add saves the selected stock unit and defaults other rows to Quantity', () => {
@@ -342,7 +367,10 @@ test('clearing the grid resets saved and draft rows without writing to inventory
   PosnicPro.bulkitems.clear();
 
   assert.equal($('#bulk_rows tr').length, 8);
-  assert.equal($('#bulk_rows .bulk-cell').filter((_i, cell) => cell.value || cell.readOnly).length, 0);
+  assert.equal($('#bulk_rows .bulk-cell').filter((_i, cell) =>
+    cell.readOnly || (cell.dataset.col !== 'purchase_date' && cell.value)).length, 0);
+  assert.ok($('#bulk_rows [data-col="purchase_date"]').toArray().every(
+    cell => cell.value === new Date().toLocaleDateString('sv-SE')));
   assert.equal($('#bulk_rows .bulk-status').text(), '');
   assert.equal(sent.length, 2);
 });

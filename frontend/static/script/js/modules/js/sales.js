@@ -68,8 +68,8 @@ PosnicPro.sales = {
         return sub;
     },
     showAdd: function () {
-        PosnicPro.sales.refreshDocumentActions();
         PosnicPro.sales.resetOrderRequest();
+        PosnicPro.sales.refreshDocumentActions();
         if (PosnicPro.askposnic) PosnicPro.askposnic.checkout = null;
         $('#ask_checkout_payment').remove();
         // ✅ Reset submission flag when opening new sale
